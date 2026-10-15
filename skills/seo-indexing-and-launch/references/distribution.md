@@ -1,0 +1,81 @@
+# Backlinks, lists and launch posts
+
+Order: own properties, curated lists, directories, launch communities. Space launches a few days apart. Use the brand name in link text.
+
+## Own properties
+
+```sh
+gh repo edit owner/repo --homepage https://app.example.dev --add-topic menu-bar-app --add-topic macos-app
+```
+
+- README: a "Website: https://app.example.dev" line near the top, on every branch that shows a README.
+- Profile README, X or Bluesky bio, blog.
+
+## Awesome lists (open-source apps)
+
+Process:
+1. Read `CONTRIBUTING.md`, the PR template, and 3 recently merged PRs (title style, placement, badges).
+2. Check eligibility (license, English README, recent commit, category).
+3. Fork, branch `add-<app>`, edit exactly what the guide says, validate (JSON parse, alphabetical order, no trailing spaces, URLs return 200).
+4. One app per PR, fill the template completely, follow the user's attribution rule for commits and PR text.
+5. Track until merged; fix review comments on the same branch.
+
+Two lists seen, two different formats:
+
+| | serhii-londar/open-source-mac-os-apps | jaywcjlove/awesome-mac |
+|---|---|---|
+| File | only `applications.json` (README is generated) | `README.md` plus `README-zh.md`, `README-ja.md`, `README-ko.md` |
+| Placement | append to the end of `applications` | correct section, alphabetical (localized files may already be out of order: follow local order) |
+| Entry | `title`, `short_description`, `categories`, `repo_url`, `icon_url`, `screenshots`, `official_site`, `languages` | `* [Name](site) - One sentence. [![Open-Source Software][OSS Icon]](repo) ![Freeware][Freeware Icon] ![Native App][Native Icon]` |
+| Speed | days to weeks | often 1 to 2 days |
+
+Use URLs on the site domain for icon and screenshot when the default branch lacks them; they also link back to the site.
+
+## AlternativeTo
+
+Open the pages of 2 or 3 known competitors, "Suggest alternative", add the app: name, website, license (Free, Open Source), platforms, tags (category words people search), a description that says what it does differently.
+
+## Product Hunt
+
+- Name; tagline (short, about 60 characters max, check the form); description (about 260 characters, check the form).
+- Launch tags are required and must be picked from suggestions. Pick platform, model (Open Source) and the closest category; look at a similar product's tags if unsure.
+- Shoutouts are optional: products actually used to build it (GitHub, Cloudflare, Xcode). Do not shout out competitors.
+- First maker comment: why it was built, what is different, honest caveats, ask for feedback.
+- Gallery: the 1200x630 share image and the demo video or GIF.
+
+Tagline example: `See who and what is using your Mac's RAM`.
+
+## Show HN
+
+- Title: `Show HN: <Name>, <what it is in plain words>`.
+- URL: the repo is usually better received than a marketing page for open-source tools.
+- Text: the problem from personal experience, how it works technically, trade-offs and limitations, license, ask for feedback on a specific part. No marketing adjectives.
+- Mark any technical claim not verified in code and ask the user to check it before posting.
+
+## Reddit
+
+- Read the subreddit sidebar and recent mod posts first; rules change often. Example as observed in October 2026 (re-check before use): r/macapps moved most self-promotion into a monthly megathread with a Problem, Comparison, Pricing format unless the app meets trust or transparency criteria, and limited how often a developer may promote.
+- Use a verified-email account; new accounts posting links get auto-removed.
+- Title prefix like `[Dev]` where expected, disclose "I'm the developer", include site and source links, attach a screenshot or GIF.
+
+Format that fits the megathread style:
+
+```
+[Dev] <Name>: <one-line value>
+
+Problem: <who has the problem and why current tools miss it>
+Comparison: <named alternatives, what this does better, what it does not do>
+Pricing: <free/paid, license, platform requirements, caveats>
+
+Site: <url>
+Source: <url>
+I'm the developer, happy to answer questions.
+```
+
+## Local-language apps
+
+For example, for a Vietnamese app: Tinhte, Voz, Facebook groups for the audience (for example driving-test learners), Zalo communities, local app review blogs. Follow each group's rules, ask admins when promotion rules are unclear. Store listings (App Store, Google Play) linking to the site count once the app is released.
+
+## Packaging channels (desktop apps)
+
+Homebrew cask after the app is signed and notarized (Apple Developer, 99 USD per year). Notarization also removes the "Open Anyway" friction that hurts conversion from every other channel.

@@ -1,0 +1,136 @@
+---
+name: landing-page-seo
+description: Audit and fix on-page SEO for a static app landing page (marketing site for a mobile, desktop or open-source app), including head tags, canonical, Open Graph, JSON-LD (WebSite, SoftwareApplication or MobileApplication, FAQPage), robots.txt, sitemap.xml, a real 404, Core Web Vitals (GIF to video, self-hosted fonts), keyword placement and brand names that collide with generic terms. Use when the user asks to "improve SEO", "why doesn't my site show up on Google", "add structured data", "make the landing page rank", or before launching a landing page. For indexing, Search Console, backlinks and launch posts use the seo-indexing-and-launch skill.
+---
+
+# Landing page SEO
+
+A small app landing page ranks on three things: the page is crawlable and unambiguous (technical), it says the words people search for (content), and other sites link to it (off-page). This skill covers the first two in the codebase. Off-page work is in `seo-indexing-and-launch`.
+
+Learned from two launches on Cloudflare Pages: an English open-source macOS menu bar app (MemStats) and a Vietnamese driving test mobile app (Ôn thi bằng lái).
+
+## Activation triggers
+
+- "Improve SEO for the landing page", "add SEO", "make it rank".
+- "Search only finds my site with `site:`", "Google shows other pages for my app name".
+- Before a launch, after a domain or repo rename, after adding pages.
+
+Not for: app store listing keywords (ASO), paid ads, or a full content strategy.
+
+## Required inputs
+
+Ask only for what the repo and live site cannot answer:
+
+1. Production URL and host (Cloudflare Pages, Vercel, GitHub Pages, Netlify). Check whether the domain is live with `curl`.
+2. Main audience language and country (decides keyword language and `inLanguage`).
+3. The 2 or 3 problems users search for before they know the app name (for example "memory usage per user mac", "câu điểm liệt hạng B"). If unknown, research them (step 6).
+4. Which branch deploys to production. Never assume `main`.
+
+## Artifacts read
+
+- Every HTML page, `robots.txt`, `sitemap.xml`, host config (`_headers`, `_redirects`, `vercel.json`, `CNAME`), `site.webmanifest`.
+- The data the page displays (JS constants, JSON). FAQ and JSON-LD facts must match it.
+- Project task lists and READMEs for earlier SEO decisions (for example "removed eyebrows on purpose"). Do not undo a recorded design decision without asking.
+- The live site: `curl -sI` for status codes and headers, and `curl -s | diff - local.html` to confirm production matches the repo.
+
+## Workflow
+
+### 1. Audit (report before editing)
+
+Run the checklist in [references/audit-checklist.md](references/audit-checklist.md) against local files and the live URL. Report a table: issue, current state, fix, effort. Group into "I can fix in code" and "you need to do it (dashboard, accounts, posts)". Order by impact: crawlability, then speed of the hero, then content, then extras.
+
+### 2. Head and crawl basics
+
+- `<title>`: brand plus the main keyword, roughly 45 to 60 characters. Example: `MemStats: Free RAM Monitor for the Mac Menu Bar`.
+- `<html lang>` matches the content language (and `inLanguage` in JSON-LD). Add `hreflang` only when there are real translated pages.
+- `meta description`: what it does, for whom, the differentiator. About 150 characters.
+- `link rel="canonical"` with the absolute production URL on every indexable page. Use the form the host serves (clean `/privacy` if the host strips `.html`), and the same form in the sitemap.
+- Open Graph: `og:type`, `og:site_name`, `og:url`, `og:title`, `og:description`, absolute `og:image` of **1200x630** (a portrait screenshot crops badly), `og:image:width/height/alt`, `twitter:card=summary_large_image`.
+- Icons: 32px favicon, 180px `apple-touch-icon`, manifest with 192 and 512. Use small icons in the page, not the 1024px source.
+- `robots.txt` with the sitemap URL. Only works at the domain root: on a GitHub Pages project site (`user.github.io/repo/`) it does nothing, which is one reason to move to a custom domain.
+- `sitemap.xml` with every indexable page and a real `lastmod`. Bump `lastmod` when content changes, not for cosmetic edits.
+- A real `404.html` with `noindex`. Without it many hosts return the home page with status 200 for unknown paths (soft 404). Verify with `curl -o /dev/null -w '%{http_code}' https://site/does-not-exist`.
+- Hide preview and repo-only URLs from search: `X-Robots-Tag: noindex` for preview domains, `README.md`, scripts. Or keep them off the deploy branch. Host specifics: `seo-indexing-and-launch` references/hosting-and-domains.md.
+
+### 3. Structured data (JSON-LD)
+
+Use one `@graph`. Details and templates: [references/structured-data.md](references/structured-data.md).
+
+- `WebSite` with `name`, `alternateName`, `url`, so search shows the brand as the site name instead of the domain.
+- `SoftwareApplication` (desktop) or `MobileApplication` with `operatingSystem`, `applicationCategory`, `offers` only when price is decided, `downloadUrl` only when real.
+- `FAQPage` whose text equals the visible FAQ. Run [scripts/check_faq_jsonld.py](scripts/check_faq_jsonld.py) after every FAQ edit (`--item details` or another class or tag when FAQ items are not `.faq-item`).
+- Never invent `aggregateRating` or `review`. Google shows app rich results only with real ratings; fake ones risk a manual action.
+- Tell the user that since 2023 Google shows FAQ rich results only for well-known government and health sites. FAQ schema is cheap to keep in sync but has no guaranteed benefit; check current Google docs before promising one.
+
+### 4. Brand names that collide with generic terms
+
+Symptoms: the site is indexed (`site:` finds it) but a plain brand search shows other pages. Two patterns seen:
+
+- **Collides with technical terms** ("MemStats" is also a Go runtime struct, a Fuchsia struct, a CERN class). Old docs with many links win the bare name.
+- **Is itself a generic phrase** ("Ôn thi bằng lái" means "driving test practice"). Dozens of apps and sites compete for it.
+
+Fixes in code:
+- Add `alternateName` on `WebSite` and the app node: spelling variants, no-diacritics form, the domain.
+- Put the brand or the category keyword near the H1. If the H1 is a slogan, add a small line above it (`<p>`, not a second `h1`) such as "MemStats for macOS" or "Ôn thi giấy phép lái xe". Ask the user first if a project rule removed eyebrow lines. Use a solid accent color and check contrast (4.5:1).
+- Use the full form of abbreviations somewhere visible (title says "GPLX", the line says "giấy phép lái xe").
+- Set expectations: users will search "brand + platform" ("MemStats mac"); the bare brand may take months. Backlinks with the brand as anchor text fix it, not more on-page tweaks.
+
+### 5. Speed of the hero (Core Web Vitals)
+
+Details and commands: [references/performance.md](references/performance.md).
+
+- Animated GIF in the hero is usually the LCP element. Replace it with `<video autoplay muted loop playsinline poster>` and WebM plus MP4 sources (a 2 MB GIF became 113 KB WebM and 241 KB MP4). Pause for `prefers-reduced-motion`. Keep the GIF file if external lists link to it.
+- Self-host web fonts (woff2, only used weights and subsets, `font-display: swap`, preload the 2 to 4 files the hero needs). Removes the render-blocking Google Fonts request and a third-party connection.
+- Give every image `width` and `height`, `loading="lazy"` below the fold.
+
+### 6. Content that matches searches
+
+- Research 2 or 3 problem keywords with a web search. Judge competition by who ranks: big blogs, Apple Support, government sites, many store apps means "hard"; off-topic results means "niche, good fit". Report with source links.
+- Put concrete, searchable facts in visible text, not only inside JS widgets. Content rendered only after a click (tabs, pickers) is weak for search; mirror the key numbers in FAQ or a table.
+- Rewrite vague FAQ answers ("the app supports the classes in the current data set") into specific ones ("15 classes: A1, A, B1, B, ..."). Pick the FAQ count so the grid has no gaps at every breakpoint.
+- Long term, one page per search intent (a guide or topic page) beats stuffing the home page. Record it as a follow-up, do not build it unasked.
+
+### 7. Verify
+
+Run the acceptance checks below, take screenshots, and send the diff to an independent reviewer before reporting.
+
+## Evidence rules
+
+- Quote file:line for each issue and the live `curl` result for status codes and headers.
+- Every fact added to FAQ, title or JSON-LD must come from the app data or the visible page. Cite where (for example `LICENSES` in `app.js`).
+- Search ranking claims need source links from an actual search, dated. Search results vary by country and change daily; say so.
+- Say what was not verified: Search Console data, real ranking, the host dashboard, regulations quoted by third-party sites.
+
+## Failure handling
+
+- Headless Chrome screenshots at 390px look cut off: headless has a minimum window width. Compare with the live site at the same size before calling it a layout bug.
+- Live site does not change after merge: the host may deploy another branch, or the build failed. Ask the user to check the deployments page; do not guess.
+- `rm` or destructive commands blocked: list the files and the command, let the user run it with `!`.
+- HTML validator floods with style rules (`void-style`, `doctype-style`): rerun with those rules off and compare against the base commit, report only new problems.
+
+## Approval points
+
+Ask before:
+- Changing the H1, hero copy, or any recorded design decision.
+- Renaming a repo, domain, or URL slug (breaks backlinks; see `seo-indexing-and-launch`).
+- Deleting files from the deploy branch.
+- Committing, pushing, merging, or anything that deploys to production, unless the user already asked.
+
+## Output
+
+1. Audit table with priorities and owner (code vs user).
+2. The diff: head tags, JSON-LD, sitemap/robots/headers, 404, media and fonts, content.
+3. Verification results (commands and outcomes) and reviewer findings.
+4. External steps for the user (Search Console, `www` redirect, posts), carried forward until verified done.
+5. Upkeep notes: what to update on each release (version text, `softwareVersion`, `lastmod`, FAQ numbers).
+
+## Acceptance checks
+
+- [ ] Every indexable page has title, description, canonical, OG tags with an absolute 1200x630 image.
+- [ ] JSON-LD parses; `FAQPage` text equals the visible FAQ (`scripts/check_faq_jsonld.py`); no invented ratings.
+- [ ] `robots.txt` and `sitemap.xml` return 200 with the right content type on the live domain; sitemap is valid XML.
+- [ ] Unknown path returns 404, preview domains and repo files send `noindex`.
+- [ ] Hero media and fonts: no GIF in the hero, fonts self-hosted or justified, preload URLs equal the URLs CSS requests.
+- [ ] HTML validator and CSS linter clean for new code; no horizontal scroll at phone width.
+- [ ] Only one `h1`; added text has 4.5:1 contrast in light and dark themes.
+- [ ] Reviewer pass done; README or task list records SEO upkeep rules.
