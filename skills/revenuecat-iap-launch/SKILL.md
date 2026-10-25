@@ -1,0 +1,155 @@
+---
+name: revenuecat-iap-launch
+description: Set up and ship in-app purchases with RevenueCat for a mobile app (Flutter purchases_flutter, React Native react-native-purchases) on Google Play and the App Store. Covers choosing plans and prices, creating one-time products and subscriptions field by field in Play Console and App Store Connect, the Google Cloud service account, RevenueCat products, entitlements, offerings and API keys, wiring keys into the app, the Play `productId:basePlanId` matching bug, Test Store key pitfalls, internal testing, and store data disclosure. Use when a user asks "how do I set up IAP / RevenueCat", "what price should I charge", "subscription does not show on Android", "why does the paywall show $99.99", "can I delete the service account", or "is uploading to internal testing enough to test purchases".
+---
+
+# RevenueCat IAP launch
+
+Getting IAP live is mostly dashboard work across three consoles (Play Console or App Store Connect, Google Cloud, RevenueCat) plus a few lines of app config. Most failures come from IDs that do not match exactly, a product created with the wrong type, a key from the wrong environment, or testing from a build the store does not recognise.
+
+This skill audits what the app already expects, plans the catalog and prices, walks the user through each console field by field, wires the keys, and runs a purchase test on the internal track.
+
+The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `monthly` (subscription) with base plan `monthly-autorenew`, and a premium tier called "Pro". Always replace them with the exact strings from the app's config.
+
+## Activation triggers
+
+- "Set up IAP", "set up RevenueCat", "create products on Play Console / App Store Connect".
+- "What price should I set", "monthly or lifetime first", "should I sell a weekly plan".
+- "Subscription does not show on Android", "paywall says packages are not available".
+- "Why does iOS show $99.99", "where does the price come from".
+- "Can I delete the service account / JSON key".
+- "Build the AAB and upload to internal testing, is that enough?"
+
+Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization.
+
+## Required inputs
+
+Read the codebase first. Ask only for what it cannot answer:
+
+1. Which platforms launch now. Android first and iOS later is common.
+2. What Pro unlocks (remove ads, extra content), which drives plan choice and copy.
+3. The target market and currency, for pricing research.
+4. Whether merchant accounts / Paid Apps Agreement already exist.
+
+## Artifacts read
+
+```bash
+EX=(-g '!build' -g '!.dart_tool' -g '!node_modules' -g '!Pods' -g '!*.g.dart')
+rg -n "${EX[@]}" -i "purchases_flutter|react-native-purchases|Purchases\.(configure|setup)|getOfferings|offerings\.current|entitlements|priceString"
+rg -n "${EX[@]}" -i "appl_|goog_|test_[A-Za-z0-9]{10,}|revenuecat|entitlement_id|product_id"
+```
+
+- The config holding the API keys, entitlement ID and product IDs (`app_config.json`, `.env`, constants). Note every exact ID string the code compares against.
+- How the app picks plans: `offerings.current` vs a named offering, and whether it matches `storeProduct.identifier` with `==` (Play subscriptions break this, see step 6).
+- What gates the Pro UI (a flag like `canOfferPro`, key present, platform check) and what remote config can override.
+- The paywall: price source, terms text, restore button, Terms and Privacy links.
+- Package identifier / bundle ID, `versionCode`, signing config.
+
+## Workflow
+
+### 1. Plan the catalog
+
+- Pick plan types from how long users need the app (`references/pricing.md`). Short-lived needs (exam prep, a trip, a one-off project) favor **lifetime + monthly**. Ongoing value (sync, content updates, a service with running costs) favors **monthly + yearly**.
+- Skip weekly unless the market already uses it: weekly auto-renew draws 1-star reviews and refund requests in price-sensitive markets.
+- Lifetime only is the simplest launch: no renewal, expiry, EULA or base plan handling.
+- Use the **same product ID on both stores** when the app config has one ID per plan.
+- No free trials or intro offers unless the paywall can show the offer price and period. Apple rejects paywalls that hide trial terms.
+- Pricing method and plan order: `references/pricing.md`.
+
+### 2. Store setup
+
+Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type.
+
+- Google Play: `references/google-play.md` (one-time product, purchase option, subscription and base plan, license testing, internal testing).
+- App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, `.p8` key, sandbox, EULA).
+- Write store names, descriptions and benefits from the paywall copy so the store and the app say the same thing.
+
+### 3. Google Cloud service account (Android)
+
+Follow `references/google-play.md#service-account`. Key points to state to the user:
+- Reuse the Firebase GCP project.
+- The JSON key is a secret: never in the repo or chat. Check `.gitignore` if the user drops it into the repo folder.
+- Deleting the local JSON after upload is fine. Deleting the service account or its key in Google Cloud breaks purchase validation.
+- Credentials can take up to 36 hours to validate.
+
+### 4. RevenueCat setup
+
+Follow `references/revenuecat.md`. The traps:
+- Play one-time product type must be **Non-consumable**, or RevenueCat consumes it and the user can be charged twice.
+- Play subscription identifier is `subscriptionId:basePlanId`.
+- Entitlement identifier must equal the app config string character for character.
+- The offering must be **current/default**, and the first package is usually the preselected one on the paywall. Put lifetime first when it is the main offer.
+- Reuse objects that already exist from the Test Store setup; do not create duplicates.
+
+### 5. Wire the keys
+
+- Public SDK keys (`goog_`, `appl_`) are safe in the binary and the repo.
+- Remote config should only be able to turn IAP **off**, never on (the binary must hold real keys and products to turn it on), and must not be able to hide Restore. Propose it, implement only when asked.
+
+### 6. Code fixes the rollout usually needs
+
+See `references/flutter.md` for code. Check each and propose before editing:
+- **Play subscription ID matching.** `storeProduct.identifier` is `monthly:monthly-autorenew` on Play, so `== 'monthly'` drops the plan silently. Strip the `:basePlanId` before matching, keep purchasing with the original `Package`.
+- **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
+- **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk, mention it.
+
+### 7. Internal testing
+
+Building the AAB and uploading it is not enough. Checklist in `references/google-play.md#internal-testing`:
+- Bump `versionCode` above anything already uploaded.
+- Add the tester to the internal track (opt-in link) **and** to account-level License testing.
+- Install from the Play link, not `flutter run` or a sideloaded APK.
+- Test: correct local price, buy lifetime, buy monthly and watch the 5-minute renewal, cancel, reinstall and restore, refund from Order management revokes Pro, transaction shows in RevenueCat Customers with sandbox data on.
+
+### 8. Store data disclosure
+
+- Play Data safety: Financial info > Purchase history.
+- App Store App Privacy: Purchases > Purchase History.
+
+## Diagnosing "wrong price" or "no packages"
+
+- The app should never hardcode prices. It shows `storeProduct.priceString`, which comes from whatever store the API key points to.
+- A `test_` key reads the **RevenueCat Test Store**, so the price is whatever is set on the Test Store product in RevenueCat (for example $99.99), not the App Store price. Fix it in RevenueCat > Product catalog > Products > Test Store product, or switch to the `appl_` key once App Store products exist.
+- "Packages not available" order of checks: credentials valid, product Active on the store, offering is current and the package has the store's product attached, app installed from the store by a tester account, Play subscription ID matching (step 6).
+
+## Evidence rules
+
+- Quote the exact ID strings from the app config next to every value the user must type.
+- Cite file:line for the matching code, the price source and the Pro gate.
+- Console menu names change often. Say which ones come from docs rather than a screen the user confirmed, and tell them to look for the nearest label.
+- Mark fees, sandbox renewal timings and policy statements "as of the last check" and link the official page.
+
+## Failure handling
+
+- Play will not let the user create products: no AAB with the BILLING permission uploaded yet. Upload any build to internal testing first.
+- `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin has to lift it.
+- Pub/Sub permission errors when connecting Google developer notifications: Pub/Sub Editor to Pub/Sub Admin.
+- Credentials stay invalid after 36 hours: recheck the three required Play permissions on the app, then use RevenueCat's Check credentials.
+- Release build crashes on iOS: a `test_` Test Store key in a release build. Do not ship that platform until it has an `appl_` key.
+
+## Approval points
+
+Ask before:
+- Editing code or config.
+- Committing, pushing, bumping the version or uploading builds.
+- Deleting anything in Google Cloud, Play Console, App Store Connect or RevenueCat.
+
+## Output
+
+1. What the app expects: IDs, entitlement, offering rule, Pro gate, with file:line.
+2. The plan and price table with the reasoning.
+3. Per-console field tables the user can copy.
+4. The diff for any approved code change, tests and analyzer results.
+5. The test checklist and the data disclosure items still open.
+
+## Acceptance checks
+
+- [ ] Every product ID, base plan ID and entitlement ID matches the app config exactly.
+- [ ] Play lifetime product is Non-consumable in RevenueCat.
+- [ ] Offering is current, packages in the intended order, each with the store product attached.
+- [ ] Play subscriptions match by product ID after stripping `:basePlanId`.
+- [ ] No `test_` key on a platform that is being released.
+- [ ] No service account JSON in the repo, `.gitignore` covers wherever it was dropped.
+- [ ] Paywall shows store prices, renewal and one-time terms, Restore, Terms and Privacy.
+- [ ] A real purchase, restore and refund were tested from the store-installed build.
+- [ ] Data safety / App Privacy declare Purchase history.

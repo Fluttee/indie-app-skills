@@ -1,0 +1,91 @@
+# Flutter: purchases_flutter
+
+Checked against `purchases_flutter` 10.13.2 (10.x line). Re-check the package source of the version in use before relying on the notes below.
+
+## How the app should read plans
+
+- `Purchases.getOfferings()` then `offerings.current`. Keep only packages whose product ID is in the app config.
+- Price: `package.storeProduct.priceString`. Never hardcode prices. The value comes from the store behind the API key (Play, App Store, or the RevenueCat Test Store for `test_` keys).
+- Pro check: `customerInfo.entitlements.active.containsKey(entitlementId)`.
+- Purchase with the original `Package`, not a rebuilt product.
+
+## Play subscription ID matching
+
+On Google Play, `storeProduct.identifier` for a subscription is `productId:basePlanId`. Comparing it with `==` to the config's `monthly` drops the plan silently. iOS and Play one-time products have no `:` and are unaffected.
+
+```dart
+/// Google Play subscriptions come back as `productId:basePlanId`. The config
+/// only knows the product ID, so drop the base plan before matching.
+@visibleForTesting
+static String storeProductId(String identifier) =>
+    identifier.split(':').first;
+```
+
+```dart
+for (final package in offering.availablePackages) {
+  final product = package.storeProduct;
+  final productId = storeProductId(product.identifier);
+  if (!_isSupportedProduct(productId)) {
+    continue;
+  }
+  _packagesByProductId[productId] = package; // purchase() still sends this Package
+  products.add(
+    IapProduct(
+      id: productId,
+      title: _titleFor(productId),
+      price: product.priceString,
+      periodLabel: _periodLabelFor(productId),
+      isSubscription: productId != _config.lifetimeProductId,
+    ),
+  );
+}
+```
+
+Effects: paywall keys and analytics `product_id` are the same on Android and iOS. Limit: two base plans on one subscription product collapse to one ID, so use one base plan per product.
+
+Testing: `Purchases.getOfferings()` is static and cannot be faked in unit tests. Unit-test `storeProductId` (`monthly:monthly-autorenew` to `monthly`, `lifetime` unchanged) and verify the paywall on a device installed from the internal track.
+
+## Paywall terms
+
+Build the terms from the plan types on screen. Translate the copy to the app language:
+
+```dart
+const subscriptionTerms =
+    'Subscriptions renew automatically each period shown and can be '
+    'managed or cancelled in your App Store or Google Play account settings.';
+
+Text(
+  [
+    if (hasSubscription) subscriptionTerms,
+    if (hasOneTimePurchase)
+      'Lifetime is a one-time purchase and does not renew.',
+    'Prices are provided by the app store.',
+  ].join(' '),
+)
+```
+
+Extracting `subscriptionTerms` avoids the `no_adjacent_strings_in_list` lint. The paywall also needs Restore, Terms and Privacy links.
+
+## Config gating
+
+A pattern that keeps Pro hidden safely:
+
+```
+canInitialize = integrationEnabled && supportedPlatform && apiKey.isNotEmpty
+canOfferPro   = canInitialize && purchaseEnabled
+```
+
+- Pick the key per platform (`ios_api_key` / `android_api_key`). Both platforms usually share `integration_enabled`, so enabling it for Android also starts RevenueCat on iOS with whatever key iOS has.
+- Use `canOfferPro` for every Pro entry point (router guards, settings row, shortcut button) and to tell the ads layer whether Pro can remove ads.
+- Copy that mentions Pro (e.g. "watch an ad or open Pro") must check the same flag, or users without Pro see a dead suggestion.
+- Remote config: combine as `local && remote` for `integration_enabled` so it can only turn IAP off. Keep `purchase_enabled` as an emergency switch. Do not let remote config disable Restore (required for non-consumables).
+- Tests that assert config values should read them from the JSON, not hard-code them, or flipping a flag breaks the suite.
+
+## Entitlement cache
+
+Caching only a boolean Pro flag keeps a lapsed subscriber Pro while offline until the next online launch. Store the expiry date from `EntitlementInfo.expirationDate` if that matters.
+
+## Android build
+
+- The merged release manifest already contains `com.android.vending.BILLING` from the plugin. Confirm in `build/app/intermediates/merged_manifests/release/`.
+- `versionCode` is the `+N` in `pubspec.yaml`, bump it above the last uploaded build.

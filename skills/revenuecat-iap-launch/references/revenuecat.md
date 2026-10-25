@@ -1,0 +1,71 @@
+# RevenueCat: apps, products, entitlement, offering, keys
+
+The dashboard changes often. Labels below come from the docs as of Oct 2026.
+
+If the project already has a Test Store setup (the app uses a `test_` key), an entitlement and offering may exist. **Reuse them, attach the new store products, do not create duplicates.**
+
+## 1. Add the store app
+
+**Project > Apps & providers > + New**
+
+| Store | Fields |
+|---|---|
+| Google Play | App name (e.g. `My App (Android)`), package name, Service Account Credentials JSON |
+| App Store | bundle ID, `.p8` In-App Purchase key, Key ID, Issuer ID, optional ASC API key |
+
+Play credentials can take up to 36 hours to validate. Steps 2 to 4 work meanwhile.
+
+## 2. Products
+
+**Product catalog > Products > + New product**, pick the store app. Import when credentials are valid, otherwise enter manually.
+
+| Plan | Identifier | Type |
+|---|---|---|
+| Lifetime (Play) | `lifetime` | **Non-consumable** |
+| Monthly (Play) | `monthly:monthly-autorenew` (`subscriptionId:basePlanId`) | Subscription |
+| Lifetime / monthly (App Store) | `lifetime`, `monthly` | Non-consumable / Subscription |
+
+**Non-consumable is critical** for Play one-time products. As Consumable, RevenueCat consumes the purchase and the user can buy and pay again. Fixable later by editing the product.
+
+## 3. Entitlement
+
+**Product catalog > Entitlements.** Open the existing one or create it. The identifier must equal the app config exactly (`<entitlement_id>`). **Attach** every product of every store. Leave Test Store products attached.
+
+## 4. Offering
+
+**Product catalog > Offerings.**
+
+1. Create `default` if none exists (identifier is permanent).
+2. **+ Add package** per plan, using the standard identifiers: `$rc_lifetime`, `$rc_monthly`. Attach each store's product to the package.
+3. **Order matters:** paywalls usually render packages in offering order and preselect the first. Put the main offer first (lifetime, see `pricing.md`). Reordering needs no app release.
+4. Make sure it is the **Default / current** offering (`⋮ > Make default`). An app reading `offerings.current` ignores every other offering.
+5. Do not add packages for plans you do not sell (e.g. Weekly). A leftover Test Store weekly package can be removed or ignored if the app filters plans by config.
+
+## 5. API keys
+
+**Project settings > API keys**, or the store app's **Public API key**.
+- `goog_...` Android, `appl_...` iOS. Public, safe in the binary and repo.
+- `test_...` Test Store key. Fine for debug. **Crashes release builds.** Prices shown are the Test Store product prices set in RevenueCat.
+
+## 6. Verify a purchase
+
+**Customers**, turn on **Sandbox data**, find the test user, check the transaction and that the entitlement is active.
+
+## Paywall says "packages not available"
+
+Check in order:
+1. Store credentials valid.
+2. Store product Active (Play) or Ready to Submit / approved (App Store).
+3. Offering is current, package has this store's product attached.
+4. App installed from the store by a tester account.
+5. Android subscriptions: app matches IDs after stripping `:basePlanId`.
+
+## Monitoring after launch
+
+Charts: compare conversion of lifetime vs monthly after a few weeks. If monthly dominates, consider swapping the package order.
+
+Sources:
+- https://www.revenuecat.com/docs/offerings/products-overview
+- https://www.revenuecat.com/docs/getting-started/entitlements
+- https://www.revenuecat.com/docs/offerings/overview
+- https://www.revenuecat.com/docs/platform-resources/non-subscriptions
