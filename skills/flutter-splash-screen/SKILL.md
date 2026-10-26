@@ -1,0 +1,158 @@
+---
+name: flutter-splash-screen
+description: Build or update the launch flow of any Flutter app so the native launch screen (Android, Android 12+ SplashScreen API, iOS LaunchScreen.storyboard), the Flutter splash and the first app screen hand over without a flash, a jump of the logo, a blank frame or a color change. Works with hand-written native resources or flutter_native_splash, and with a splash built as a bootstrap overlay or as a router route. Covers the splash layout, matching logo size and background colors in light and dark, precaching the logo before the first frame, moving startup work behind the splash, a minimum splash duration, following the theme picked in the app, fading the splash out over the app, retry on startup failure, and widget tests. Use when a user asks to "add / redesign / update the splash screen", "add a slogan or animation to the splash", "the splash flashes white / black", "the logo jumps or blinks after the launch screen", "the splash ignores dark mode or the in-app theme", or "the splash disappears too fast".
+---
+
+# Flutter splash screen
+
+A good launch is three screens that look like one: the **native launch screen** (drawn by the OS before Dart runs), the **Flutter splash** (the first Flutter frame, shown while the app starts) and the **first app screen**. The user should see the logo appear once, in one place, at one size, on one background, then the app fade in.
+
+Most splash bugs are a mismatch between two of the three: a different logo size or position, a different background color, a theme that changes on the hand-off, a logo that decodes one frame late, or a crossfade that lets the empty window show through.
+
+This skill is project-agnostic. Every name, size, color and duration below is an example default: take the real ones from the project and the user.
+
+## Activation triggers
+
+- "Add / redesign / update the splash", "add a slogan / tagline under the name", "animate the splash".
+- "White (or black) flash when the app opens", "the logo jumps / blinks / resizes after the launch screen".
+- "The splash is light while the app is set to dark", "native splash does not match the app colors".
+- "The splash only flashes for a split second" or "the splash stays too long".
+
+Not for: launcher icons (separate task), onboarding screens, or a web-only app.
+
+## Hand-off rules
+
+These make the three screens look like one. Keep them whatever the splash shows:
+
+1. **The logo does not move.** Same center, same size, same corner radius on the native screen and the first Flutter frame. It is already drawn on that frame and does not animate in. (If the user wants a logo animation, start it after the hand-off from the same position and size.)
+2. **Same background** in light and dark on all three screens, including the Android window behind Flutter.
+3. **Text hangs under the logo** without taking part in centering, so adding or removing a line never shifts the logo.
+4. **No text on the native screens.** It cannot be localized or scaled and would jump when Flutter draws real text.
+5. **Animations respect reduce motion** (`MediaQuery.disableAnimationsOf`): keep fades, drop movement.
+6. **Animations end inside the minimum duration**, so the splash never leaves mid-animation.
+
+## Content defaults
+
+Propose these, but follow the user's or the project's design if it differs:
+
+- Logo, app name, optional short slogan. No progress bar, tips, ads or credits unless asked.
+- Name fades in after the hand-off, slogan a beat later (about 250 ms) rising a few px (about 8).
+- Logo 96 dp, minimum duration about 1000 ms, splash fade-out about 350 ms, theme change about 300 ms.
+
+## Required inputs
+
+Ask only for what the codebase cannot answer:
+
+1. Logo asset (prefer the 1024 px app icon PNG) and its shape: rounded app icon (corner radius ratio, iOS-like is about 0.225) or a bare mark on the background.
+2. Text to show (name, slogan) and where the app's strings live (localization or constants).
+3. Background color for light and dark. Default: the app's scaffold / canvas color in each mode.
+4. Whether the app has a theme setting (light / dark / system) and where it is stored.
+5. Whether the minimum duration should be a constant or come from the app's config / Remote Config.
+
+## Artifacts read
+
+- `pubspec.yaml`: `flutter_native_splash` (and its config block or `flutter_native_splash.yaml`), router package, state / DI setup.
+- `lib/main.dart` and whatever builds the root widget: what is awaited before `runApp`, whether `FlutterNativeSplash.preserve` / `remove` is used.
+- The current splash, if any: an overlay widget, a `MaterialApp.home`, or a route (`/splash` in go_router / auto_route, a redirect that waits for init). Its tests.
+- Theme: light and dark canvas colors, how `themeMode` is resolved, where the theme setting is read.
+- Android: `android/app/src/main/res/values*/styles.xml`, `values*/colors.xml`, `drawable*/launch_background.xml`, splash drawables, `AndroidManifest.xml` (`LaunchTheme`, `NormalTheme`).
+- iOS: `ios/Runner/Base.lproj/LaunchScreen.storyboard`, `Assets.xcassets/LaunchImage.imageset`, background colorsets. For flavors, the per-flavor storyboards or asset catalogs too.
+
+## Workflow
+
+### 1. Map the project and measure the hand-off
+
+Write down:
+
+- **Native side owner**: hand-written resources, or `flutter_native_splash` generated them (its files carry generated names like `background.png`, `splash.png`, `android12splash.png`, `LaunchBackground.imageset`). If the package owns them, change its config and regenerate. Do not hand-edit generated files.
+- **Flutter splash shape**: none (all init awaited before `runApp`, the native screen stays up), an overlay bootstrap, or a route.
+- For each of the three screens: background color (light and dark), logo size in dp / pt, position, corner radius. Read values from the files, not screenshots. Every difference is a visible jump.
+
+Report this table to the user before changing anything when the project already has a splash.
+
+### 2. Native launch screens
+
+Pick one path and stay on it:
+
+- **Hand-written** (full files): [references/native.md](references/native.md).
+- **flutter_native_splash** (config): [references/flutter-native-splash.md](references/flutter-native-splash.md).
+
+Either way the result must be:
+
+- One background color for light and dark, used by the Android launch theme, the Android `NormalTheme` window (so the window behind Flutter is not default white or black) and the Android 12+ splash background, and by an iOS colorset with a dark appearance.
+- Android 12+: logo at its splash size in the center of the 288 dp icon canvas, inside the 192 dp visible circle.
+- Android below 12 and iOS: the same logo, centered on the full screen (not the safe area), at the same size.
+- A comment next to each hand-written native color naming the Dart constant and the other platform's file.
+
+### 3. Flutter splash shape
+
+Choose with the user when the project does not already decide it:
+
+- **Overlay bootstrap (recommended)**: `runApp` a small widget whose first frame is the splash, which runs startup and fades out over the app. Works with any router, keeps the app's state when the splash goes away. Code: [references/flutter.md](references/flutter.md).
+- **Splash route** (project already routes `/splash`): keep it, but apply the same rules. Its first frame matches the native screen, the logo is precached, it holds for the minimum duration, and it leaves with a fade transition (`CustomTransitionPage` in go_router) instead of a push animation. Make sure deep links and notification taps still reach their target after it.
+- **Native screen only** (all init before `runApp`): acceptable when startup is fast. Otherwise move the slow awaits into a bootstrap so the user sees a Flutter splash instead of a frozen native one. If the project uses `FlutterNativeSplash.preserve`, call `remove` when the first app frame is ready.
+
+### 4. First frame already has the logo
+
+- In `main`: `WidgetsFlutterBinding.ensureInitialized()..deferFirstFrame()`, precache the logo, `allowFirstFrame()` in `whenComplete`. The native screen stays up until then. With `flutter_native_splash`, `preserve` / `remove` around the precache does the same; use one mechanism, not both.
+- Precache at the size it is drawn (`ResizeImage` at `size * devicePixelRatio`) with the same `ImageConfiguration` the `Image` widget builds, or the cache misses and the logo still decodes a frame late.
+- Cap the wait (about 500 ms) and swallow every error: the first frame waits on this future.
+- SVG logo: pre-load it with the SVG package's cache API instead, or ship a PNG for the splash.
+
+### 5. Startup work behind the splash
+
+- Start heavy work (storage, DI, config, Firebase, ads) after `WidgetsBinding.instance.waitUntilFirstFrameRasterized`. On Android, plugin calls during startup run on the main thread and can delay the first frame.
+- **Minimum duration**: measured from when the splash appears, not from when startup ends. If reading it fails, open the app anyway. If it comes from Remote Config, only values already activated at startup apply: say so in the config docs.
+- **Hand-off**: build the app under the splash, wait for `SchedulerBinding.instance.endOfFrame` (the first app frame is the slowest), then fade the splash out over the app and remove it when the fade ends. Do not crossfade: at 50 % each, the empty window shows through.
+- While it fades: `IgnorePointer` on the splash, `ExcludeSemantics` on the app until the fade starts.
+- **Failure**: catch startup errors, log them with the project's logger / crash reporter, show a retry action on the splash. Never leave the user on a splash that never ends.
+
+### 6. Theme
+
+- Native launch screens follow only the **system** theme. iOS has no way around it. Android 12+ can follow an in-app choice only through native code (`UiModeManager.setApplicationNightMode`): ask before adding it.
+- So the Flutter splash starts on `ThemeMode.system`, reads the saved theme alongside startup, and animates to it (`MaterialApp.themeAnimationDuration`). If reading fails, stay on system.
+- The splash uses the app's light and dark `ThemeData`, so its canvas is the app's canvas. Apps without a theme setting skip this step.
+
+### 7. Tests
+
+Widget tests that pin the hand-off, placed next to the project's other app-level tests. Checklist in [references/flutter.md](references/flutter.md#tests). Drop the ones for features the project does not have (theme setting, configurable duration).
+
+## Pitfalls
+
+- Hot reload and hot restart do **not** show native launch screen changes. Do a full rebuild. iOS caches the launch screen: delete the app (on a simulator, sometimes restart it) before judging.
+- The Android 12+ splash icon shows when the app is opened from the launcher. Launching from the IDE can skip it.
+- Android `NormalTheme` with the default white or black window background flashes between the native screen and the first Flutter frame, and on resume.
+- Logo corner radius differs between native and Flutter: corners visibly change at the hand-off.
+- iOS launch image sized in pixels instead of points shows the logo 2 or 3 times too big.
+- Dark background changed in Dart but not in `values-night` / the colorset dark appearance: light flash on dark devices.
+- `flutter_native_splash` regenerates and overwrites hand edits. Pick one owner.
+- Flavors: each flavor's native resources need the same change.
+- Debug builds on a simulator stutter at the hand-off. Judge smoothness in a profile build on a real device.
+
+## Approval points
+
+Ask before:
+- Adding native Kotlin / Swift code (for example Android 12+ following the in-app theme).
+- Adding, removing or switching to / from `flutter_native_splash`.
+- Changing the splash shape (route to overlay or the reverse), or moving init out of `main`.
+- Adding a config or Remote Config parameter (it must be created in the console too).
+- Changing logo artwork, app name or the agreed design.
+- Committing, pushing, or opening a PR, unless the user already asked for it.
+
+## Output
+
+1. The table from step 1: what differed between the three screens and what now matches.
+2. The diff: native resources or package config, `main`, the splash / bootstrap, config, tests.
+3. What was verified (analyzer, widget tests, cold starts per platform and theme) and what was not.
+
+## Acceptance checks
+
+- [ ] Analyzer clean, splash tests pass.
+- [ ] Cold start from the home screen, light and dark system theme, Android 12+, Android 11 or lower, iOS: same background, logo does not move, resize or blink at the hand-off.
+- [ ] App theme opposite to the system (if the app has a theme setting): splash starts on the system theme and fades to the app theme, no flash when the app appears.
+- [ ] Fast start: the splash stays at least the minimum duration. Slow start: it leaves as soon as the app is ready.
+- [ ] Reduce motion on: nothing moves, fades still play.
+- [ ] Startup failure (force an exception): retry appears and works.
+- [ ] Deep link or notification tap on a cold start still opens its target.
+- [ ] Screen reader: nothing from the app is read while the splash covers it.
+- [ ] Profile build on a real device: no visible stutter when the splash fades.
