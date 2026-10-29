@@ -125,15 +125,27 @@ Account level (not inside the app): **Users and permissions > Invite new users**
 
 See `revenuecat.md` step 1. Validation can take up to 36 hours. "Invalid credentials" during that window is normal. Editing and saving a product description in Play Console sometimes speeds it up (unconfirmed trick).
 
-### Real-time developer notifications (recommended)
+### Real-time developer notifications (required before testing refunds)
 
-After credentials are valid: RevenueCat Play app > **Google developer notifications > Connect to Google** creates a Pub/Sub topic. Copy the topic name into Play Console > app > **Monetize with Play > Monetization setup > Real-time developer notifications > Topic name**, Save. RevenueCat then learns about cancellations and refunds immediately.
+Without them RevenueCat never hears about refunds of one-time products, and learns about subscription changes late. Set them up after credentials are valid:
+
+1. **RevenueCat** Play app > **Google developer notifications**: pick a topic ID (or the one listed) > **Connect to Google**. RevenueCat adds its own subscription to the topic.
+2. **Google Cloud** > Pub/Sub > Topics > the topic > **Permissions > Add principal**: `google-play-developer-notifications@system.gserviceaccount.com`, role **Pub/Sub Publisher**. Grant it on the topic only, not the project. Connecting from RevenueCat does not always add it, and without it Play cannot publish.
+3. **Play Console** > app > **Monetize with Play > Monetization setup**:
+   - Tick **Enable real-time notifications**.
+   - Topic name: the full `projects/<project-id>/topics/<topic>`.
+   - Notification content: **Subscriptions, voided purchases, and all one-time products** when the app sells a one-time product.
+   - Save, then **Send test notification**.
+4. **Verify:** RevenueCat shows "Connected to Google" and a recent **Last received** time. "Test notification couldn't be sent" means step 2 is missing or has not applied yet. Wait a minute and send again.
+
+A purchase refunded before the notifications were connected stays active in RevenueCat, because Google does not resend old notifications. Fix it from RevenueCat Customers > the transaction > **Refund**, which refunds and revokes through Google.
 
 ### Errors
 
 - `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin turns it off under IAM & Admin > Organization Policies.
 - RevenueCat does not recognise the package: the Play app has no store listing or no uploaded build yet.
-- Pub/Sub permission error: change Pub/Sub Editor to Pub/Sub Admin.
+- Pub/Sub permission error when connecting from RevenueCat: change Pub/Sub Editor to Pub/Sub Admin.
+- Play Console "Test notification couldn't be sent": the topic lacks Pub/Sub Publisher for `google-play-developer-notifications@system.gserviceaccount.com` (see Real-time developer notifications, step 2).
 - Paywall shows prices but Buy fails with "The item you were trying to buy could not be found" (`responseCode: 4`, `ITEM_UNAVAILABLE`): the buying account is usually missing from **Settings > License testing**. Tick it and save, then retry after a few minutes. Full checklist in `SKILL.md`, "Diagnosing item not found on Play purchase".
 
 ## Internal testing
@@ -164,7 +176,9 @@ Uploading the AAB is not enough to test purchases.
    - Cancel the purchase sheet: no false error.
    - Uninstall, reinstall, Restore: Pro returns.
    - Offline launch: cached Pro still applies.
-   - Refund an order in Play Console > Order management: Pro is revoked.
+   - Declined test card ("always declines"): no Pro, and the message points at the payment method, not at the device.
+   - Refund an order in Play Console > Order management with **Remove entitlement** ticked: RevenueCat logs the refund within a minute or two, Pro is gone after reopening the app, and Restore does not bring it back. This needs Real-time developer notifications connected, otherwise RevenueCat keeps the refunded purchase active.
+   - A test purchase that succeeds but grants no Pro: check RevenueCat Sandbox testing access (`revenuecat.md`, "Test purchase succeeds but no entitlement").
 
 ## Data safety
 

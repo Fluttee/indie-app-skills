@@ -19,6 +19,7 @@ The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `mont
 - "Why does iOS show $99.99", "where does the price come from".
 - "Can I delete the service account / JSON key".
 - "Build the AAB and upload to internal testing, is that enough?"
+- "Test purchase went through but Pro did not unlock", "refunded but the user is still Pro", "set up real-time developer notifications".
 
 Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization.
 
@@ -92,14 +93,18 @@ See `references/flutter.md` for code. Check each and propose before editing:
 - **Play subscription ID matching.** `storeProduct.identifier` is `monthly:monthly-autorenew` on Play, so `== 'monthly'` drops the plan silently. Strip the `:basePlanId` before matching, keep purchasing with the original `Package`.
 - **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
 - **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk, mention it.
+- **Purchase error copy and placement.** A declined payment on Play maps to "not allowed to purchase", which blames the device. Show one error surface, and clear it when the user picks another plan (`references/flutter.md`, "Purchase errors on the paywall").
 
 ### 7. Internal testing
 
 Building the AAB and uploading it is not enough. Checklist in `references/google-play.md#internal-testing`:
 - Bump `versionCode` above anything already uploaded.
 - Add the tester to the internal track (opt-in link) **and** to account-level License testing.
+- RevenueCat Project settings > Sandbox testing access allows the tester (**Anybody** while testing), or test purchases grant no entitlement.
+- Connect Google developer notifications before testing refunds, or RevenueCat never sees the refund. That includes Pub/Sub Publisher on the topic for Google Play's notification account, and a test notification that shows up as "Last received" in RevenueCat.
 - Install from the Play link, not `flutter run` or a sideloaded APK.
-- Test: correct local price, buy lifetime, buy monthly and watch the 5-minute renewal, cancel, reinstall and restore, refund from Order management revokes Pro, transaction shows in RevenueCat Customers with sandbox data on.
+- Test: correct local price, buy lifetime, buy monthly and watch the 5-minute renewal, cancel, declined card, reinstall and restore, refund from Order management revokes Pro, transaction shows in RevenueCat Customers with sandbox data on.
+- Write the results, the setup order that worked and any issue found into the project's docs, and tick the project's release checklist.
 
 ### 8. Store data disclosure
 
@@ -132,6 +137,8 @@ Then: the purchase option or base plan is Active and available in the account's 
 - Play will not let the user create products: no AAB with the BILLING permission uploaded yet. Upload any build to internal testing first.
 - `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin has to lift it.
 - Pub/Sub permission errors when connecting Google developer notifications: Pub/Sub Editor to Pub/Sub Admin.
+- Play "Test notification couldn't be sent": grant Pub/Sub Publisher on the topic to `google-play-developer-notifications@system.gserviceaccount.com`.
+- Refund done but Pro stays: notifications were not connected at refund time. Connect them, then use Refund on that transaction in RevenueCat Customers.
 - Credentials stay invalid after 36 hours: recheck the three required Play permissions on the app, then use RevenueCat's Check credentials.
 - Release build crashes on iOS: a `test_` Test Store key in a release build. Do not ship that platform until it has an `appl_` key.
 
@@ -159,5 +166,7 @@ Ask before:
 - [ ] No `test_` key on a platform that is being released.
 - [ ] No service account JSON in the repo, `.gitignore` covers wherever it was dropped.
 - [ ] Paywall shows store prices, renewal and one-time terms, Restore, Terms and Privacy.
+- [ ] Google developer notifications connected and a Play test notification received in RevenueCat.
+- [ ] RevenueCat Sandbox testing access lets the tester buy (revisit before iOS ships).
 - [ ] A real purchase, restore and refund were tested from the store-installed build.
 - [ ] Data safety / App Privacy declare Purchase history.

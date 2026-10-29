@@ -81,6 +81,16 @@ canOfferPro   = canInitialize && purchaseEnabled
 - Remote config: combine as `local && remote` for `integration_enabled` so it can only turn IAP off. Keep `purchase_enabled` as an emergency switch. Do not let remote config disable Restore (required for non-consumables).
 - Tests that assert config values should read them from the JSON, not hard-code them, or flipping a flag breaks the suite.
 
+## Purchase errors on the paywall
+
+- **Map error codes to the real cause.** On Play, a declined payment (for example the "always declines" test card) returns `BILLING_UNAVAILABLE`, which the SDK reports as `PurchasesErrorCode.purchaseNotAllowedError`. A message like "this device or account cannot make purchases" sends the user the wrong way. Phrase it so it also covers a payment problem, for example "The store could not complete the payment. Check your payment method in Google Play and try again."
+- `purchaseCancelledError`: no error message, the user closed the sheet on purpose.
+- `paymentPendingError`: say the purchase is pending and Pro will unlock when the store confirms it.
+- **One error surface.** If the service writes the error into paywall state and the page also shows a snackbar for the same result, the user reads it twice. Pick one.
+- **Clear stale errors.** Clear the error when the user picks another plan or starts a new purchase, so an old failure does not sit under the new choice.
+- **Purchase without entitlement.** When the store returns success but the entitlement is not active, tell the user the store recorded the payment and to reopen the app or tap Restore. Do not call it a failure. See `revenuecat.md`, "Test purchase succeeds but no entitlement".
+- Verify these on a device: cancel the sheet, use a declined test card, then switch plans.
+
 ## Entitlement cache
 
 Caching only a boolean Pro flag keeps a lapsed subscriber Pro while offline until the next online launch. Store the expiry date from `EntitlementInfo.expirationDate` if that matters.

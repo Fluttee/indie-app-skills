@@ -51,6 +51,19 @@ Play credentials can take up to 36 hours to validate. Steps 2 to 4 work meanwhil
 
 **Customers**, turn on **Sandbox data**, find the test user, check the transaction and that the entitlement is active.
 
+Before the first test purchase, check **Project settings > Sandbox testing access**. With "Allowed App User IDs only" and an empty list, sandbox purchases are recorded but grant no entitlement. Pick **Anybody** while testing Android (only License testing accounts can make Play sandbox purchases). Revisit it before iOS ships, since TestFlight users also buy in sandbox.
+
+Refunds and revocations reach RevenueCat only through **Google developer notifications** (and App Store Server Notifications on iOS). Without them a refunded one-time purchase stays active in RevenueCat. Connect them before testing refunds (setup and verification in `google-play.md`, "Real-time developer notifications"). A purchase refunded before they were connected is not resent: open it in Customers and use **Refund**, which refunds and revokes through the store.
+
+## Test purchase succeeds but no entitlement
+
+Symptom: the store sheet says the payment went through, the app reports Pro is not active, and the SDK log shows no error. In Customers (Sandbox data on) the transaction is listed under **Unattached products** and the customer has no current entitlements.
+
+Check in order:
+1. Project settings > Sandbox testing access (see above). This is the usual cause when the entitlement page already lists the product.
+2. Product catalog > Entitlements: the store product is attached.
+3. The product identifier matches the store (`subscriptionId:basePlanId` on Play).
+
 ## Paywall says "packages not available"
 
 Check in order:
