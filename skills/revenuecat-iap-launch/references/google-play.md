@@ -134,6 +134,7 @@ After credentials are valid: RevenueCat Play app > **Google developer notificati
 - `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin turns it off under IAM & Admin > Organization Policies.
 - RevenueCat does not recognise the package: the Play app has no store listing or no uploaded build yet.
 - Pub/Sub permission error: change Pub/Sub Editor to Pub/Sub Admin.
+- Paywall shows prices but Buy fails with "The item you were trying to buy could not be found" (`responseCode: 4`, `ITEM_UNAVAILABLE`): the buying account is usually missing from **Settings > License testing**. Tick it and save, then retry after a few minutes. Full checklist in `SKILL.md`, "Diagnosing item not found on Play purchase".
 
 ## Internal testing
 
@@ -151,7 +152,7 @@ Uploading the AAB is not enough to test purchases.
    Upload to Internal testing and roll out.
 3. **Testers**
    - Internal testing > Testers: add the Gmail, open the opt-in link, accept.
-   - Account-level **Settings > License testing**: add the same Gmail, License response **RESPOND_NORMALLY**. License testers pay with test cards, and subscriptions renew every 5 minutes (up to 6 renewals) for both weekly and monthly, as of the last check.
+   - Account-level **Settings > License testing**: add the same Gmail (make sure its list or email is ticked, then save), License response **RESPOND_NORMALLY**. Skipping this makes purchases fail with "item not found" even though prices load. License testers pay with test cards, and subscriptions renew every 5 minutes (up to 6 renewals) for both weekly and monthly, as of the last check.
    - Install **from the Play link**. `flutter run` or sideloaded builds often cannot buy.
 4. **RevenueCat**
    - Play credentials valid, products show no errors.

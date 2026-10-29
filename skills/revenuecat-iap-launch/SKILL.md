@@ -112,6 +112,14 @@ Building the AAB and uploading it is not enough. Checklist in `references/google
 - A `test_` key reads the **RevenueCat Test Store**, so the price is whatever is set on the Test Store product in RevenueCat (for example $99.99), not the App Store price. Fix it in RevenueCat > Product catalog > Products > Test Store product, or switch to the `appl_` key once App Store products exist.
 - "Packages not available" order of checks: credentials valid, product Active on the store, offering is current and the package has the store's product attached, app installed from the store by a tester account, Play subscription ID matching (step 6).
 
+## Diagnosing "item not found" on Play purchase
+
+Symptom: the paywall shows the local Play price, but tapping Buy opens a Play sheet "The item you were trying to buy could not be found" and the log shows `ProxyBillingActivity ... responseCode: 4` (`ITEM_UNAVAILABLE`, RevenueCat `ProductNotAvailableForPurchaseError`). The product query works, so app code, RevenueCat and the service account are not the cause.
+
+Check first: **the buying account is selected in account-level Settings > License testing** (the list or email is ticked and saved). Being on the internal testing list is not enough, and this is the step most often missed. Adding it can take a few minutes to apply.
+
+Then: the purchase option or base plan is Active and available in the account's country, the app was installed from the Play link by that account, and on devices with several Google accounts, test with only the tester account signed in. If all pass, contact Google Play Developer Support with the package, product IDs and response code.
+
 ## Evidence rules
 
 - Quote the exact ID strings from the app config next to every value the user must type.
