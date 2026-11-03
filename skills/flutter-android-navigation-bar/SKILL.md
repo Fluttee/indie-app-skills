@@ -1,0 +1,135 @@
+---
+name: flutter-android-navigation-bar
+description: Diagnose and fix the Android system navigation bar in a Flutter app on Android 15+ edge-to-edge, especially with 3-button navigation. Covers a dark bar (scrim) in the light theme, a bar color that only matches the theme on some pages, a floating or custom bottom bar that sits flush on the system buttons, content showing between the buttons, and dark pages that need a dark bar in both themes. Uses SystemUiOverlayStyle through AnnotatedRegion, systemNavigationBarContrastEnforced, and viewPadding to tell 3-button from gesture navigation. Use when a user reports "the navigation bar is dark in light mode", "the nav bar only matches the theme on the home screen", "the tab bar touches the Android buttons", "content shows under the back/home buttons", or asks how to style the Android navigation bar on Android 15 or 16.
+---
+
+# Flutter Android navigation bar
+
+From Android 15, apps that target API 35+ are drawn edge-to-edge and the system **ignores the navigation bar color** (`systemNavigationBarColor`). What the user sees under the 3 buttons is the app's own content, plus a **translucent scrim** that the system adds while navigation bar contrast is enforced (the default).
+
+Two things follow, and most reports are one of them:
+
+1. **Wrong bar color.** The scrim makes the 3-button bar look dark in the light theme. Pages that set their own overlay style may look right while every other page looks wrong. A light icon brightness (`LIGHT_NAVIGATION_BARS`) does not make the scrim light. On a Pixel with Android 16 the scrim stayed dark with light-bar appearance set, so do not count on the icon brightness to fix it.
+2. **Wrong layout.** The 3-button bar is about 48dp tall, while the gesture handle (about 24dp on Android) and the iOS home indicator (34dp) are thin. A floating bottom bar tuned for the gesture handle sits flush on the 3 buttons, and scrolling content shows between the buttons.
+
+Gesture navigation usually looks fine either way, so these bugs show up only on 3-button phones.
+
+This skill is project-agnostic. Thresholds, gaps and widget names below are example defaults. Take the real ones from the project.
+
+## Activation triggers
+
+- "The navigation bar is dark / black in light mode", "the bar only matches the theme on Home / Settings".
+- "The tab bar touches the Android buttons", "no space between the bottom bar and the back/home buttons".
+- "Text / list items show under the 3 buttons when scrolling".
+- "This dark page needs a dark navigation bar in the light theme too".
+- Questions about `systemNavigationBarColor` having no effect on Android 15+, or about `systemNavigationBarContrastEnforced`.
+
+Not for: the status bar only, iOS-only issues, or non-Flutter apps.
+
+## Required inputs
+
+Ask only for what the code and device cannot answer:
+
+1. Android version and navigation mode of the reporting device (3-button or gesture), if a device is not connected.
+2. Is the scrim wanted? Without it, text that scrolls under the 3 buttons is not dimmed. Most apps accept that. Apps with long, busy lists under the buttons may prefer to keep it.
+3. Any page that must keep a fixed bar (a dark page, a full-screen media page)?
+
+## Artifacts read
+
+- `android/app/build.gradle*`: `targetSdk` (35+ means edge-to-edge is enforced on Android 15+).
+- Every `AnnotatedRegion<SystemUiOverlayStyle>`, `SystemChrome.setSystemUIOverlayStyle`, `AppBar.systemOverlayStyle` and `SystemUiOverlayStyle(` in `lib/`.
+- The `MaterialApp` / `MaterialApp.router` `builder`, the theme file, and the bottom bar widget (custom floating tab bar, `NavigationBar`, `BottomAppBar`).
+- `android/app/src/main/res/values*/styles.xml`: `android:enforceNavigationBarContrast`, `android:navigationBarColor`, `windowLightNavigationBar`.
+- `MainActivity`: any `enableEdgeToEdge()` or `window.isNavigationBarContrastEnforced` call.
+
+## How Flutter applies the style
+
+Know this before changing anything:
+
+- On Android, the render view samples **two points**: the top of the screen for status bar fields and the bottom for navigation bar fields. At each point the deepest `AnnotatedRegion` wins. So a page or app bar region at the top does not change the navigation bar unless it also covers the bottom.
+- The Android plugin applies **only non-null fields**. A region that leaves a navigation field null keeps whatever an earlier region set. Always set every navigation field in each region that should own the bar.
+- `systemNavigationBarContrastEnforced` maps to `window.setNavigationBarContrastEnforced` (API 29+). `false` removes the scrim.
+- `systemNavigationBarColor` and `systemNavigationBarDividerColor` still matter below Android 15, so keep setting them.
+- `MediaQuery.paddingOf(context).bottom` drops to 0 while the keyboard is open. `MediaQuery.viewPaddingOf(context).bottom` keeps the system bar height. Detect the bar type with `viewPadding`.
+
+## Workflow
+
+### 1. Reproduce and confirm
+
+On a device with 3-button navigation (commands in [references/flutter.md](references/flutter.md#device-checks)):
+
+- Check the navigation mode, then screenshot several pages in light and dark: a page with its own overlay style, a plain pushed page, a dialog and a bottom sheet.
+- Read the window appearance with `dumpsys window` to see the light/dark bar flags the app sent.
+- Symptom match: dark bar in light theme on most pages = scrim with contrast enforced. Bar flush on buttons = layout tuned for a thin inset.
+
+Cite the file:line of every region that sets navigation fields, and note which pages have none.
+
+### 2. Choose the approach for the color
+
+| Option | What it does | Trade-off |
+|---|---|---|
+| **A. Scrim off app-wide** (default) | Root region with contrast `false` and theme-based icons. The bar shows the page under it. | Text scrolling under the buttons is not dimmed. |
+| B. Keep the scrim, style per page | Regions on every page or route | Scrim stays dark on Android 15+, so it does not solve the light theme. Easy to miss pages. |
+| C. Native theme attribute | `android:enforceNavigationBarContrast="false"` in `values-v29` styles | Covers the launch screen before Flutter runs. Flutter regions can still turn it back on. Combine with A if the launch shows a scrim. |
+
+Recommend A unless the user wants the dimming. Present the trade-off before applying it.
+
+### 3. Apply option A
+
+1. Add one style function next to the theme, built from the current `ThemeData`: navigation color and divider = scaffold background, icon brightness opposite to the theme brightness, contrast `false`.
+2. Wrap the child of the `MaterialApp` `builder` in an `AnnotatedRegion<SystemUiOverlayStyle>` with that style, using `Theme.of(context)` inside the builder so it follows the theme mode.
+3. Dark pages that need a dark bar in both themes: wrap that page's `Scaffold` in its own region with all navigation fields set (for example `SystemUiOverlayStyle.light.copyWith(systemNavigationBarContrastEnforced: false)`).
+4. Remove page-level regions that only existed to fix the bar color, so there is one source of truth.
+
+Code: [references/flutter.md](references/flutter.md#app-wide-style).
+
+### 4. Fix the bottom bar layout on 3-button navigation
+
+1. Detect the 3-button bar: `Theme.of(context).platform == TargetPlatform.android && MediaQuery.viewPaddingOf(context).bottom >= 40`. Gesture handle and iOS home indicator stay under the threshold.
+2. Keep the current layout for gesture navigation and iOS. Change only the 3-button case.
+3. For a floating bar: put a gap (for example 12dp) between the bar and the system bar, then fill the system bar area with the page color, so content scrolling under the floating bar does not show between the buttons. Use `paddingOf` for the fill height, so the fill collapses while the keyboard is open.
+4. With `Scaffold(extendBody: true)`, the body's bottom padding already includes the bar height and the gap. Check that list end spacing reads it from `MediaQuery` instead of a constant.
+
+Code: [references/flutter.md](references/flutter.md#floating-bar-on-3-button-navigation).
+
+### 5. Tests
+
+- Widget tests for the bar: fake **both** `tester.view.padding` and `tester.view.viewPadding`, otherwise the detection and the layout read different values. Cover 3-button (48), gesture (24 or 34), no inset, keyboard open (padding 0, viewPadding 48), and iOS with a tall inset.
+- A unit test of the style function for light and dark (icon brightness, contrast `false`, color).
+- A test that reads `SystemChrome.latestStyle` after pumping a dark page under the root region, to prove the page region wins.
+
+## Pitfalls
+
+- Setting only `systemNavigationBarColor` and expecting a change on Android 15+. It is ignored.
+- Setting `systemNavigationBarIconBrightness` and expecting a light scrim. The scrim can stay dark.
+- Leaving navigation fields null in a page region. The bar keeps the previous page's values.
+- Detecting the bar with `paddingOf`. The layout jumps when the keyboard opens.
+- Changing the gesture-navigation layout while fixing 3-button. Gesture navigation was usually fine.
+- Assuming emulator results match phones. Check on a real 3-button device when possible.
+- Running a debug build over a store build with a different signature. The install fails and the Flutter tool may uninstall the store build, which wipes the user's data on that phone.
+
+## Approval points
+
+Ask before:
+- Turning the scrim off app-wide (state the dimming trade-off).
+- Changing the layout of the bottom bar on gesture navigation or iOS.
+- Installing a debug build on a device that has the store build.
+- Committing, pushing, or opening a PR, unless the user already asked for it.
+
+## Output
+
+1. Root cause: scrim, layout, or both, with file:line of the regions and the bar widget.
+2. The chosen option and its trade-off.
+3. The diff: style function, root region, page overrides, bar layout, tests.
+4. What was verified (tests, analyzer, device screenshots per mode and theme) and what was not.
+
+## Acceptance checks
+
+- [ ] Analyzer clean; existing and new tests pass.
+- [ ] Android 15+ with 3-button navigation, light theme: the bar shows the page color on every page, including pushed pages, dialogs and bottom sheets.
+- [ ] Same in the dark theme.
+- [ ] Dark pages keep a dark bar with light icons in both themes.
+- [ ] The floating bar keeps a gap above the 3 buttons, and content does not show between the buttons on that screen.
+- [ ] Gesture navigation and iOS look the same as before.
+- [ ] Opening the keyboard does not make the bottom bar jump.
+- [ ] Android 14 or lower: the bar color follows the theme (the color field still applies there).
