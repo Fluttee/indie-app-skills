@@ -41,6 +41,22 @@ MaterialApp.router(
 );
 ```
 
+A splash or bootstrap app shown before the main one needs the same region:
+
+```dart
+return MaterialApp(
+  theme: AppTheme.light,
+  darkTheme: AppTheme.dark,
+  themeMode: themeMode,
+  // Its own app, so it needs the navigation bar style of the main one.
+  builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: AppTheme.navigationBarStyle(Theme.of(context)),
+    child: child ?? const SizedBox.shrink(),
+  ),
+  home: const SplashBody(),
+);
+```
+
 A dark page that keeps a dark bar in both themes:
 
 ```dart
@@ -51,6 +67,25 @@ return AnnotatedRegion<SystemUiOverlayStyle>(
   ),
   child: Scaffold(backgroundColor: darkPageColor, body: ...),
 );
+```
+
+## Native window themes
+
+`android/app/src/main/res/values/styles.xml` (light). Repeat in `values-night` with `windowLightNavigationBar` `false`, and in the `-v31` launch themes. `@color/launch_background` stands for the color the launch screen already uses.
+
+```xml
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="LaunchTheme" parent="...">
+        <!-- existing items -->
+        <!-- The navigation bar in the page color until Flutter styles it. -->
+        <item name="android:navigationBarColor">@color/launch_background</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+    </style>
+    <style name="NormalTheme" parent="...">
+        <!-- same three items -->
+    </style>
+</resources>
 ```
 
 ## Floating bar on 3-button navigation
@@ -163,6 +198,13 @@ adb shell dumpsys window | grep -i appearance
 
 # Screenshot
 adb exec-out screencap -p > nav.png
+
+# Cold start: record the launch, then tile the frames into one image
+adb shell am force-stop <applicationId>
+adb shell screenrecord --time-limit 7 /sdcard/cold.mp4 &
+adb shell monkey -p <applicationId> -c android.intent.category.LAUNCHER 1
+# after the recording ends:
+adb pull /sdcard/cold.mp4 && ffmpeg -i cold.mp4 -vf "fps=4,scale=180:-1,tile=8x4" -frames:v 1 cold.png
 
 # Store build or debug build? installerPackageName=com.android.vending is the store
 adb shell dumpsys package <applicationId> | grep -E "versionName|installerPackageName"

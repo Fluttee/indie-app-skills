@@ -1,6 +1,6 @@
 ---
 name: flutter-android-navigation-bar
-description: Diagnose and fix the Android system navigation bar in a Flutter app on Android 15+ edge-to-edge, especially with 3-button navigation. Covers a dark bar (scrim) in the light theme, a bar color that only matches the theme on some pages, a floating or custom bottom bar that sits flush on the system buttons, content showing between the buttons, and dark pages that need a dark bar in both themes. Uses SystemUiOverlayStyle through AnnotatedRegion, systemNavigationBarContrastEnforced, and viewPadding to tell 3-button from gesture navigation. Use when a user reports "the navigation bar is dark in light mode", "the nav bar only matches the theme on the home screen", "the tab bar touches the Android buttons", "content shows under the back/home buttons", or asks how to style the Android navigation bar on Android 15 or 16.
+description: Diagnose and fix the Android system navigation bar in a Flutter app on Android 15+ edge-to-edge, especially with 3-button navigation. Covers a dark bar (scrim) in the light theme, a bar color that only matches the theme on some pages, a dark bar during the launch and splash that turns right on the first page, a floating or custom bottom bar that sits flush on the system buttons, content showing between the buttons, and dark pages that need a dark bar in both themes. Uses SystemUiOverlayStyle through AnnotatedRegion, systemNavigationBarContrastEnforced, and viewPadding to tell 3-button from gesture navigation. Use when a user reports "the navigation bar is dark in light mode", "the nav bar only matches the theme on the home screen", "the bar is dark on the splash", "the tab bar touches the Android buttons", "content shows under the back/home buttons", or asks how to style the Android navigation bar on Android 15 or 16.
 ---
 
 # Flutter Android navigation bar
@@ -14,6 +14,8 @@ Two things follow, and most reports are one of them:
 
 Gesture navigation usually looks fine either way, so these bugs show up only on 3-button phones.
 
+A third case hides behind a fix that looks done: the bar is right once the app is open but **dark during launch** (native launch screen, then a Flutter splash), turning right only when the first real page shows. Nothing styled the bar yet. The native window theme and any `MaterialApp` built before the main one (splash, bootstrap, error app) need the style too.
+
 This skill is project-agnostic. Thresholds, gaps and widget names below are example defaults. Take the real ones from the project.
 
 ## Activation triggers
@@ -22,6 +24,7 @@ This skill is project-agnostic. Thresholds, gaps and widget names below are exam
 - "The tab bar touches the Android buttons", "no space between the bottom bar and the back/home buttons".
 - "Text / list items show under the 3 buttons when scrolling".
 - "This dark page needs a dark navigation bar in the light theme too".
+- "The bar is dark on the splash and turns right on the home screen".
 - Questions about `systemNavigationBarColor` having no effect on Android 15+, or about `systemNavigationBarContrastEnforced`.
 
 Not for: the status bar only, iOS-only issues, or non-Flutter apps.
@@ -38,14 +41,17 @@ Ask only for what the code and device cannot answer:
 
 - `android/app/build.gradle*`: `targetSdk` (35+ means edge-to-edge is enforced on Android 15+).
 - Every `AnnotatedRegion<SystemUiOverlayStyle>`, `SystemChrome.setSystemUIOverlayStyle`, `AppBar.systemOverlayStyle` and `SystemUiOverlayStyle(` in `lib/`.
-- The `MaterialApp` / `MaterialApp.router` `builder`, the theme file, and the bottom bar widget (custom floating tab bar, `NavigationBar`, `BottomAppBar`).
-- `android/app/src/main/res/values*/styles.xml`: `android:enforceNavigationBarContrast`, `android:navigationBarColor`, `windowLightNavigationBar`.
+- Every `MaterialApp`, `MaterialApp.router`, `CupertinoApp` and `WidgetsApp` in `lib/` and its `builder`. A splash or bootstrap screen is often its own app, shown before the main one.
+- The theme file and the bottom bar widget (custom floating tab bar, `NavigationBar`, `BottomAppBar`).
+- `android/app/src/main/res/values*/styles.xml`: the `LaunchTheme` and `NormalTheme` items `android:navigationBarColor`, `android:windowLightNavigationBar`, `android:enforceNavigationBarContrast`. `NormalTheme` is the window theme until Flutter draws its first frame, longer when the app defers that frame (for example while precaching a splash logo).
+- `minSdk`, to know which theme items need `tools:targetApi`.
 - `MainActivity`: any `enableEdgeToEdge()` or `window.isNavigationBarContrastEnforced` call.
 
 ## How Flutter applies the style
 
 Know this before changing anything:
 
+- With no `AnnotatedRegion` in the tree, Flutter sends nothing and the bar keeps the native window theme. A bare `Theme.Light.NoTitleBar` (or similar) gives a black bar on Android 14 and lower, and the dark scrim on 15+.
 - On Android, the render view samples **two points**: the top of the screen for status bar fields and the bottom for navigation bar fields. At each point the deepest `AnnotatedRegion` wins. So a page or app bar region at the top does not change the navigation bar unless it also covers the bottom.
 - The Android plugin applies **only non-null fields**. A region that leaves a navigation field null keeps whatever an earlier region set. Always set every navigation field in each region that should own the bar.
 - `systemNavigationBarContrastEnforced` maps to `window.setNavigationBarContrastEnforced` (API 29+). `false` removes the scrim.
@@ -59,6 +65,7 @@ Know this before changing anything:
 On a device with 3-button navigation (commands in [references/flutter.md](references/flutter.md#device-checks)):
 
 - Check the navigation mode, then screenshot several pages in light and dark: a page with its own overlay style, a plain pushed page, a dialog and a bottom sheet.
+- Record a **cold start** (force-stop, record, launch) and look at the frames: native launch screen, Flutter splash, first page. Screenshots of an open app miss a dark bar during launch.
 - Read the window appearance with `dumpsys window` to see the light/dark bar flags the app sent.
 - Symptom match: dark bar in light theme on most pages = scrim with contrast enforced. Bar flush on buttons = layout tuned for a thin inset.
 
@@ -70,16 +77,18 @@ Cite the file:line of every region that sets navigation fields, and note which p
 |---|---|---|
 | **A. Scrim off app-wide** (default) | Root region with contrast `false` and theme-based icons. The bar shows the page under it. | Text scrolling under the buttons is not dimmed. |
 | B. Keep the scrim, style per page | Regions on every page or route | Scrim stays dark on Android 15+, so it does not solve the light theme. Easy to miss pages. |
-| C. Native theme attribute | `android:enforceNavigationBarContrast="false"` in `values-v29` styles | Covers the launch screen before Flutter runs. Flutter regions can still turn it back on. Combine with A if the launch shows a scrim. |
+| C. Native theme items | Bar color, light bar flag and contrast in `LaunchTheme` and `NormalTheme` | Covers the time before Flutter styles the bar. Not enough alone: Flutter regions take over after. |
 
-Recommend A unless the user wants the dimming. Present the trade-off before applying it.
+Recommend A together with C, unless the user wants the dimming. Present the trade-off before applying it.
 
 ### 3. Apply option A
 
 1. Add one style function next to the theme, built from the current `ThemeData`: navigation color and divider = scaffold background, icon brightness opposite to the theme brightness, contrast `false`.
 2. Wrap the child of the `MaterialApp` `builder` in an `AnnotatedRegion<SystemUiOverlayStyle>` with that style, using `Theme.of(context)` inside the builder so it follows the theme mode.
 3. Dark pages that need a dark bar in both themes: wrap that page's `Scaffold` in its own region with all navigation fields set (for example `SystemUiOverlayStyle.light.copyWith(systemNavigationBarContrastEnforced: false)`).
-4. Remove page-level regions that only existed to fix the bar color, so there is one source of truth.
+4. Every other app widget shown on its own (splash, bootstrap, startup error app): give its `builder` the same region with the same style function. Otherwise the bar stays on the native theme until the main app mounts.
+5. Native themes: in `values/styles.xml` and `values-night/styles.xml` (and the `-v31` launch themes), set on `LaunchTheme` and `NormalTheme`: `android:navigationBarColor` = the launch background color, `android:windowLightNavigationBar` = `true` (light) / `false` (night), `android:enforceNavigationBarContrast` = `false`. Add `tools:targetApi="27"` and `"29"` on the last two when `minSdk` is lower. Older devices ignore them.
+6. Remove page-level regions that only existed to fix the bar color, so there is one source of truth.
 
 Code: [references/flutter.md](references/flutter.md#app-wide-style).
 
@@ -97,12 +106,16 @@ Code: [references/flutter.md](references/flutter.md#floating-bar-on-3-button-nav
 - Widget tests for the bar: fake **both** `tester.view.padding` and `tester.view.viewPadding`, otherwise the detection and the layout read different values. Cover 3-button (48), gesture (24 or 34), no inset, keyboard open (padding 0, viewPadding 48), and iOS with a tall inset.
 - A unit test of the style function for light and dark (icon brightness, contrast `false`, color).
 - A test that reads `SystemChrome.latestStyle` after pumping a dark page under the root region, to prove the page region wins.
+- A test that pumps the splash or bootstrap app alone and reads `SystemChrome.latestStyle` in light and dark. Run it once without the fix to see it fail.
+- Build the Android app once (`flutter build apk --debug`) to check the theme resources compile. No install needed.
 
 ## Pitfalls
 
 - Setting only `systemNavigationBarColor` and expecting a change on Android 15+. It is ignored.
 - Setting `systemNavigationBarIconBrightness` and expecting a light scrim. The scrim can stay dark.
 - Leaving navigation fields null in a page region. The bar keeps the previous page's values.
+- Styling only the main `MaterialApp`. A splash app built before it shows the native default bar for the whole splash.
+- Checking only an open app. Always check a cold start.
 - Detecting the bar with `paddingOf`. The layout jumps when the keyboard opens.
 - Changing the gesture-navigation layout while fixing 3-button. Gesture navigation was usually fine.
 - Assuming emulator results match phones. Check on a real 3-button device when possible.
@@ -126,6 +139,7 @@ Ask before:
 ## Acceptance checks
 
 - [ ] Analyzer clean; existing and new tests pass.
+- [ ] Cold start with 3-button navigation, light and dark: the bar matches the page on the native launch screen, the Flutter splash and the first page.
 - [ ] Android 15+ with 3-button navigation, light theme: the bar shows the page color on every page, including pushed pages, dialogs and bottom sheets.
 - [ ] Same in the dark theme.
 - [ ] Dark pages keep a dark bar with light icons in both themes.
