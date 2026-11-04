@@ -1,0 +1,65 @@
+# Store screenshots
+
+## Sizes and rules (check the current store help before relying on numbers)
+
+| Set | Size used | Rules |
+|---|---|---|
+| Google Play phone | 1080x1920 (9:16) | 2 to 8 images, each side 320 to 3,840 px, the long side at most twice the short side, up to 8 MB. At least 4 images of 1080 px or more make the app eligible for more promotion formats |
+| Google Play 7-inch and 10-inch tablet | 9:16 or 16:9, 10-inch sides at least 1,080 px | up to 8 each |
+| App Store iPhone 6.9-inch | 1320x2868 | up to 10; other iPhone sizes scale down from this set |
+| App Store iPad 13-inch | 2064x2752 | required when the app supports iPad |
+
+App Store: screenshots must show the app in use (guideline 2.3.3). Do not wrap iPhone screenshots in a non-Apple device frame.
+
+## 1. Capture
+
+- Use the device that is already running. A 6.3-inch iPhone simulator capture (1206x2622) renders sharp at both Play and 6.9-inch App Store sizes when the device takes about 72 to 85% of the image width.
+- Turn ads and the paywall off for the capture build, through the app's config, and restore the file when done. Do not hot reload a build that should keep the capture config.
+- Status bar: `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; clear it after (`... status_bar <udid> clear`). Android emulator: demo mode (`adb shell settings put global sysui_demo_allowed 1` then the `com.android.systemui.demo` broadcasts).
+- Screenshot: `xcrun simctl io <udid> screenshot <file>.png` or `adb exec-out screencap -p > <file>.png`.
+- Drive the app by script where possible, so captures are repeatable: the framework's debug protocol (for Flutter, evaluate expressions through the VM service: dispatch pointer events, jump scroll positions), or the platform UI test tools. Find tap targets by visible text and confirm they are hit-testable before tapping.
+- Data: realistic progress, not empty and not perfect. Ask before using data that looks staged (impossible timings or scores).
+- System permission dialogs (notifications) cannot be granted for all services with `simctl privacy`; ask the user to tap Allow.
+- Remove in-app prompts and banners that compete with the screen's message by changing app state, not by editing pixels.
+- Check every capture at full resolution for debug banners, the "back to <other app>" breadcrumb in the iOS status bar, and system chrome that differs between captures. Make the set consistent before rendering.
+
+## 2. Lineup and captions
+
+- First 3 images: the core action, the main screen with progress, the outcome. Then supporting features. At most 2 images of the same screen type.
+- Headline: 1 to 4 words, benefit, not feature name. Subtitle: one line with a concrete fact ("Syncs between phone and tablet").
+- Keep a `shots.json` with `id`, `title`, `subtitle` and optional `stores` (to put an extra image only in the store that allows more).
+
+```json
+[
+  {"id": "core", "title": "Plan your week", "subtitle": "Add a task in two taps"},
+  {"id": "calendar", "title": "See every deadline", "subtitle": "Updated in real time", "stores": ["appstore_6_9"]}
+]
+```
+
+## 3. Render
+
+`python3 scripts/render_store_shots.py <raw_dir> <out_dir> <preset> --shots shots.json [--font-css fonts.css] [--bg '#174EA6']`
+
+- One HTML page per image: caption on a brand color, the capture inside a rounded screen with a soft shadow. Corner radius about 55/402 of the screen width matches a modern iPhone.
+- Presets: `play_phone`, `appstore_6_9`, `ipad_13`. Add a preset for Play tablets when needed.
+- Keep headlines to 2 lines and subtitles to 1: the caption block has a fixed height so the screen sits at the same spot on every image.
+- `bleed` presets let the screen run off the bottom edge so the device stays large and identical on every image; it is fine for the bottom of the app to be cut.
+- Fonts: inline `@font-face` rules with absolute `file://` URLs (self-hosted woff2 from the website works well). Paths passed to the script must be absolute or are resolved to absolute.
+- Output files are numbered in store order: `01_<id>.png`.
+
+## 4. Review
+
+Build a contact sheet and show it with the full-size paths:
+
+```python
+from PIL import Image; import glob
+files = sorted(glob.glob("out/play_phone/*.png")); w = 300
+ims = [Image.open(f).convert("RGB") for f in files]; h = round(w * ims[0].height / ims[0].width)
+rows = (len(ims) + 3) // 4
+sheet = Image.new("RGB", (w * 4 + 50, rows * (h + 10) + 10), "white")
+for i, im in enumerate(ims):
+    sheet.paste(im.resize((w, h), Image.LANCZOS), (10 + (i % 4) * (w + 10), 10 + (i // 4) * (h + 10)))
+sheet.save("out/sheet_play_phone.jpg", quality=88)
+```
+
+Check: same device size and position, no caption over 2 lines, corners and status bar consistent, nothing private or test-only visible. Verify sizes with PIL before copying into the repo.

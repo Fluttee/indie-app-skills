@@ -15,7 +15,7 @@ Learned from two launches on Cloudflare Pages: an English open-source macOS menu
 - "Search only finds my site with `site:`", "Google shows other pages for my app name".
 - Before a launch, after a domain or repo rename, after adding pages.
 
-Not for: app store listing keywords (ASO), paid ads, or a full content strategy.
+Not for: app store listing keywords and store screenshots (store-listing-aso), paid ads, or a full content strategy.
 
 ## Required inputs
 
@@ -49,6 +49,8 @@ Run the checklist in [references/audit-checklist.md](references/audit-checklist.
 - Icons: 32px favicon, 180px `apple-touch-icon`, manifest with 192 and 512. Use small icons in the page, not the 1024px source.
 - `robots.txt` with the sitemap URL. Only works at the domain root: on a GitHub Pages project site (`user.github.io/repo/`) it does nothing, which is one reason to move to a custom domain.
 - `sitemap.xml` with every indexable page and a real `lastmod`. Bump `lastmod` when content changes, not for cosmetic edits.
+- Generated pages (one per entry in a data set): build first, then measure every title and description with a script (references/audit-checklist.md, "Generated pages"). A site-wide suffix (`| Brand`) often pushes long templated titles past 60 characters; give the layout an opt-out flag and let those pages carry the keyword without the suffix. Keep long data fields (lists of places, full notes) out of templated descriptions.
+- Thin generated pages (a template with no real data yet): `noindex` and leave them out of the sitemap until the data exists, driven by the same data check so they come back on their own. Many near-empty pages dilute the site.
 - A real `404.html` with `noindex`. Without it many hosts return the home page with status 200 for unknown paths (soft 404). Verify with `curl -o /dev/null -w '%{http_code}' https://site/does-not-exist`.
 - Hide preview and repo-only URLs from search: `X-Robots-Tag: noindex` for preview domains, `README.md`, scripts. Or keep them off the deploy branch. Host specifics: `seo-indexing-and-launch` references/hosting-and-domains.md.
 
@@ -90,7 +92,12 @@ Details and commands: [references/performance.md](references/performance.md).
 - Rewrite vague FAQ answers ("the app supports the classes in the current data set") into specific ones ("15 classes: A1, A, B1, B, ..."). Pick the FAQ count so the grid has no gaps at every breakpoint.
 - Long term, one page per search intent (a guide or topic page) beats stuffing the home page. Record it as a follow-up, do not build it unasked.
 
-### 7. Verify
+### 7. Store links and app screenshots
+
+- Tag store links from the website so installs from the site can be measured: Google Play `&referrer=utm_source%3D<site>` (write `&amp;` in HTML), App Store a campaign link with `pt` and `ct` (create it in App Store Connect App Analytics or check current Apple docs). Leave untagged: share or deep-link pages that forward other channels, and `downloadUrl` in JSON-LD.
+- When store screenshots are redone (store-listing-aso), refresh the site's in-app gallery from the same raw captures, not from the captioned store images. Update captions and `alt` text that quote numbers on screen. If assets are cached long under the same file names, plan a cache purge or a renamed file.
+
+### 8. Verify
 
 Run the acceptance checks below, take screenshots, and send the diff to an independent reviewer before reporting.
 
@@ -133,4 +140,6 @@ Ask before:
 - [ ] Hero media and fonts: no GIF in the hero, fonts self-hosted or justified, preload URLs equal the URLs CSS requests.
 - [ ] HTML validator and CSS linter clean for new code; no horizontal scroll at phone width.
 - [ ] Only one `h1`; added text has 4.5:1 contrast in light and dark themes.
+- [ ] Generated pages measured after build: titles at most 60 and descriptions at most 160 characters; thin pages `noindex` and out of the sitemap.
+- [ ] Store links from the site carry a referrer or campaign, except share pages and JSON-LD.
 - [ ] Reviewer pass done; README or task list records SEO upkeep rules.

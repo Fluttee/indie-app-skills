@@ -37,6 +37,36 @@ rg -n '<title>|name="description"|rel="canonical"|og:|twitter:|apple-touch-icon|
 - Facts shown only inside JS widgets are also present in static text.
 - FAQ answers are specific and match the app data.
 
+## Generated pages
+
+Run on the build output folder (`OUT`) after every template or data change. Build into an empty folder first: some static generators keep old pages whose URL changed, and those stale files show up as false findings.
+
+```python
+import pathlib, re, html
+from collections import Counter
+OUT = "_site"  # the site's build output folder
+titles = Counter()
+for f in sorted(pathlib.Path(OUT).rglob("*.html")):
+    t = f.read_text(encoding="utf-8")
+    m = re.search(r"<title>(.*?)</title>", t, re.S)
+    title = html.unescape(m.group(1).strip()) if m else ""
+    m = re.search(r'<meta[^>]*name=["\']description["\'][^>]*>', t)
+    m = m and re.search(r'content=["\'](.*?)["\']', m.group(0), re.S)
+    desc = html.unescape(m.group(1)) if m else ""
+    noindex = bool(re.search(r'<meta[^>]*name=["\']robots["\'][^>]*noindex', t))
+    titles[title] += 1
+    if not title or len(title) > 60 or not desc or len(desc) > 160:
+        print(f, len(title), len(desc), "noindex" if noindex else "")
+print("duplicate titles:", [t for t, n in titles.items() if n > 1])
+```
+
+- Pages with no real content are `noindex` and absent from the sitemap; pages with content are indexable and listed. Compare the two counts.
+- No duplicate titles across generated pages.
+
+## Store links
+
+- `rg -n 'play.google.com/store/apps|apps.apple.com' -g '*.html' -g '*.njk' -g '*.js'`: links from the site carry a referrer or campaign; share pages and JSON-LD `downloadUrl` stay clean.
+
 ## Speed
 
 - Largest hero element: GIF, huge PNG, or web font? (`ls -la assets/`, check the hero markup.)
