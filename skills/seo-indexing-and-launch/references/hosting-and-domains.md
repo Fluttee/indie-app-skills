@@ -45,6 +45,19 @@ Symptom: GitHub shows a failing `Workers Builds: <name>` check with "Preview cre
 
 If `www.domain` does not resolve, add a proxied `CNAME www` record (target the apex or the Pages domain) and a Redirect Rule `www` to apex with 301, preserving path and query. Check with `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://www.domain/`.
 
+## App link files (iOS Universal Links, Android App Links)
+
+Both live under `/.well-known/` on the landing domain and must be served over HTTPS with status 200 and no redirect.
+
+- iOS `apple-app-site-association` (no extension): `appIDs` is `<TEAM_ID>.<bundle id>`, `components` lists only the paths the app handles (for example `[{ "/": "/app" }]`), so blog and other pages still open in the browser. Same paths as the Android intent-filter.
+- Android `assetlinks.json`: SHA-256 of the Play App Signing key (plus the upload and debug keys if needed).
+- Cloudflare Pages serves a file without an extension as `application/octet-stream`. Add a `_headers` rule with `Content-Type: application/json` for both files.
+- Static site generators often skip dot folders: make sure `.well-known` is copied to the output (for example an 11ty passthrough) and check the built folder.
+- After deploy, check the site: `curl -sI https://<domain>/.well-known/apple-app-site-association` (200, `application/json`, no redirect).
+- Then check Apple's CDN, which is what devices read, not the site: `curl -s https://app-site-association.cdn-apple.com/a/v1/<domain>`. **It can take about a day to show a new or changed file.** Note this check as a follow-up for the next day instead of debugging the app. Test on a device only after the CDN returns the new file (reinstall the app so it fetches again).
+- Android check: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<domain>&relation=delegate_permission/common.handle_all_urls`, and on a device `adb shell pm get-app-links <package>`.
+- Team ID change (app moved to another developer account): add the new `<TEAM_ID>.<bundle id>` next to the old one first, remove the old one a few days after the transfer, so links keep working through the CDN delay.
+
 ## Renaming a repo or slug
 
 What GitHub redirects: repo web URLs, git clone and fetch, release download URLs (as long as no new repo takes the old name).

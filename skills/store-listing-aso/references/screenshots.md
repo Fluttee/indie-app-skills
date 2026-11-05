@@ -6,14 +6,19 @@
 |---|---|---|
 | Google Play phone | 1080x1920 (9:16) | 2 to 8 images, each side 320 to 3,840 px, the long side at most twice the short side, up to 8 MB. At least 4 images of 1080 px or more make the app eligible for more promotion formats |
 | Google Play 7-inch and 10-inch tablet | 9:16 or 16:9, 10-inch sides at least 1,080 px | up to 8 each |
-| App Store iPhone 6.9-inch | 1320x2868 | up to 10; other iPhone sizes scale down from this set |
-| App Store iPad 13-inch | 2064x2752 | required when the app supports iPad |
+| App Store "iPhone with Dynamic Island (medium display)" (6.1 and 6.3-inch) | 1206x2622 (also 1179x2556) | up to 10. This was the required iPhone tab in late 2026, with no 6.9-inch tab |
+| App Store iPhone 6.9-inch | 1320x2868 (also 1290x2796) | only when the console shows a 6.9-inch tab |
+| App Store iPad 13-inch | 2064x2752 (also 2048x2732) | required when the app supports iPad |
 
 App Store: screenshots must show the app in use (guideline 2.3.3). Do not wrap iPhone screenshots in a non-Apple device frame.
 
+**Read the sizes from App Store Connect before rendering.** Apple changes the device tabs (new devices add tabs, old sizes go away). Open App > Distribution > the version being prepared > Previews and Screenshots, click every device tab and copy its "Supported sizes" line. Render one preset per tab the console asks for, and ask the user to paste the line for any tab not listed here. "File dimensions are invalid" means the files do not match the tab they were dropped on, not that they are broken.
+
+Quick fix when a set exists at another iPhone size with nearly the same aspect ratio (1320x2868 and 1206x2622 differ by about 0.07%): resize copies into a new folder, never over the originals, and check one at full size: `sips -z 2622 1206 <src>.png --out <dst_dir>/<name>.png`. Re-render instead when the aspect ratio differs by more than about 1%.
+
 ## 1. Capture
 
-- Use the device that is already running. A 6.3-inch iPhone simulator capture (1206x2622) renders sharp at both Play and 6.9-inch App Store sizes when the device takes about 72 to 85% of the image width.
+- Use the device that is already running. A 6.3-inch iPhone simulator capture (1206x2622) is used 1:1 for the medium iPhone App Store tab and renders sharp at Play and 6.9-inch sizes when the device takes about 72 to 85% of the image width.
 - Turn ads and the paywall off for the capture build, through the app's config, and restore the file when done. Do not hot reload a build that should keep the capture config.
 - Status bar: `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; clear it after (`... status_bar <udid> clear`). Android emulator: demo mode (`adb shell settings put global sysui_demo_allowed 1` then the `com.android.systemui.demo` broadcasts).
 - Screenshot: `xcrun simctl io <udid> screenshot <file>.png` or `adb exec-out screencap -p > <file>.png`.
@@ -32,7 +37,7 @@ App Store: screenshots must show the app in use (guideline 2.3.3). Do not wrap i
 ```json
 [
   {"id": "core", "title": "Plan your week", "subtitle": "Add a task in two taps"},
-  {"id": "calendar", "title": "See every deadline", "subtitle": "Updated in real time", "stores": ["appstore_6_9"]}
+  {"id": "calendar", "title": "See every deadline", "subtitle": "Updated in real time", "stores": ["appstore_6_3"]}
 ]
 ```
 
@@ -41,7 +46,7 @@ App Store: screenshots must show the app in use (guideline 2.3.3). Do not wrap i
 `python3 scripts/render_store_shots.py <raw_dir> <out_dir> <preset> --shots shots.json [--font-css fonts.css] [--bg '#174EA6']`
 
 - One HTML page per image: caption on a brand color, the capture inside a rounded screen with a soft shadow. Corner radius about 55/402 of the screen width matches a modern iPhone.
-- Presets: `play_phone`, `appstore_6_9`, `ipad_13`. Add a preset for Play tablets when needed.
+- Presets: `play_phone`, `appstore_6_3`, `appstore_6_9`, `ipad_13`. Add a preset for Play tablets when needed.
 - Keep headlines to 2 lines and subtitles to 1: the caption block has a fixed height so the screen sits at the same spot on every image.
 - `bleed` presets let the screen run off the bottom edge so the device stays large and identical on every image; it is fine for the bottom of the app to be cut.
 - Fonts: inline `@font-face` rules with absolute `file://` URLs (self-hosted woff2 from the website works well). Paths passed to the script must be absolute or are resolved to absolute.

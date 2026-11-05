@@ -46,7 +46,7 @@ Steps and wording: [references/search-console.md](references/search-console.md).
 
 ### 3. Hosting and domain decisions
 
-Details: [references/hosting-and-domains.md](references/hosting-and-domains.md).
+Details: [references/hosting-and-domains.md](references/hosting-and-domains.md). It also covers the app link files under `/.well-known/` (AASA and `assetlinks.json`): content type, path limits, and the Apple CDN check that can lag about a day.
 
 - Prefer a custom domain over `user.github.io/repo` (robots.txt works, brand is clear, host can change without losing rank). A subdomain of a personal domain is fine.
 - One canonical host: `www` redirects to the apex (or the reverse); old hosts return 404 or 301; preview domains send `noindex`.

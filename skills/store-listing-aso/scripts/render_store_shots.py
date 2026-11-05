@@ -24,6 +24,7 @@ import sys
 # bleed: the screen keeps one size and runs off the bottom edge.
 PRESETS = {
     "play_phone": (1080, 1920, 0.72, 0.078, "phone", True),
+    "appstore_6_3": (1206, 2622, 0.84, 0.078, "phone", True),
     "appstore_6_9": (1320, 2868, 0.84, 0.078, "phone", True),
     "ipad_13": (2064, 2752, 0.70, 0.050, "tablet", False),
 }
