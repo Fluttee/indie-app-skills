@@ -21,7 +21,7 @@ The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `mont
 - "Build the AAB and upload to internal testing, is that enough?"
 - "Test purchase went through but Pro did not unlock", "refunded but the user is still Pro", "set up real-time developer notifications".
 
-Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization.
+Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization (use `admob-ads-launch`).
 
 ## Required inputs
 

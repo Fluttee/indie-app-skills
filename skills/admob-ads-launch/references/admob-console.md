@@ -1,0 +1,86 @@
+# AdMob console: privacy messages and test devices
+
+Labels below come from the AdMob help pages (checked Nov 2026) and one console walk-through. Tell the user to look for the nearest label if the screen differs.
+
+Help pages:
+
+- Overview: <https://support.google.com/admob/answer/10107561>
+- European regulations: <https://support.google.com/admob/answer/10113207>
+- Privacy policy URL: <https://support.google.com/admob/answer/10113106>
+- IDFA explainer: <https://support.google.com/admob/answer/10115331>
+- US state regulations: <https://support.google.com/admob/answer/10860309>
+- Which message shows when: <https://support.google.com/admob/answer/10114020>
+
+## 0. Privacy policy URL (do first)
+
+1. **Privacy & messaging** > **European regulations** card > **Manage** (or **Create** for the first message).
+2. **Select apps**. In the **Privacy policy URL** column, click each app's row (iOS and Android separately) and enter `<privacy policy URL>`.
+3. **Save**, then **Confirm**.
+
+The page must not load consent-requiring scripts. Without the URL, the European message cannot be published.
+
+## 1. European regulations (all apps)
+
+**Privacy & messaging** > **European regulations** > **Create**:
+
+| Field | Value |
+| --- | --- |
+| **Select apps** | Every app that shows ads (iOS and Android), **Confirm** |
+| **Default language** | English |
+| **Additional languages** | The app's own languages, if the list has them |
+| **User choices > "Do not consent"** | **ON**, all countries. Some EU regulators expect a reject button on the first screen |
+| **Close (do not consent)** | OFF |
+| **Targeting** | **Countries subject to GDPR (EEA, UK, and Switzerland)**. Not **Everywhere** unless the app wants every user to see a consent dialog |
+| **Message name** | `GDPR - <app>` (internal only) |
+| **Edit and format** | Default |
+
+**Publish**. The settings gear on the card holds ad partners and purposes. Leave Google's defaults unless the user runs mediation partners that must be listed.
+
+Without this message: UMP fails on every launch with `no form(s) configured for the input app ID`, `canRequestAds` still returns `true`, and EEA/UK/Swiss traffic gets limited or no ads under Google's EU User Consent Policy.
+
+## 2. IDFA explainer (iOS app only)
+
+**Privacy & messaging** > **IDFA** > **Create message**:
+
+| Field | Value |
+| --- | --- |
+| **Select apps** | The iOS app only |
+| **Default language** | The app's main language |
+| **Message name** | `IDFA - <app>` |
+| **Edit and format** | Short, neutral title and body (below) |
+
+**Publish**.
+
+- The explainer has a **Continue** button that leads to the system ATT alert. The alert text is `NSUserTrackingUsageDescription` from `Info.plist`.
+- It shows only while ATT is not determined. To see it again on a test device, delete and reinstall the app.
+- When it is live, UMP's consent form call shows the explainer and triggers ATT itself. The app's own ATT call afterwards finds the status already set and does nothing, so the user is never asked twice.
+- With the European message too: EEA users see the European message first.
+- Copy must follow App Store Guideline 5.1.1(iv): explain, do not offer rewards or pressure. Example: title "More relevant ads", body "Next, you can allow the advertising ID so ads fit you better."
+
+## 3. US state regulations (optional)
+
+**Privacy & messaging** > **US state regulations** > **Create**:
+
+| Field | Value |
+| --- | --- |
+| **Select apps** | Every app that shows ads |
+| **Default language** | English (only English and Spanish exist) |
+| **Targeting** | **All current and future supported US states** ON |
+| **Message name** | `US states - <app>` |
+
+**Publish**. Shown only when a user in a covered state opens the app's privacy options entry point (`showPrivacyOptionsForm`), never at launch. Low value for an app whose users are outside the US, but cheap.
+
+## Test devices
+
+**AdMob > Settings > Test devices > Add test device**:
+
+- iOS: the **IDFA**. Matches only when the user allowed tracking for that app. Otherwise the IDFA the SDK sees is all zeros.
+- Android: the advertising ID.
+- Changes apply within minutes, no app update needed.
+
+For devices that deny tracking, or for testers you cannot ask, use the hashed ID from the SDK log in the app config instead (`references/flutter.md`).
+
+## After release
+
+- Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
+- Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
