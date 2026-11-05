@@ -29,6 +29,7 @@ Close the tab when done.
 | Where | What to look for |
 |---|---|
 | App > Distribution > the version being prepared | Screenshots for every device tab shown, sizes read from each tab's "Supported sizes" line (late 2026: "iPhone with Dynamic Island (medium display)" 1206x2622 or 1179x2556, 13-inch iPad 2064x2752 or 2048x2732 when iPad is supported), promotional text, description, keywords (100 characters), support and marketing URLs |
+| Same version > Header and Search Results tab | Optional assets for iOS 27 and later: header and search results set or not, checked in Preview (see [creative-assets.md](creative-assets.md)). A live header changes with "Publish Header Update", no new version |
 | App Information | Name, subtitle, category, content rights, age rating |
 | App Privacy | Data types declared match the SDKs in the build |
 | Trader status (EU DSA) | Declared if the app is distributed in the EU |

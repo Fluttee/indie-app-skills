@@ -1,6 +1,6 @@
 ---
 name: store-listing-aso
-description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety, and whether to add other-language listings. Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "check Play Console", or before and after a release.
+description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety, whether to add other-language listings, and App Store header and search results creative assets (sizes, safe areas, rendering a looping header video). Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "check Play Console", or before and after a release.
 ---
 
 # Store listing and ASO
@@ -11,6 +11,7 @@ Most installs of a utility or study app come from store search. Store search ran
 
 - "Optimize the store listing", "add keywords", "my app is not found by its own name".
 - "Make or redo store screenshots", "add captions to screenshots", "screenshots for a new device size".
+- "Design the App Store header", "header and search results asset", "creative assets for iOS 27".
 - "Check Play Console", "is there anything left to do in the console", after the user edits a listing.
 - Before the first public release, and after a big UI change.
 
@@ -58,6 +59,14 @@ Details, sizes and the render script: [references/screenshots.md](references/scr
 - Render with HTML and headless Chrome (`scripts/render_store_shots.py`, needs Pillow), then build a contact sheet and show it. Show full-resolution crops when the user doubts sharpness; small previews look blurry.
 - Keep sets the user wants to keep (for example the tablet set) and replace the old files only after approval. File names may change with the new order, so list the old files before deleting.
 
+### 3b. App Store header and search results (optional)
+
+Specs, safe areas, what the device preview crops, and a render recipe for a looping header video: [references/creative-assets.md](references/creative-assets.md).
+
+- Recommend the header; for a new app keep screenshots as the search results asset.
+- Headline inside the art safe area, 2 lines at most, no subtitle line, nothing important in the bottom fifth.
+- Save every revision as a new file and ask the user to check it in the console's Preview on iPhone and iPad, both orientations.
+
 ### 4. Check the console
 
 Run [references/console-check.md](references/console-check.md) read-only. The most common miss: listing edits saved but never sent for review, or approved but not published because managed publishing is on.
@@ -102,6 +111,7 @@ Ask before:
 
 - [ ] Title, short description and full description fit the limits, carry the target keywords, and every claim is traceable to code or data.
 - [ ] Screenshots match each store's size rules, have one consistent style, show the real app, and lead with the core action.
+- [ ] A header asset, if made, matches a supported size, has no alpha or forbidden content, and was checked in the console Preview.
 - [ ] Config changed for captures (ads, paywall, status bar) is restored and the capture build is stopped.
 - [ ] Console check done; the user knows whether changes are submitted and published.
 - [ ] Nothing was submitted, published or declared without the user's explicit request.
