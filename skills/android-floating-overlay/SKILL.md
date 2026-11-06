@@ -1,0 +1,76 @@
+---
+name: android-floating-overlay
+description: Build a floating bubble or bar that shows over other apps on Android (chat-head style quick actions) with SYSTEM_ALERT_WINDOW and WindowManager, held by a foreground service. Covers choosing a package versus native Kotlin in a Flutter app, the overlay permission flow (including Samsung's page), drag, snap to edge, a drop-to-dismiss target, the service and its notification, and layout pitfalls. Use when a user asks for a "floating button", "bubble", "chat head", "overlay over other apps" or "Display over other apps" on Android.
+---
+
+# Android floating overlay
+
+A small window over other apps, added with `WindowManager.addView` and a `TYPE_APPLICATION_OVERLAY` window. It needs the "Display over other apps" permission (`SYSTEM_ALERT_WINDOW`), which the user grants on a system page, and a foreground service to keep the process alive while it shows.
+
+Checked on 2026-11-06 with a Flutter app, native Kotlin overlay, on a Samsung Galaxy A22 5G (One UI, Android 13). Items marked **not verified** were not tried on a device.
+
+## Activation triggers
+
+- "Floating bubble / button / bar over other apps", "chat head", "quick action that stays on screen".
+- `SYSTEM_ALERT_WINDOW`, `canDrawOverlays`, `TYPE_APPLICATION_OVERLAY` questions.
+
+Not for: Android's notification Bubbles API (`BubbleMetadata`, conversation notifications only), or picture-in-picture.
+
+## 1. Package or native
+
+Check the project's dependencies first. For Flutter, as of 2026-11-06:
+
+| Package | Trade-off |
+|---|---|
+| `flutter_overlay_window`, `system_alert_window` | Draw the overlay with a second Flutter engine: more memory and start time, and plugin state is not shared with the app's engine |
+| `dash_bubble`, `floating-bubble-view` (Android library) | No releases since 2023 and 2024; no foreground service type for Android 14 |
+
+For a few native buttons, Kotlin with `WindowManager` is about 350 lines and was the choice made. Recheck the packages before deciding; this table ages.
+
+## 2. Permission flow
+
+- Declare `<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />`.
+- Check with `Settings.canDrawOverlays(context)`.
+- Ask with `Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))`, plus `FLAG_ACTIVITY_NEW_TASK` from a non-activity context.
+- There is no result callback. Save a timestamp when you open the page, check again when the app resumes, and turn the feature on if it is now allowed within a short window (10 minutes was used). Clear the timestamp once it acts.
+- In Flutter, re-read a native-backed switch on resume with `AppLifecycleListener(onResume: ...)`.
+- **Samsung (Android 13, verified):** the page opens the full "Appear on top" list, not the app's own entry. The user has to find the app in the list.
+- The user can take the permission back at any time: check it on each start and turn the switch off when it is gone.
+
+## 3. The system's own notification
+
+While an overlay shows, Android posts "<App> is displaying over other apps" from the `android` package (`AlertWindowNotification`, its own channel). Verified on Samsung, Android 13. The app cannot remove it. Count it when deciding how many notifications the feature adds.
+
+## 4. Foreground service and its notification
+
+- Hold the overlay in a foreground service. Type `specialUse` with the `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` property describing what the user turned on (Play reviews this text).
+- Call `startForeground` on every `onStartCommand`, even one that then calls `stopSelf`, or Android crashes the app for a service started with `startForegroundService`.
+- If one service holds the overlay and another feature (for example a pinned notification), give the overlay-only notification **its own channel**. If both share a channel and the app checks that channel's importance to decide whether the other feature can run, a user who mutes the overlay's notification silently turns off the other feature. One notification ID can move between channels with `notify` (verified).
+- Offer a Hide action in that notification so the overlay can be turned off without opening the app.
+- Restart after an app update with a `MY_PACKAGE_REPLACED` receiver (verified) and after reboot with `BOOT_COMPLETED`.
+
+## 5. Window and layout pitfalls
+
+- `TYPE_APPLICATION_OVERLAY` is API 26+. With minSdk below 26, use `TYPE_PHONE` there (deprecated) or lint reports `InlinedApi`.
+- Flags `FLAG_NOT_FOCUSABLE` so the app below keeps the keyboard; `PixelFormat.TRANSLUCENT`; gravity `TOP or START` so `x` and `y` are from the top left.
+- `inflate(layout, null)` drops the root's `layout_width` and `layout_height` (lint `InflateParams`). The window is `WRAP_CONTENT`, so set sizes on children or with padding, not on the root.
+- A child scaled up (for example a target that grows when the bubble is near) is clipped by the window size and by the parent's padding area. Wrap it in a container with padding for the growth and `android:clipToPadding="false"`, and scale the inner view.
+- Overlays do not show over the lock screen.
+- Recreate the window on configuration changes (rotation, dark mode) from the service's `onConfigurationChanged`.
+
+## 6. Drag, snap and dismiss
+
+- One `OnTouchListener` on each button: a move past `ViewConfiguration.scaledTouchSlop` drags, anything less is a tap (`performClick`, plus haptic).
+- Move with `params.x/y = start + (rawX/rawY delta)` and `updateViewLayout`.
+- On release, snap to the nearer side with a short `ValueAnimator` on `params.x`. Keep a small gap from the screen edge (8dp was used): the bar looks floating, and it stays off the edge where the back gesture starts.
+- Save the side and the height as a share of the movable height, so it survives rotation and different screens.
+- Movable area on Android 11+: `currentWindowMetrics.bounds` minus `getInsetsIgnoringVisibility(systemBars())`.
+- Drop-to-dismiss: while dragging, add a second overlay window at the bottom center with `FLAG_NOT_TOUCHABLE`; when the bar's middle is within a radius of it, scale it up and buzz; release there turns the feature off.
+
+## 7. Starting activities from the overlay
+
+An app with a visible overlay window is exempt from Android's background activity start limits, so a tap can call `context.startActivity` directly with `FLAG_ACTIVITY_NEW_TASK`. **Not verified on a device** for an activity start (the copy-to-clipboard action, which starts no activity, was). Test on Android 14+ before relying on it.
+
+## Details
+
+- `references/kotlin.md`: the window parameters, the touch listener and the snap code.
