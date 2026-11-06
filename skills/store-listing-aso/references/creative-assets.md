@@ -66,6 +66,14 @@ ffmpeg -loop 1 -framerate 30 -i bg.png -i sprite_a.png -i sprite_b.png \
 - Keep a silent stereo AAC track and `+faststart`; export frame 0 as the poster PNG.
 - Check placement on extracted frames at full resolution (for example: no vehicle pixel overlaps a lane line) at several timestamps, not just one.
 
+## Google Play feature graphic
+
+Exactly 1024x500 (about 2.05:1), PNG or JPEG, up to 15 MB. Play rejects any other size, so a 1200x630 Open Graph image cannot be uploaded as is (checked Nov 2026).
+
+To reuse an OG image without cropping content: remove about 44 uniform background rows (find rows where the inner area is one color, and take them from the middle of the padding, away from rounded corners). That brings 1200x630 to 1200x586, the 2.048 ratio. Then resize to 1024x500 with Lanczos. Save as RGB without alpha.
+
+If a promo video is attached, Play is said to draw a play button over the centre of the graphic (not verified yet), so keep the centre free of key text in that case.
+
 ## Review loop
 
 - Save every revision as a new file (`header_v1_small_text.mp4`, `header_v2_big_text.mp4`). Never overwrite the version the user is comparing in the console.
