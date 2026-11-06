@@ -136,6 +136,8 @@ flutter attach -d $UDID --debug-url http://127.0.0.1:<port>/<token>/
 
 Without `flutter attach`, the app's own VM service refuses expression evaluation ("No compilation service available"). Use the URL `flutter attach` prints.
 
+After attaching, a hot reload (`kill -USR1 <attach pid>`) of code edited before the attach reported "Reloaded 0 libraries", because the tool takes the current source as its baseline. Touching the files and reloading again then broke the app with a red `NoSuchMethodError` screen. A hot restart (`kill -USR2`) loaded the new code cleanly. So use a hot restart for the first update after an attach.
+
 ## Hot reload without the terminal
 
 When `flutter run` runs in another terminal: `kill -USR1 <pid>` hot reloads, `kill -USR2 <pid>` hot restarts. Find the pid with `pgrep -f "flutter_tools.snapshot run"` and check its device id.

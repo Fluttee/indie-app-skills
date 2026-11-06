@@ -189,6 +189,28 @@ EdgeInsets pagePadding(BuildContext context, double width) {
 
 Tests: width 466 with a right inset of 84 gives `EdgeInsets.fromLTRB(16, 16, 100, 32)` (numbers from the helper above). A tablet with small side insets keeps its wider centering margin.
 
+### Floating bars with a max width
+
+A floating tab bar or bottom button that is `SafeArea` plus `Center` plus a max width is off center on the open book. `SafeArea` removes the 84 pt column on one side first, so the bar centers in the 867 pt beside it, about 42 pt left of the page content, which centers on the whole 951 pt window. Seen on the iOS 27.1 simulator (2026-11-06).
+
+Keep `SafeArea` for the bottom only (`left: false, right: false`) and pad the sides with the same rule as the pages, using the bar's max width:
+
+```dart
+SafeArea(
+  top: false,
+  left: false,
+  right: false,
+  child: Padding(
+    padding: pagePadding(context, barMaxWidth), // max(margin + inset, (width - maxWidth) / 2)
+    child: bar,
+  ),
+)
+```
+
+The open book then centers the bar with the content, and the cover keeps it clear of the column. Widget test: width 951 with a right inset of 84 expects the bar centered at 475.5. Width 466 expects 16 on the left and `466 - 84 - 16` on the right.
+
+In widget tests, set the size with `tester.view.physicalSize` (and `devicePixelRatio = 1`), not `binding.setSurfaceSize`. `setSurfaceSize` changes the render surface but `MediaQuery` keeps reporting the view's size (800 x 600 by default), so a helper reading `MediaQuery.sizeOf` pads for the wrong width. A 320 pt surface then gave a 480 max-width bar 160 pt of padding per side and zero width.
+
 ## Content width inside safe area or a side menu
 
 ```dart
