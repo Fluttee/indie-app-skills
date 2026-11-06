@@ -73,6 +73,7 @@ Option B, checked on the iOS 27.1 simulator with Xcode 27.1 (2026-11-06):
 - The scene method replaces the `Info.plist` orientations for that scene, so landscape does not need to be added to the iPhone list.
 - `application(_:supportedInterfaceOrientationsFor:)` in the AppDelegate is deprecated in the iOS 27 SDK (`ios(6.0, 27.0)`). Use the scene method. Whether iOS 27 still calls the old one was not tested.
 - Poses seen: open upright 669 x 951 portrait, open as a book 951 x 669, shut while turned 466 x 678 portrait (the cover kept portrait), opened again while turned 951 x 669.
+- Regular iPhone, same build: iPhone 17 on iOS 27.0 (scene method) and on iOS 26.5 (`Info.plist` only) both stayed 402 x 874 portrait when the device was turned.
 - Before iOS 27 the `Info.plist` list applies all the time. That is fine for the Duo, which needs iOS 27.
 
 Android 16 ignores the orientation lock for apps targeting SDK 36 on screens with a shortest side of 600 dp or more, so Android tablets rotate either way.

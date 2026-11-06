@@ -58,6 +58,10 @@ EOF
 
 Replace `"Open"` with `"Closed"`, `"Partially Open"` or `"Rotate Right"`. Find the window id for screenshots with a compiled `CGWindowListCopyWindowInfo` helper filtered on the owner `Device Hub`. The id changes when Device Hub restarts.
 
+For a regular iPhone, Device Hub shows a shorter bar (4 buttons) and the rotate button had no `help` or `description` text. List the window's `AXButton`s with their `position`, take the last one of the bar, and press it by matching that position. Each press turned the device by 90 degrees.
+
+The walk itself can take from seconds up to about 6 minutes. Give the `osascript` call a long timeout.
+
 ## Device numbers
 
 The device type files list the displays:
@@ -159,3 +163,5 @@ Repeat the same fold and rotate steps. If Settings ends in the same orientation 
 ## Disk
 
 The Duo needs the iOS 27.1 runtime (about 7.5 GB per iOS 27 runtime). The Duo device itself grew to about 6 GB. Installing Xcode 27.1 can also download the iOS 27.0 runtime and create a set of iOS 27.0 simulators nobody opens. Ask before deleting runtimes or devices.
+
+The iOS 27.1 runtime supports only the iPhone Duo (`simctl list runtimes -j`, `supportedDeviceTypes`). Creating an iPhone 17 on it fails with "Incompatible device". To check a regular iPhone on iOS 27, use the iOS 27.0 runtime. A fresh iPhone 17 on it took about 1 GB.
