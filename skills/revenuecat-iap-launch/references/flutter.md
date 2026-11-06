@@ -95,6 +95,19 @@ canOfferPro   = canInitialize && purchaseEnabled
 
 Caching only a boolean Pro flag keeps a lapsed subscriber Pro while offline until the next online launch. Store the expiry date from `EntitlementInfo.expirationDate` if that matters.
 
+What the SDK already does (checked 06/11/2026, purchases_flutter 10.13.2 on Android SDK 10.22.1, `DateHelper.isDateActive` bytecode; iOS not checked):
+
+- `getCustomerInfo()` offline returns the SDK's own disk cache. `isActive` is worked out when that cache is read: it compares the expiry with the last request date while that request is within a short grace window, and with the current time after it. So an expired plan stops being active offline without app code.
+- The app's own cache only matters before the SDK answers and when the SDK throws (offline with no SDK cache). The SDK result must always replace it.
+- A renewal shows up by itself: the SDK refreshes `CustomerInfo` on launch or foreground when its cache is stale and fires `addCustomerInfoUpdateListener`. Save the new expiry from that callback.
+
+Cache pattern:
+
+- Save `isPro` and the expiry in one write (`box.putAll`), so a crash never pairs a new state with an old expiry.
+- `expirationDate` is ISO 8601, null for lifetime. If a non-null value does not parse, treat it as expired rather than lifetime.
+- On read, a cached expiry at or before now reads as not Pro. An old cache that has no expiry key keeps its boolean until the SDK answers.
+- Inject the clock (`DateTime Function() now`) so tests can cover the exact expiry moment.
+
 ## Android build
 
 - The merged release manifest already contains `com.android.vending.BILLING` from the plugin. Confirm in `build/app/intermediates/merged_manifests/release/`.

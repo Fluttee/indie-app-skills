@@ -92,7 +92,7 @@ Follow `references/revenuecat.md`. The traps:
 See `references/flutter.md` for code. Check each and propose before editing:
 - **Play subscription ID matching.** `storeProduct.identifier` is `monthly:monthly-autorenew` on Play, so `== 'monthly'` drops the plan silently. Strip the `:basePlanId` before matching, keep purchasing with the original `Package`.
 - **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
-- **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk, mention it.
+- **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk once subscriptions are sold: store the expiry with the flag (`references/flutter.md`, "Entitlement cache").
 - **Purchase error copy and placement.** A declined payment on Play maps to "not allowed to purchase", which blames the device. Show one error surface, and clear it when the user picks another plan (`references/flutter.md`, "Purchase errors on the paywall").
 
 ### 7. Internal testing
