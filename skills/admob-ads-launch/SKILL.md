@@ -118,6 +118,13 @@ Commands and log filters: `references/ios-device-debugging.md`.
   - User content: user-generated content or chat is Yes only when users see other users' content.
 - Google Play's content rating questionnaire asks a separate "contains ads" question. Answer it the same way.
 
+### 7. App Store submission: privacy manifest
+
+- A privacy manifest covers only its own bundle. Xcode merges the app's `PrivacyInfo.xcprivacy` with each SDK's manifest at archive time.
+- The app's own manifest can keep `NSPrivacyTracking` false while App Privacy declares tracking for ads. In 11/2026 the `GoogleMobileAds` SDK manifest already declared `NSPrivacyTracking` true and Device ID used for tracking. Do not copy those into the app manifest. Read the SDK manifest in `Pods/` or the package to confirm for the version in use.
+- To see the merged result: Xcode > Archive > Generate Privacy Report, then compare it with App Privacy in App Store Connect. Not run during that check.
+- Firebase iOS does not read `IS_ANALYTICS_ENABLED` from `GoogleService-Info.plist` (firebase-ios-sdk `docs/FirebaseOptionsPerProduct.md`, "Unread GoogleService-Info.plist fields", checked 11/2026). A `false` value there does not turn Analytics off, so it is not a reason to change the tracking declaration.
+
 ## Evidence rules
 
 - Quote the exact error text from the device log (UMP message, load error code and message) next to each conclusion.
@@ -158,5 +165,6 @@ Ask before:
 - [ ] Device log shows no `no form(s) configured` error after the messages are live.
 - [ ] Real ad units tested on a release or TestFlight build; no-fill explained, not "fixed" in code.
 - [ ] Temporary diagnostics removed before commit.
+- [ ] App Privacy declares tracking when the merged privacy report shows the ads SDK tracks.
 - [ ] UMP and ATT wait for the app to be active, and a failed start retries on resume.
 - [ ] App Store Connect age rating has Advertising set to Yes. Every other answer was checked against the app.

@@ -89,6 +89,33 @@ In the "enable reminder" action (cubit, bloc, provider):
 
 On app start, reschedule when the reminder is enabled. This upgrades old inexact reminders after a grant and restores reminders dropped by a revoke.
 
+### 4. Notifications turned off in the device settings
+
+The user can turn the app's notifications off in the system settings after enabling the reminder. The in-app switch still says on, and nothing arrives. Read the state again whenever the app resumes and when the reminder screen opens. Do not ask, only read:
+
+```dart
+Future<bool> isPermissionGranted() async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return await _androidPlugin?.areNotificationsEnabled() ?? true;
+  }
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    final options = await _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.checkPermissions();
+    return options?.isEnabled ?? true;
+  }
+  return true;
+}
+```
+
+- When the reminder is on and this returns false, show a blocked state (a short label on the settings row, a row on the reminder screen that opens the notification settings) instead of the reminder time.
+- Treat a failed check as allowed, so the app never warns by mistake.
+- Use a counter on overlapping reads (open plus resume), so an older read that finishes last does not overwrite a newer one.
+- iOS `checkPermissions()` reports false while the permission was never asked. Only show the blocked state for a reminder that is on, which implies it was granted once.
+- Checked against flutter_local_notifications 22.3.3 source and widget tests (11/2026). Not yet verified on a device.
+
 ## Pitfalls
 
 - Do not hardcode `exactAllowWhileIdle`: it crashes the schedule call on Android 14+ until the user grants access.
