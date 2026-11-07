@@ -94,7 +94,7 @@ Details and commands: [references/performance.md](references/performance.md).
 
 ### 7. Store links and app screenshots
 
-- Tag store links from the website so installs from the site can be measured: Google Play `&referrer=utm_source%3D<site>` (write `&amp;` in HTML), App Store a campaign link with `pt` and `ct` (create it in App Store Connect App Analytics or check current Apple docs). Leave untagged: share or deep-link pages that forward other channels, and `downloadUrl` in JSON-LD.
+- Tag store links from the website so installs from the site can be measured: Google Play `&referrer=utm_source%3D<site>` (write `&amp;` in HTML), App Store a campaign link with `pt` and `ct` (create it in App Store Connect App Analytics or check current Apple docs). Leave `downloadUrl` in JSON-LD untagged. A share or deep-link page that redirects to the store keeps no fixed tag: the app puts `?utm_source=<channel>` on the link it shares (for example one value for the copied link, another for the QR code), and the page passes it on as the Play `referrer`, after checking it against a short pattern such as `^[a-z0-9_]{1,32}$`. Android App Links (`android:path`) and an AASA component without a `?` key match on the path only, so the query does not stop the link from opening the installed app (read from the config rules, 11/2026; check on a real device before relying on it). App Store links get no attribution this way.
 - When store screenshots are redone (store-listing-aso), refresh the site's in-app gallery from the same raw captures, not from the captioned store images. Update captions and `alt` text that quote numbers on screen. If assets are cached long under the same file names, plan a cache purge or a renamed file.
 
 ### 8. Verify
@@ -141,5 +141,5 @@ Ask before:
 - [ ] HTML validator and CSS linter clean for new code; no horizontal scroll at phone width.
 - [ ] Only one `h1`; added text has 4.5:1 contrast in light and dark themes.
 - [ ] Generated pages measured after build: titles at most 60 and descriptions at most 160 characters; thin pages `noindex` and out of the sitemap.
-- [ ] Store links from the site carry a referrer or campaign, except share pages and JSON-LD.
+- [ ] Store links from the site carry a referrer or campaign, except JSON-LD. Share pages forward the `utm_source` of their own URL instead.
 - [ ] Reviewer pass done; README or task list records SEO upkeep rules.
