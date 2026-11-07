@@ -36,13 +36,26 @@ Editing `project.pbxproj` by hand is fragile. The `xcodeproj` Ruby gem (ships wi
 - Hand the extension what only Dart knows (server URL, key names) through a plugin method that writes App Group `UserDefaults` at each app start.
 - A queue between extension and app: one file per item in the App Group container, named `<millis>-<uuid>.txt`, written `.atomic` with `.completeFileProtectionUntilFirstUserAuthentication`, folder excluded from backup. The app reads only `.txt` files (atomic writes rename at the end), sorted by name, and deletes a file only after reading it. Write the file before a network send and delete it on success, so an extension iOS ends mid-send still has its work done by the app; the cost is a rare duplicate when the reply is lost.
 
+## Notification Service extension
+
+Checked on 2026-11-07 with Xcode 27.1, the iOS 27 simulator and FCM HTTP v1.
+
+- It runs only for a push with `mutable-content: 1` and an alert (title or body). With FCM v1, put `mutable-content` in `apns.payload.aps`; `notification.body` becomes the alert, and the `data` keys arrive in `userInfo` beside `aps`.
+- APNs refuses a payload over 4096 bytes. Measure the whole payload (data, alert and `aps`), keep a margin for the few keys FCM adds, and send the sealed content only when it fits: otherwise send the plain alert, which the extension leaves as it is.
+- When anything fails (no key yet, a row it cannot open), call the content handler with `request.content` unchanged, so the server's alert still shows.
+- Reading the shared Keychain group is enough for it; it needs no App Group.
+- Not verified: whether FCM writes non-ASCII as `\uXXXX` on the way to APNs. Counting each non-ASCII UTF-16 unit as 6 bytes covers both cases.
+
 ## Testing
 
 - The simulator honours both entitlements with a personal (free) team: Xcode writes "simulated" entitlements (`*-Simulated.xcent` in DerivedData). Checked: the App Group container and its `UserDefaults`, and Keychain items in the shared group.
 - Swift unit tests: `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'id=<simulator id>' -only-testing:RunnerTests`. The console shows no test-case lines: read `xcrun xcresulttool get test-results tests --path <bundle>.xcresult`.
 - `xcrun swift-format lint <files>` is in Xcode; no install needed.
+- `xcrun simctl push <device> <bundle id> <file>.apns` (with a `"Simulator Target Bundle"` key) shows the alert, but never runs a Notification Service extension, even with `mutable-content: 1`: the request is added through CoreSimulatorBridge, not APNs. It fails with UNErrorDomain 2003 "Source is not authorized" until notifications are allowed for the app (Settings, Apps, <app>, Notifications). Test the extension's logic with unit tests on the shared Swift files, and the extension itself with a real push.
+- FCM registers an iOS simulator token without an APNs key, but refuses every send to it with 401 "Invalid APNs credential" (`THIRD_PARTY_AUTH_ERROR`). Upload the APNs `.p8` key in Firebase (Project settings, Cloud Messaging) first; that key needs the paid Apple Developer Program.
 
 ## Not verified yet
 
 - On a device: App Groups and shared Keychain groups need the paid Apple Developer Program; a personal team cannot sign them for a device (from Apple's capability list, not tried).
 - The Share sheet itself, end to end, was not driven from a script.
+- A Notification Service extension opening a real APNs push, on the simulator or a device, and reading the Keychain while the phone is locked after the first unlock.
