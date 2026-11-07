@@ -4,11 +4,15 @@
 
 ```dart
 Future<void> initialize() async {
+  _lifecycleListener ??= AppLifecycleListener(onResume: _handleAppResumed);
+  await _waitUntilAppIsActive();
   final consent = await _requestConsent(); // UMP update + loadAndShowConsentFormIfRequired, 10 s timeout
   if (consent == ConsentResult.timedOut) {
     // The form may still appear later; do not stack ATT on top of it.
     return markUnavailable();
   }
+  // Something may have covered the app while UMP was running.
+  await _waitUntilAppIsActive();
   // Ask for ATT even when UMP failed (for example no privacy message is
   // set up in AdMob): otherwise iOS never shows the prompt.
   await requestTrackingAuthorizationIfNeeded(); // iOS only, no-op when determined
@@ -27,6 +31,28 @@ Future<void> initialize() async {
 }
 ```
 
+Waiting for the app to be active, and retrying on resume:
+
+```dart
+Future<void> _waitUntilAppIsActive() {
+  final state = WidgetsBinding.instance.lifecycleState;
+  if (state == null || state == AppLifecycleState.resumed) {
+    return Future.value();
+  }
+  return (_appActive ??= Completer<void>()).future;
+}
+
+void _handleAppResumed() {
+  final appActive = _appActive;
+  _appActive = null;
+  appActive?.complete();
+  // Slots load only once ads are ready, so a failed start retries here.
+  unawaited(retryInitializationIfUnavailable(throttled: true));
+}
+```
+
+In `dispose()`, dispose the listener and complete `_appActive` so a waiting start can finish. Test it with `tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive)` before `initialize()`, then expect no UMP call until the state is `resumed`.
+
 The bug this replaces:
 
 ```dart
@@ -35,7 +61,7 @@ if (consent == ConsentResult.completed) {
 }
 ```
 
-ATT options: the `app_tracking_transparency` package, or a small method channel calling `ATTrackingManager.requestTrackingAuthorization` when the status is `.notDetermined`. Both need `NSUserTrackingUsageDescription` in `Info.plist`. The request only shows when the app is active, so call it after the first frame, not from `main()` before `runApp`.
+ATT options: the `app_tracking_transparency` package, or a small method channel calling `ATTrackingManager.requestTrackingAuthorization` when the status is `.notDetermined`. Both need `NSUserTrackingUsageDescription` in `Info.plist`. The request only shows when the app is active. Calling it after the first frame is not enough, because an overlay (a TestFlight tip, a call) can make the app inactive later, so wait for `resumed` as above.
 
 ## Privacy options entry point
 

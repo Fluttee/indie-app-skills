@@ -1,6 +1,6 @@
 ---
 name: admob-ads-launch
-description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", or "set up AdMob privacy messages".
+description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", "set up AdMob privacy messages", "no ATT or ads on the first launch only", or "rejected: select Yes for Advertising in Age Rating".
 ---
 
 # AdMob ads launch
@@ -59,6 +59,8 @@ Note with file:line:
 
 Details and Dart code: `references/flutter.md`.
 
+- **Wait until the app is active (lifecycle `resumed`) before the UMP request and again before ATT.** iOS shows the ATT prompt only while the app is active, and the UMP form cannot present while something covers the app. In 11/2026, TestFlight's first-launch feedback tip covered a fresh install. The result was no ATT prompt and no ads for the whole session, and a relaunch fixed it. The wait-and-retry fix passed unit tests and review. It was not yet confirmed on a device as of 07/11/2026.
+- **Retry a failed start when the app is resumed** (throttled, for example once a minute). Banner and native slots that load only once ads are ready never trigger a retry themselves.
 - Run UMP first, with a timeout (about 10 s) so a stalled request never blocks startup.
 - **Ask for ATT after UMP whether UMP succeeded or failed.** Skip ATT only when UMP timed out, because the consent form may still appear and two prompts must not stack.
 - Then `canRequestAds`. UMP still returns `true` after a "no form(s)" failure, so ads keep loading.
@@ -107,6 +109,15 @@ Commands and log filters: `references/ios-device-debugging.md`.
 - Before concluding which build is installed, compare the app's container path with the one from your own install (`references/ios-device-debugging.md`). Do not tell the user their build is a developer build from `builtByDeveloper` or `containerAccessible`: both were `true` for a TestFlight install.
 - Remove temporary diagnostics (`debugPrint`, extra defines) before committing.
 
+### 6. App Store submission: age rating
+
+- **Advertising: Yes** in App Store Connect > App Information > Age Ratings for any app that shows ads. Apple runs an automated analysis of the submission. In 11/2026 an app with an ad SDK answered No and was stopped before review by an automated message: "the app may include advertising but you did not select 'Yes' for the 'Advertising' content descriptor". Fix the answer, then submit again. No new build is needed.
+- Never tell the user "answer No to everything". Go through each question against what the app really does:
+  - Ads: Advertising is Yes.
+  - Web: Unrestricted Web Access is Yes only for free browsing, such as a web view with an address bar or open navigation. Opening fixed links in an in-app browser view is a judgment call (not confirmed by Apple). Say so when you suggest No.
+  - User content: user-generated content or chat is Yes only when users see other users' content.
+- Google Play's content rating questionnaire asks a separate "contains ads" question. Answer it the same way.
+
 ## Evidence rules
 
 - Quote the exact error text from the device log (UMP message, load error code and message) next to each conclusion.
@@ -147,3 +158,5 @@ Ask before:
 - [ ] Device log shows no `no form(s) configured` error after the messages are live.
 - [ ] Real ad units tested on a release or TestFlight build; no-fill explained, not "fixed" in code.
 - [ ] Temporary diagnostics removed before commit.
+- [ ] UMP and ATT wait for the app to be active, and a failed start retries on resume.
+- [ ] App Store Connect age rating has Advertising set to Yes. Every other answer was checked against the app.
