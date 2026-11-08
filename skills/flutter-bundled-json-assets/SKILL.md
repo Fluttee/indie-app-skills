@@ -13,7 +13,7 @@ The common advice "JSON is slow, use Protobuf/MessagePack/FlatBuffers" comes fro
 
 | Concern | Bundled JSON reality |
 |---|---|
-| Download size | App packages are zip archives. A 1 MB pretty-printed JSON gzips to about 7% (73 KB in the measured case). Binary saves very little after compression. **(not measured on a built APK/IPA)** |
+| Download size | App packages are zip archives. A release AAB stores `flutter_assets` JSON deflated: 4 pretty-printed files of 1.98 MB took 126 KB inside the bundle (checked with `unzip -v`, 2026-11-08). Binary saves very little after compression. **(IPA not checked)** |
 | Parse time | Binary decodes maybe 2 to 3 times faster, but if it still runs on the UI isolate it still drops frames. Moving the parse off the UI isolate removes the jank entirely. |
 | Editing and review | JSON diffs are readable in git and content can be proofread. Binary needs a schema, codegen and a build step, and loses both. |
 
@@ -21,7 +21,7 @@ Recommendation: keep JSON, parse it on a background isolate. Consider binary onl
 
 Cheaper size and speed wins that keep JSON:
 - Drop repeated data. A field that repeats the same few values on every record (for example a long list of category IDs with only 3 distinct sets across 600 records) can be replaced by a reference to a shared group. It shrinks the file and the parse.
-- Minify in a build step if the raw size matters. Whitespace mostly disappears in the zip anyway.
+- Minifying is rarely worth a build step. In the measured case it took the raw files from 1.98 MB to 1.13 MB but the deflated size only from 123 KB to 103 KB, and `jsonDecode` was not measurably faster (run-to-run noise was larger than the difference). It mainly shrinks the installed size where the bundle is stored uncompressed on the device. **(iOS installed size not verified)**
 
 ## The jank trap: `unawaited` is not background
 
@@ -32,7 +32,7 @@ unawaited(repository.preload());
 
 `unawaited` only means "do not wait for the result". The parse still runs on the UI isolate, so a preload started at launch competes with the splash animation and the first screen.
 
-Measured: a 1 MB JSON with 600 records of non-ASCII text takes 80 ms for `jsonDecode` alone in Dart AOT on an Apple Silicon Mac. On real phones, load + decode + model building measured about 380 ms p50 (production performance trace, 92 samples). That is about 20 dropped frames at 60 Hz.
+Measured: a 1 MB JSON with 600 records of non-ASCII text takes 12 to 80 ms for `jsonDecode` alone in Dart AOT on an Apple Silicon Mac, depending on machine load. On real phones, load + decode + model building measured about 380 ms p50 (production performance trace, 92 samples). That is about 20 dropped frames at 60 Hz.
 
 ## What `rootBundle.loadString` already does
 
