@@ -13,7 +13,7 @@ Open the console in a new browser tab with the user's session. Read pages; do no
 | Default store listing (edit page, do not save) | Counters for title, short and full description; app icon, feature graphic (1024x500), video, phone screenshots (2 to 8), 7-inch and 10-inch tablet screenshots, Chromebook and XR sections |
 | Store settings | Category, tags (up to 5; suggest more relevant ones when only 1 or 2 are used), contact email, phone (public; optional), website, external marketing |
 | Policy and programs > Policy status | Issues or warnings |
-| Policy and programs > App content | "Need attention" items; Data safety (a multi-step questionnaire: data deletion answer is inside, open only if needed) |
+| Policy and programs > App content | "Need attention" items; Data safety (a multi-step questionnaire: data deletion answer and the Delete account URL are inside, open only if needed; see data-safety.md) |
 | Ratings and reviews | Unanswered reviews |
 
 Report in three groups:

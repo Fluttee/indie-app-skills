@@ -1,6 +1,6 @@
 ---
 name: store-listing-aso
-description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety, whether to add other-language listings, and App Store header and search results creative assets (sizes, safe areas, rendering a looping header video). Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "check Play Console", or before and after a release.
+description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety (collected vs shared, the end-to-end encryption exemption, the Delete account URL page), whether to add other-language listings, and App Store header and search results creative assets (sizes, safe areas, rendering a looping header video). Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "check Play Console", or before and after a release.
 ---
 
 # Store listing and ASO
@@ -70,6 +70,8 @@ Specs, safe areas, what the device preview crops, and a render recipe for a loop
 ### 4. Check the console
 
 Run [references/console-check.md](references/console-check.md) read-only. The most common miss: listing edits saved but never sent for review, or approved but not published because managed publishing is on.
+
+Data safety answers and the Delete account URL page: [references/data-safety.md](references/data-safety.md). An app that makes accounts needs a public deletion page before the form can be finished.
 
 ### 5. Follow-up
 
