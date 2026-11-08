@@ -53,7 +53,8 @@ Without it, someone can allow your new device from **their** account, and your d
 - Auth admin `generate_link` with type `magiclink` sends no email and returns a hashed token; the new device calls `verifyOTP(tokenHash:, type: magiclink)` and gets its own session.
 - The function needs `verify_jwt = false` for the anonymous `start` and `poll`; it checks the session itself for `lookup` and `approve`.
 - Verified live 2026-11-08 (`supabase_flutter` 2.18): reading `hashed_token` at the top level or under `properties` works, and `verifyOTP(tokenHash:, type: magiclink)` signs the new device in.
-- Not verified yet: whether minting the token cancels a pending email code of that user.
+- Verified live 2026-11-08: minting the token **voids** a pending email code (OTP) of that user; the code then fails with "Token has expired or is invalid". Each new `generate_link` replaces the last one. Mention it if the app also signs in or confirms with emailed codes.
+- Verified live 2026-11-08: `signInWithOtp` to an email with no account sends the Confirm signup template, not Magic Link (with "Confirm email" on). `verifyOTP` type `email` should take both (the server checks the confirmation token first) **(not verified live)**.
 
 ## Key wrap
 
@@ -69,3 +70,7 @@ Without it, someone can allow your new device from **their** account, and your d
 - [ ] Anonymous `start` rate limited by `x-real-ip` (Supabase), keyed hash stored
 - [ ] Rows expire and are deleted by a job; table unreadable by clients
 - [ ] Widget tests: confirm view, Cancel, leaving the screen, offline retry, refused token
+
+## QR opened by the system camera
+
+Put the QR in a link of your own domain (`https://<domain>/l#...`): the phone camera then opens the app through App Links, and without the app a page says where to scan it. Setup and routing: `flutter-app-links-page-host`.

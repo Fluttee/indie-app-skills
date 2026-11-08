@@ -1,0 +1,91 @@
+---
+name: flutter-app-links-page-host
+description: Make https links on your own domain open a Flutter app (Android App Links, iOS universal links) with a small static page host that also serves the fallback page, and use it for an email sign-in code link or a QR read by the phone's own camera. Covers the Cloudflare Workers static assets setup, assetlinks.json and AASA, the Android manifest with the app_links package, verifying on a device, a single link stream with a short handoff for cold starts, parsing a fragment without losing `+`, and why an email code link must never sign in by itself. Use when adding "open in app" links, a "Sign in with a code" email link, a QR that should open the app from the system camera, or when App Links do not verify.
+---
+
+# Flutter App Links with a page host
+
+Checked 2026-11-08 on Flutter 3.47.7, `app_links` 7.2.2, Android 14 (Samsung), Wrangler 4, Cloudflare Workers static assets. Items marked **(not verified)** were not tested.
+
+Placeholders: `<domain>` (for example `app.example.com`), `<package>` (Android application id), `<TEAMID>.<bundle id>`.
+
+## Page host (Cloudflare Workers, assets only)
+
+One Worker with no code, only `assets`. `wrangler.jsonc`:
+
+```jsonc
+{
+  "name": "<site name>",
+  "compatibility_date": "<date>",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash"
+  },
+  "routes": [{ "pattern": "<domain>", "custom_domain": true }]
+}
+```
+
+- `drop-trailing-slash` serves `public/e.html` at `/e` with a 200 and no redirect, so the link's fragment survives (verified). `/e/` redirects to `/e`.
+- The custom domain route creates the DNS record by itself on `wrangler deploy` (verified, the zone was already on Cloudflare).
+- `public/_headers` sets headers per path. The AASA file has no extension, so give it `Content-Type: application/json` there. A tight CSP works for a page that only reads `location.hash`: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` (verified on the live host).
+- Files under `public/.well-known/` are served (a dot folder is not skipped, verified).
+- Add `.wrangler/` to the site's `.gitignore`: `wrangler dev` keeps local state there.
+
+## Android App Links
+
+`public/.well-known/assetlinks.json` lists the SHA-256 of **every key that signs an installed build**: the upload or release key, the debug keystore of each machine that installs debug builds, and Play App Signing's key once on Play (Play Console, App integrity). Read a keystore's with `keytool -list -v -keystore <file>`.
+
+`AndroidManifest.xml`, on the main activity (`launchMode="singleTask"` keeps one instance):
+
+```xml
+<meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https"/>
+    <data android:host="<domain>"/>
+    <data android:path="/e"/>
+    <data android:path="/l"/>
+</intent-filter>
+```
+
+- `flutter_deeplinking_enabled` false: the links reach the app only through `app_links`, not as Navigator routes the app does not have. Decided, the opposite was **(not verified)**.
+- List exact paths, so other pages on the domain stay in the browser.
+
+Verify on a device:
+
+```sh
+adb shell pm verify-app-links --re-verify <package>
+adb shell pm get-app-links <package>        # "<domain>: verified"
+adb shell "am start -a android.intent.action.VIEW -d 'https://<domain>/e#c=123456&e=email@example.com'"
+```
+
+Quote the URL inside the adb shell string, or `&` and `#` are eaten by the device shell. Google's view of the file: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<domain>&relation=delegate_permission/common.handle_all_urls`.
+
+## iOS universal links
+
+Serve `apple-app-site-association` with `applinks.details[].appIDs: ["<TEAMID>.<bundle id>"]` and `components` for the paths. The app also needs the Associated Domains capability (`applinks:<domain>`), which a **free personal team cannot use**; until a paid team, the link opens the page in Safari. **(not verified on iOS.)**
+
+## In the app: one link stream
+
+- Subscribe to `AppLinks().uriLinkStream` **once** and fan out to typed streams (app actions, sign-in links). It delivers the launch link on a cold start too (verified on Android).
+- A link that comes before its screen listens (cold start, splash, PIN) waits for the first listener, for a limited time. Keep the time short for actions that do something at once; a sign-in link that only fills or opens a screen can wait longer (for example 2 minutes, a QR's lifetime).
+- Parse the fragment yourself: `Uri.splitQueryString` reads `+` as a space, and emails can have a plus. Split on `&`, then the first `=`, and `Uri.decodeComponent` each value inside `on FormatException` (bytes that are not UTF-8).
+- A Dart `Uri` already escapes a stray `%` to `%25` (`Uri.parse`, the constructor and `replace`, verified), so decoding its `fragment` cannot hit a broken escape. Do not add a guard for it.
+- Keep secrets in the fragment (`#`), not the query: the fragment never reaches the host's logs.
+
+## Email code link: never sign in from the link
+
+The email has the code and `https://<domain>/e#c={{ .Token }}&e={{ .Email }}` (Supabase template variables; write `&amp;` in the HTML). The rules:
+
+- The app uses the code only when a screen **on this device** is already waiting for a code for **that email** (it sent the code, or it asks to confirm a sign-up). That screen is the pending request; it stops waiting when it closes.
+- Otherwise it shows the code to type on the device that asked. Signing in from any opened link lets an attacker request a code for someone else's email and get in when the victim taps it.
+- A screen busy checking a code does not take the link's code: show it instead of dropping it.
+- The page never calls the backend, so a mail scanner opening the link uses nothing up.
+- Matching on the email alone is enough: a request id through `redirect_to` adds nothing an attacker could not read in the same email, and confirmation or resend emails do not carry it.
+
+## QR read by the system camera
+
+Encode the QR as a page-host link (`https://<domain>/l#...`) instead of a custom scheme: the phone's camera opens the app through App Links, and without the app the page says where to scan it. Route by the QR's kind and the app's state (signed in or not), and show a short message when it is opened on the wrong side. See `qr-device-sign-in` for the flow itself.
