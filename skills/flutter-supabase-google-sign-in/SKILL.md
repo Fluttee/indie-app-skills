@@ -38,6 +38,8 @@ App Store guideline 4.8: an iOS or macOS app that offers Google sign-in must als
 - Android needs a client per key: debug, upload key, and the Play app signing key once the app is on Play. Share one debug keystore across machines (copy `~/.android/debug.keystore`) so one debug client covers every machine.
 - Firebase is not needed: no Firebase Auth, and `google-services.json` does not need an OAuth client for this.
 - Audience in Testing: only listed test users can sign in. Publish before release. Scopes `email`, `profile`, `openid` need no Google review.
+- Checked 2026-11-09: "Publish app" (Audience) is greyed out, "you must complete your configuration on the Branding page", until Branding has an Application home page and an Application privacy policy link, and their domain is under Authorized domains (adding `<domain>` there needed no Search Console step). Terms of service was optional. Then the dialog "Push to production?" only asks to confirm, and Audience says "In production" at once: verification is needed only with a logo, more than 10 domains, or sensitive or restricted scopes. So host a privacy page first, and do not upload a logo unless you want the review.
+- The consent screen names the Supabase domain (`<project-ref>.supabase.co`) as the app's domain, since the redirect goes there. Only a Supabase custom domain changes that **(not verified)**.
 
 ## Supabase settings
 
