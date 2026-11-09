@@ -5,7 +5,7 @@ description: Localize a Flutter app with the standard gen-l10n (ARB files) and a
 
 # Flutter gen-l10n with a Language setting
 
-Checked 2026-11-09 on Flutter 3.47.7 (gen-l10n from `flutter_localizations`, `intl`), Riverpod 3. 13 languages: en, vi, zh, es, pt, fr, de, ja, ko, ru, hi, id, ar.
+Checked 2026-11-09 on Flutter 3.47.7, intl 0.20, an Android phone in Arabic (gen-l10n from `flutter_localizations`, `intl`), Riverpod 3. 13 languages: en, vi, zh, es, pt, fr, de, ja, ko, ru, hi, id, ar.
 
 ## 1. Setup
 
@@ -65,7 +65,12 @@ The template ARB is one big shared file, so parallel edits clash. Give each agen
 ## 8. Right-to-left
 
 - `Positioned` with `left`/`right`, `EdgeInsets.only(left:)` and `Alignment.centerLeft` do not mirror. Use `PositionedDirectional(start:, end:)`, `EdgeInsetsDirectional`, `AlignmentDirectional`.
-- Symmetric padding and `left: 0, right: 0` need no change. Content shown as the user wrote it (Markdown, a copied text) follows its own direction.
+- Symmetric padding and `left: 0, right: 0` need no change.
+- User content (a copied text, a web page's title, Markdown) takes the UI's direction unless told otherwise: an English line in an Arabic UI gets its final period and its ellipsis on the wrong side. Set `textDirection:` from the content itself: `intl`'s `Bidi.estimateDirectionOfText(text)` (counts words; numbers and URLs count as weak LTR; `UNKNOWN` when nothing is strong, then keep the UI's). Sample the first ~1000 characters of a long text. For a Markdown or HTML widget, wrap it in a `Directionality`, and make its blockquote border `BorderDirectional(start:)`.
+- Numbers with Latin units or an `×` inside an RTL sentence reorder: "339 KB" shows "KB 339", "1932 × 1804" shows "1804 × 1932". Wrap the value in a left-to-right isolate (`\u2066` ... `\u2069`) only when `Bidi.isRtlLanguage(localeName)`, so LTR strings and their tests stay the same. Pass `W × H` as one `{dimensions}` String placeholder built in code, not as `{width} × {height}` in each ARB.
+- User text interpolated into a translated sentence (a snack bar "Sending “…”"): wrap it in a first-strong isolate (`\u2068` ... `\u2069`) in RTL languages.
+- Write these characters as `'\u2066'` escapes: a literal one in Dart source raises the analyzer warning `text_direction_code_point_in_literal`.
+- Widget tests that find text do not see reordering: look at RTL on a device (found these there, not in tests).
 
 ## 9. Tests worth having
 
