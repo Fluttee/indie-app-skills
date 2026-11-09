@@ -35,6 +35,8 @@ App Store guideline 4.8: an iOS or macOS app that offers Google sign-in must als
 | iOS | Bundle ID | iOS `clientId`, and the reversed client ID as a URL scheme in `Info.plist` (`CFBundleURLTypes`) |
 | Android, one per signing key | Package and the key's SHA-1 | Nothing reads its ID: Google matches the package and signing key |
 
+- Checked 2026-11-09: the Web client's secret shows only in the "OAuth client created" dialog; after OK it cannot be seen again. A new secret can be added later in the client's page. Save it right away or plan to add one when needed.
+- Pick a package / bundle id that works on both stores before creating clients: iOS rejects `_`, Android rejects `-`, so use lowercase letters and dots only (for example `dev.<org>.<appname>`). Clients and Firebase apps are tied to it.
 - Android needs a client per key: debug, upload key, and the Play app signing key once the app is on Play. Share one debug keystore across machines (copy `~/.android/debug.keystore`) so one debug client covers every machine.
 - Firebase is not needed: no Firebase Auth, and `google-services.json` does not need an OAuth client for this.
 - Audience in Testing: only listed test users can sign in. Publish before release. Scopes `email`, `profile`, `openid` need no Google review.
@@ -45,6 +47,8 @@ App Store guideline 4.8: an iOS or macOS app that offers Google sign-in must als
 
 - Authentication, Providers, Google: on; the Web client ID and secret; under Client IDs, the Web ID and the iOS ID, comma separated (each is a token audience Supabase accepts).
 - Keep "Skip nonce check" off and send a nonce (below).
+- Checked 2026-11-09: the provider saves and shows Enabled with Client Secret empty and only Client IDs filled. Phones with `signInWithIdToken` only check the token audience, so the secret is needed only for the browser flow (web, desktops). Sign-in on a device with no secret **(not verified)**.
+- Checked 2026-11-09: Chrome's password autofill fills that panel: an email into Client IDs and a saved password into Client Secret, even after clearing them. Check both values right before Save.
 - URL Configuration, Redirect URLs: add `http://127.0.0.1:*/auth`. Verified: `*` matches any port. A redirect that is not allowed silently falls back to the Site URL. To check what Supabase accepted, the authorize `state` is a flow_state id (not a JWT); `auth.flow_state.referrer` holds the redirect it will use.
 - While the Site URL is `http://localhost:<port>`, loopback redirects pass even without the entry. Add it anyway, it stops working once the Site URL is the real site.
 
@@ -55,6 +59,9 @@ App Store guideline 4.8: an iOS or macOS app that offers Google sign-in must als
 - Keep the initialize future and its raw nonce together, shared by every object that signs in (the plugin is a singleton). A second `initialize` replaces the nonce in the plugin, and an older object then sends a raw nonce that does not match the token. Reset it on failure so the next tap retries.
 - `serverClientId` is the Web client ID on both platforms; `clientId` is the iOS client ID on iOS and null on Android.
 - `authenticate()` errors (`GoogleSignInException.code`): `canceled` and `interrupted` mean the user closed the sheet, show nothing. `clientConfigurationError` and `providerConfigurationError` mean a client or SHA-1 is missing. A missing `idToken` is a failure.
+- Checked 2026-11-09 in the `google_sign_in_android` 7.2.18 README: a wrong SHA-1, package or Web client ID can come back as `canceled` after the user picks an account. The app cannot tell it from a real cancel, so log the code and description in debug builds; "the sheet closes and nothing happens" usually means a client setup problem.
+- Checked 2026-11-09 in `gotrue` 2.27.3: `onAuthStateChange` can emit errors (for example a refresh that failed offline) and its docs require an `onError` on every `listen`; without one they become unhandled zone errors. Handle them where the repository wraps the stream instead of passing them to router listeners.
+- Checked 2026-11-09 in `gotrue` 2.27.3: `signOut()` clears the local session and emits `signedOut` first, then calls the server and rethrows errors other than 401, 403 and 404 (for example no network). Treat a throw with `currentSession == null` as signed out here, and sign out of `google_sign_in` in a `finally` so it is not skipped.
 - In unit tests, `GoogleSignInAccount` has a private constructor: mock it and add `// ignore: avoid_implementing_value_types`.
 
 ## Desktops: browser and loopback
@@ -82,4 +89,4 @@ Edge cases that matter:
 
 - Loopback: a real `HttpClient` against the bound port (code, 404s, refusal, failed exchange, hung exchange, timeout, cancel before the browser, cancel after the browser came back, browser that throws, server closed after "no browser").
 - ID token source: the hash goes to Google and the raw nonce to Supabase; one `initialize` shared between objects; retry after a failed `initialize`; the error code mapping.
-- Live check per project: sign in on real devices with a test user while Audience is Testing. Passed on real devices on 2026-11-09.
+- Live check per project: sign in on real devices with a test user while Audience is Testing. Passed on real devices on 2026-11-09. After "In production", a Gmail that was never a test user signed in on the first try with no change in the app (Android 13 debug build, 2026-11-09).

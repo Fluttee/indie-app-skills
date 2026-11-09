@@ -28,6 +28,7 @@ One Worker with no code, only `assets`. `wrangler.jsonc`:
 
 - `drop-trailing-slash` serves `public/e.html` at `/e` with a 200 and no redirect, so the link's fragment survives (verified). `/e/` redirects to `/e`.
 - The custom domain route creates the DNS record by itself on `wrangler deploy` (verified, the zone was already on Cloudflare).
+- Right after the first deploy, the new custom domain can answer HTTP 500 with the plain body `error code: 1104` for a few minutes, then 200 with no change (verified 2026-11-09, wrangler 4). Wait and retry before debugging. Cloudflare's docs list 1104 only as an unrelated email error.
 - `public/_headers` sets headers per path. The AASA file has no extension, so give it `Content-Type: application/json` there. A tight CSP works for a page that only reads `location.hash`: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` (verified on the live host).
 - Files under `public/.well-known/` are served (a dot folder is not skipped, verified).
 - Add `.wrangler/` to the site's `.gitignore`: `wrangler dev` keeps local state there.
