@@ -1,6 +1,6 @@
 ---
 name: flutter-gen-l10n
-description: Localize a Flutter app with the standard gen-l10n (ARB files) and a Language setting that follows the device by default and falls back to English. Covers l10n.yaml, reading the saved language before the first frame, testable system locales, strings for code without a BuildContext (view models, tray, notifications, background handlers), keeping core free of UI text, ICU plural and apostrophe traps, splitting the work across parallel agents, right-to-left, and tests that catch missing keys and overflow in every language. Use when adding languages to a Flutter app or moving its hard-coded strings to ARB files.
+description: Localize a Flutter app with the standard gen-l10n (ARB files) and a Language setting that follows the device by default and falls back to English. Covers l10n.yaml, reading the saved language before the first frame, testable system locales, strings for code without a BuildContext (view models, tray, notifications, background handlers), keeping core free of UI text, ICU plural and apostrophe traps, splitting the work across parallel agents, right-to-left, tests that catch missing keys and overflow in every language, and native Android and iOS text (per-app language, widgets, keyboard, notifications, string catalogs). Use when adding languages to a Flutter app or moving its hard-coded strings to ARB files.
 ---
 
 # Flutter gen-l10n with a Language setting
@@ -83,8 +83,10 @@ The template ARB is one big shared file, so parallel edits clash. Give each agen
 
 ## 10. Not covered by gen-l10n
 
-- Native texts: iOS `InfoPlist.strings` per `.lproj` (permission prompts, Shortcuts, widgets), Android `res/values-<code>/strings.xml` (widgets, notification channels set natively)
-- Server messages (auth errors) and names stored on the server
-- A notice already on screen keeps its language until it is rebuilt; build text from the enum at display time, not when the event arrives
+- Native texts: Android `res/values-<code>/strings.xml` with the per-app language (Android 13), iOS string catalogs in the app and each extension. Services, widgets and a keyboard do not get the per-app language on their own: see [references/native-text.md](references/native-text.md)
+- Server auth errors: map the error's code to ARB keys, then the plain message for older servers that send no code, and keep the server's words for anything unknown. For Supabase Auth (`AuthException.code`, `gotrue` 2.18): `invalid_credentials`, `otp_expired`, `over_email_send_rate_limit`, `over_request_rate_limit`, `weak_password`, `same_password`, `email_address_invalid`, `signup_disabled`, `user_banned`, `reauthentication_needed`, `session_expired` / `session_not_found` / `refresh_token_not_found`. Old-server messages: "Invalid login credentials", "Token has expired or is invalid", "Signups not allowed…". Checked by unit tests 2026-11-09; not every code checked against a live server. Callers that branch on the raw message (a resend wait, an hourly email limit) must still see the exception, not the mapped text
+- A placeholder name stored on the server (a device saved as "Unknown Device" when the OS gives none): keep the stored English value, as other devices and languages read it, as one constant in domain. Translate it at display in every path: lists, dialogs (a rename field's hint too), notifications, native widgets fed from Dart, and the background push handler (pass it a `String Function(String)` so the service stays free of l10n)
+- A notice already on screen keeps its language until it is rebuilt. A view model that stores the text: keep how to word it (the enum, or a `String Function(AppLocalizations)`) and re-word it from a `ref.listen` on the localizations provider, only while the shown text is still the one it made (not a server's words). Generated sample rows: rebuild them with the time they were first made, keeping pins and deletions by id
+- A web page the app serves (an OAuth loopback page): set `<html lang dir>`. `AppLocalizations.localeName` uses `_` (`pt_BR`); HTML wants `-`
 
 Not verified yet: OS setting labels quoted in text (for example macOS Login Items, iOS keyboard Full Access) in each language on real devices.
