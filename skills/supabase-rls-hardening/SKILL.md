@@ -27,6 +27,7 @@ Not for: Storage bucket policies, Auth provider setup, or query performance alon
    alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
    ```
    and before your grants: `revoke all on all tables in schema public from anon, authenticated;`. Add a test that reads `information_schema.table_privileges` and expects no table-level INSERT/UPDATE/DELETE for client roles.
+   For the local stack, set `auto_expose_new_tables = false` under `[api]` in `supabase/config.toml` (key present from CLI 2.122.0; unset means `true` locally). Hosted projects stopped exposing new tables by default on 2026-10-30, so leaving it on hides missing grants until deploy.
 2. **`revoke execute on all functions in schema x` covers only functions that exist at that moment.** Run it after the last `create function`, or use `alter default privileges ... revoke execute on functions from public`.
 3. **Server-owned columns: set them in a BEFORE INSERT trigger, do not grant them.** Author, derived round or window, status. RLS `WITH CHECK` sees the row after BEFORE triggers, so a policy like `author_id = auth.uid()` still works when the trigger fills `author_id`.
 4. **A nullable column in a unique index is a bypass.** `unique (tester, round) where round is not null` lets a client send `round = null` without limit. If a reward hangs off those rows, cap the reward itself (count existing rewards per (user, target) in the trigger), not only the rows.
@@ -46,3 +47,15 @@ Not for: Storage bucket policies, Auth provider setup, or query performance alon
 ## Testing
 
 See [references/local-rls-tests.md](references/local-rls-tests.md) for the stub, the test helpers, and how to run mutation checks so the tests prove they catch the hole.
+
+## Checking a hosted project without Docker
+
+Checked 2026-11-09 with Supabase CLI 2.122.0 on a new Free project (Postgres 17.6).
+
+- `supabase link --project-ref <ref>`, `supabase db push --linked` and `supabase db advisors --linked` work without the database password: the CLI prints "Initialising login role..." and uses a temporary role. `link` writes only to `supabase/.temp/` (gitignored by `supabase init`).
+- Pass `--linked` every time. CLI 2.122.0 warns that `db push` will target the local database by default in the next major version.
+- Run `db push --linked --dry-run` first: it lists the migrations, seeds and roles it would apply.
+- `supabase db query --linked "<sql>"` runs SQL through the Management API and wraps rows in JSON with an untrusted-data boundary. Use it for read-only catalog checks: tables in `public` without `relrowsecurity`, `information_schema.role_table_grants` and `column_privileges` for `anon` / `authenticated`, `has_function_privilege('anon', oid, 'execute')`.
+- A psql-based RLS test file runs on a hosted dev project through `supabase db query --linked -f <file>` after removing psql meta-commands (`\set`, `\echo`); explicit `begin; ... commit;` blocks with `set local role` work there. It leaves its data behind, so use a throwaway dev project and `supabase db reset --linked` before a rerun. A failed run rolls back statements before the first `commit`.
+- Real `auth.users` has `users_email_partial_key`, a unique index on `email` where `is_sso_user = false`. A stub without it hides duplicate test emails; give each test user its own address (`email+a@example.com`).
+- Expected advisor results on a correct schema: `authenticated_security_definer_function_executable` (WARN) for RPCs meant to be called by signed-in users that check `auth.uid()` themselves; `rls_enabled_no_policy` (INFO) for deny-all tables in an unexposed schema; `unused_index` (INFO) on an empty database. `unindexed_foreign_keys` on a composite foreign key wants one index covering all its columns, not one per column.
