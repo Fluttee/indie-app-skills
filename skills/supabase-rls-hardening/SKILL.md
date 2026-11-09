@@ -7,7 +7,7 @@ description: Harden a Supabase (Postgres) schema where clients write through RLS
 
 RLS decides which rows a role sees; grants decide which tables, columns and functions it can touch at all. Most holes found in review were not in the policies but around them: grants, triggers, nullable keys and reward loops.
 
-Verified on 2026-11-09 against Postgres 17.4 with a small Supabase stub (roles `anon`, `authenticated`, `service_role`, `auth.users`, `auth.uid()`). Not yet re-run on hosted Supabase.
+Verified on 2026-11-09 against Postgres 17.4 with a small Supabase stub (roles `anon`, `authenticated`, `service_role`, `auth.users`, `auth.uid()`; items 13 to 16 also with `auth.sessions` and a `cron.job` stand-in). Not yet re-run on hosted Supabase.
 
 ## Activation triggers
 
@@ -43,6 +43,13 @@ Not for: Storage bucket policies, Auth provider setup, or query performance alon
 10. **Empty strings beat `coalesce`.** `coalesce(split_part(email, '@', 1), 'User')` returns `''` for an empty email; use `nullif(..., '')` or a CHECK on length will fail sign-up.
 11. **When leaving a state, restore the previous one.** If an RPC moves an object into a temporary status, store the previous status and put it back instead of hard-coding one value.
 12. **Decide what peers can read on purpose.** Helper functions like "my group ids" often include reserves or pending members; write a test that pins what they can see.
+13. **Ids the client makes are unique per user, not per table.** With `id` alone as the primary key and an upload that is `insert ... on conflict do nothing` (a retry after a lost response), an id another account used first is skipped as a duplicate with no error, and the row is lost. Key the table by `(user_id, id)`. Order matters for apps in the field:
+    - First ship a client whose PostgREST upsert names no conflict column (supabase-dart: `upsert(row, ignoreDuplicates: true)` without `onConflict`): PostgREST then uses the primary key, before and after the swap.
+    - Then swap the key, only where it is still on `id` (compare `pg_constraint.conkey` with `array['user_id', 'id']`), so the script runs again safely.
+    - A client still sending `on_conflict=id` fails after the swap with `42P10` "no unique or exclusion constraint matching the ON CONFLICT specification" (verified on Postgres 17.4). If the app retries everything outside SQLSTATE classes 22 and 23, it retries forever.
+14. **A unique value shared across accounts, written through a SECURITY DEFINER function** (push token, device token, install id): "delete the row holding it, then insert mine" lets any account that learns the value take it. Move it only when the holder is the same account, the same install (same device id), or a device whose session has ended (`not exists (select 1 from auth.sessions where id = holder_session)`); otherwise raise (for example `23505`, "token in use") and have the client stop retrying for that error. Do not end the holder's session in the same-install case: dropping its row already stops delivery, and a session delete would let the other account sign that device out.
+15. **An RPC whose `false` means two things.** Keep the return type for old clients and raise a distinct SQLSTATE for the new case (`P0002` for "no such row", checked with `if not found` right after the `select ... into`). PostgREST sends the code in the error body, so the new client can map it, and old clients see a failure instead of a wrong answer.
+16. **Rows that only the same user's next action cleans up** (expired reservations, used invites) stay for good once that user stops. Add a pg_cron job (`select cron.schedule('<name>', '23 * * * *', $$delete ... where expires_at <= now()$$)`; the same name replaces the job, so the script can run again), and test it by running `command` from `cron.job` in the test.
 
 ## Testing
 
