@@ -1,0 +1,46 @@
+---
+name: flutter-font-and-icon-packages
+description: Pick and wire brand fonts and an icon package in a Flutter app without surprises in tests, release builds or app size. Covers google_fonts loading order (bundled asset, device cache, network), how its errors behave in widget tests, the INTERNET permission that release Android builds need, and icon packages that ship extra font files the tree shaker cannot remove (lucide_icons_flutter variable fonts). Use when a user asks "use Google Fonts", "fonts missing in release", "google_fonts errors in tests", "why is the APK so big after adding icons", or "bundle fonts instead of downloading".
+---
+
+# Flutter font and icon packages
+
+Checked on 2026-11-09 with Flutter 3.47.7, `google_fonts` 9.0.0 and `lucide_icons_flutter` 4.0.2, by reading the package sources and building a release APK.
+
+## Activation triggers
+
+- "Use Google Fonts", "load the brand fonts", "bundle the fonts".
+- "Fonts work in debug but not in release" (Android).
+- "google_fonts prints errors in tests".
+- "The APK grew a lot after adding an icon package".
+
+Not for: app icons or splash (see `app-icon-update`, `flutter-splash-screen`).
+
+## google_fonts 9.0.0
+
+- `GoogleFontsLite.getFont(family, textStyle: ...)` (import `package:google_fonts/google_fonts_lite.dart`) looks up any family by name, so you do not need the generated `GoogleFonts.<family>()` methods.
+- Load order for each family and weight (`loadFontIfNecessary` in `lib/src/google_fonts_base.dart`):
+  1. A matching `.ttf` / `.otf` in the app's assets (found through `AssetManifest`).
+  2. The device cache from an earlier download.
+  3. HTTP download, unless `GoogleFontsLite.config.allowRuntimeFetching = false` (then it throws: font not in assets).
+- So bundling later needs no code change: add the files to `assets` with the names the package expects and they win over the network. Set `allowRuntimeFetching = false` once all are bundled, so a missing file fails loudly in development.
+- Errors: a failed load is printed with `debugPrint` and rethrown into a future that `getFont` already handles with `.ignore()`. It does not fail a widget test or crash the app, but it fills the test log. The text falls back to the family listed in `fontFamilyFallback`.
+- Widget tests have no network. A simple switch avoids the noise: a static flag on the app's font helper that `test/flutter_test_config.dart` turns off, and the helper then returns `TextStyle(fontFamily: family)` instead of calling `getFont`. Widget tests render text in the test font anyway, so text width checks are not meaningful there.
+- Until fonts are bundled, the first launch shows the fallback font until the download finishes.
+
+## Release Android builds need INTERNET
+
+The Flutter template puts `android.permission.INTERNET` only in `src/debug` and `src/profile` manifests. Anything that loads from the network at runtime (a backend SDK, google_fonts downloads, network images) works in debug and fails in release unless the main `src/main/AndroidManifest.xml` declares it.
+
+## Icon packages and app size
+
+- Icon fonts in a package are tree-shaken only when used through `IconData` constants that the tree shaker can see. Extra font families a package declares in its own `pubspec.yaml` are bundled as they are.
+- `lucide_icons_flutter` 4.0.2 declares `Lucide` (tree-shaken to about 3KB in a test build) plus six variable fonts `Lucide100` to `Lucide600` (`assets/build_font/LucideVariable-w*.ttf`). They added about 3.1MB to the release APK even though only `LucideIcons` (the default font) was used.
+- Options: accept the size, find a package without the extra fonts (read its `pubspec.yaml` `flutter: fonts:` first), or build a font with only the icons you use (maintenance cost).
+- Not verified yet: how much of `libapp.so` the `google_fonts` family table takes. Measure with `flutter build apk --release --analyze-size --target-platform android-arm64` before deciding.
+
+## Checks
+
+- [ ] `flutter build apk --release`, install, open with no cached fonts: text loads (needs INTERNET) or uses bundled files.
+- [ ] Unzip the APK and list `assets/flutter_assets/` and the `fonts/` entries of each package to spot fonts you did not expect.
+- [ ] Widget tests run without google_fonts errors in the log.

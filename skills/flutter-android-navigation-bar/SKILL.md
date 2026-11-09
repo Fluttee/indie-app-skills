@@ -121,6 +121,14 @@ Code: [references/flutter.md](references/flutter.md#floating-bar-on-3-button-nav
 - Assuming emulator results match phones. Check on a real 3-button device when possible.
 - Running a debug build over a store build with a different signature. The install fails and the Flutter tool may uninstall the store build, which wipes the user's data on that phone.
 
+## Custom floating tab bar: widget pitfalls
+
+Checked on 2026-11-09 with Flutter 3.47.7, in widget tests.
+
+- **Content room.** A floating bar inside `SafeArea` sits above the system bar, so its top edge is `gap + bar height + system inset`. A fixed bottom padding on the scroll view (for example 100) hides the last item on 3-button phones. Pad with `<room> + MediaQuery.viewPaddingOf(context).bottom`, and give the bar's `SafeArea` `maintainBottomViewPadding: true` so both use the same value and neither jumps when the keyboard opens.
+- **Screen readers.** `Semantics(button: true, label: ..., excludeSemantics: true)` around an `InkWell` drops the InkWell's tap action: TalkBack can focus the tab but not open it. Pass `onTap` to the `Semantics` too. `tester.tap(find.bySemanticsLabel(...))` taps by position and does not catch this; `tester.semantics.tap(find.semantics.byLabel(...))` does (needs `tester.ensureSemantics()`).
+- **Animated active pill.** If the active tab grows with `AnimatedSize` and is `Flexible` (so its label can ellipsize on narrow screens or large text), the old pill is still shrinking for a few frames and the new one gets less than its icon and padding: a `RenderFlex overflowed` error in debug. Put a `ConstraintsTransformBox(clipBehavior: Clip.hardEdge, constraintsTransform: (c) => c.copyWith(maxWidth: max(c.maxWidth, <icon + padding>)))` around the pill content: it clips without the overflow error. A test at 360dp width with `textScaleFactorTestValue = 2` reproduces it.
+
 ## Approval points
 
 Ask before:
