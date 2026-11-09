@@ -1,6 +1,6 @@
 ---
 name: flutter-network-image-cache
-description: Flutter network images that look like they reload on every app launch. Covers which widgets cache on disk, why a skeleton still flashes when the file is cached, and how to keep a plain Image widget while caching on disk. Use when images flash a placeholder after relaunch or are downloaded again.
+description: Flutter network images that look like they reload, on relaunch or when a list item scrolls back into view. Covers which widgets cache on disk, the memory-eviction flag that causes in-session flashes, a delayed placeholder with fade-in, and disk cache cleanup. Use when images flash a placeholder or are downloaded again.
 ---
 
 # Flutter network image cache
@@ -21,7 +21,9 @@ Quick check on a device: load the screen once, kill the app, turn on airplane mo
 
 ## extended_image_library defaults (5.0.1)
 
-- No `cacheMaxAge`: a file is reused until the OS clears the temp dir. An image replaced on the server at the same URL stays stale. Pass `cacheMaxAge` if URLs are reused.
+- No `cacheMaxAge`: a file is reused until the OS clears the temp dir. An image replaced on the server at the same URL stays stale.
+- `cacheMaxAge` deletes the expired file **before** downloading again, using `FileStat.changed` (not refreshed by reads). Offline at that moment means the image is gone. Avoid it for icons and logos that must show offline.
+- Bound the disk cache instead with `clearDiskCachedImages(duration: Duration(days: 30))` (same library) once after startup, delayed a few seconds, skipped on web. Same offline trade-off, but only once per period.
 - Disk key is `md5(url)` only, while the memory key also includes the resize width. Two widths of the same URL that both miss the disk download twice.
 - `retries: 3` and `printError: true`: a dead URL is requested 3 times and logged. `Image.network` tries once.
 - The web build has no disk cache, keep `NetworkImage` there.
@@ -44,25 +46,28 @@ Image(
 
 Declare the return type: a ternary of the two providers infers `Object`, which `ResizeImage` rejects.
 
+## Flash when a list item scrolls back (in-session)
+
+`ExtendedImage(clearMemoryCacheWhenDispose: true)` evicts the decoded image from `ImageCache` when the widget is disposed (extended_image 10.1.0, `dispose()`). In a lazy `ListView`/`GridView`, items are disposed when scrolled off, on tab switch or page pop, so coming back re-reads the file and flashes the placeholder. Remove the flag: `ImageCache` already caps memory (default 1000 images / 100 MB, LRU), and `cacheWidth` keeps each decoded image small.
+
 ## Stop the skeleton flash on relaunch
 
 - `Image.loadingBuilder` gets `loadingProgress == null` until the first chunk event. A disk-cache hit emits no chunk events, so a placeholder built only when progress is non-null never shows there.
 - `ExtendedImage(loadStateChanged:)` reports `LoadState.loading` for disk reads too, so a skeleton returned there flashes on every relaunch.
-- Fix: keep the skeleton invisible for about 200 ms, then fade it in. Disk reads usually finish first. Framework only, no timer:
+- Fix: keep the placeholder invisible for about 200 ms, then fade it in. Disk reads usually finish first. When the placeholder did become visible, fade the image in instead of popping it in; when it did not, show the image at once.
+- Do it with one small `StatefulWidget` (for example `<ImageLoadSwitcher>`) returned from **every** state: `loadStateChanged` for loading, completed and failed, or `loadingBuilder` with `isLoading: progress != null`. Its `State` survives loading to completed because `ExtendedImage.build` and `Image.build` put the callback result at the same tree position for every state (checked in extended_image 10.1.0). Inside:
+  - loading: a `Timer(200ms)` flips `placeholderVisible`, the placeholder sits in `AnimatedOpacity`
+  - loading ended: cancel the timer; if the placeholder was visible, `AnimationController.forward(from: 0)` drives a `FadeTransition` on the image
+  - create the controller lazily, most images load from memory and never fade
+- A custom placeholder the caller passes on purpose can skip the delay.
+- `gaplessPlayback: true` keeps the state at completed on a resize, so no fade on rotation.
 
-```dart
-TweenAnimationBuilder<double>(
-  tween: Tween(begin: 0, end: 1),
-  duration: const Duration(milliseconds: 350),
-  curve: const Interval(200 / 350, 1),
-  builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
-  child: const Skeleton(),
-)
-```
-
-The animation does not restart on chunk rebuilds as long as the widget type and position stay the same.
-In widget tests, opacity at exactly the delay is about `1e-16`, so use `moreOrLessEquals(0)`.
+Widget test notes:
+- `AnimatedOpacity` builds a `FadeTransition`, not an `Opacity`. Read `.opacity.value`.
+- Inside `MaterialApp`, the route also has `FadeTransition`s: take the nearest with `find.ancestor(...).first`.
+- `Timer` and animations are faked, so `tester.pump(delay)` is enough, no real waits.
 
 ## Not verified yet
 
 - How long a disk read takes on low-end Android for large images (whether 200 ms is enough).
+- Memory use of a long product grid after removing `clearMemoryCacheWhenDispose` on a low-end Android device.
