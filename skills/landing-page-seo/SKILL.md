@@ -48,6 +48,8 @@ Run the checklist in [references/audit-checklist.md](references/audit-checklist.
 - Open Graph: `og:type`, `og:site_name`, `og:url`, `og:title`, `og:description`, absolute `og:image` of **1200x630** (a portrait screenshot crops badly), `og:image:width/height/alt`, `twitter:card=summary_large_image`.
 - Icons: 32px favicon, 180px `apple-touch-icon`, manifest with 192 and 512. Use small icons in the page, not the 1024px source.
 - `robots.txt` with the sitemap URL. Only works at the domain root: on a GitHub Pages project site (`user.github.io/repo/`) it does nothing, which is one reason to move to a custom domain.
+  - A `200` for `/robots.txt` does not mean the site has one. A Cloudflare zone with managed robots.txt on serves its own "content signals" text there when the site has no file (seen 11/2026), with no `Sitemap:` line. Read the body, not only the status. Whether a file of your own replaces it or is merged with it: not verified, so read the live file again after the deploy.
+  - Do not `Disallow` pages that carry `noindex` (token or link landing pages): a crawler that may not fetch them never sees the `noindex`.
 - `sitemap.xml` with every indexable page and a real `lastmod`. Bump `lastmod` when content changes, not for cosmetic edits.
 - Generated pages (one per entry in a data set): build first, then measure every title and description with a script (references/audit-checklist.md, "Generated pages"). A site-wide suffix (`| Brand`) often pushes long templated titles past 60 characters; give the layout an opt-out flag and let those pages carry the keyword without the suffix. Keep long data fields (lists of places, full notes) out of templated descriptions.
 - Thin generated pages (a template with no real data yet): `noindex` and leave them out of the sitemap until the data exists, driven by the same data check so they come back on their own. Many near-empty pages dilute the site.
@@ -84,6 +86,7 @@ Details and commands: [references/performance.md](references/performance.md).
 - Animated GIF in the hero is usually the LCP element. Replace it with `<video autoplay muted loop playsinline poster>` and WebM plus MP4 sources (a 2 MB GIF became 113 KB WebM and 241 KB MP4). Pause for `prefers-reduced-motion`. Keep the GIF file if external lists link to it.
 - Self-host web fonts (woff2, only used weights and subsets, `font-display: swap`, preload the 2 to 4 files the hero needs). Removes the render-blocking Google Fonts request and a third-party connection.
 - Give every image `width` and `height`, `loading="lazy"` below the fold.
+- Read the site's CSP (`_headers`, meta tag) before choosing hero media. With `default-src 'none'` and no `media-src`, `<video>` is blocked; with `img-src 'self'`, `data:` images are too; `style-src 'self'` blocks every `style=""` attribute, and `script-src 'self'` blocks inline scripts but not a `type="application/ld+json"` block, which is never run (from the CSP rules; no browser console check yet). Under such a CSP an app UI in the hero can be drawn in HTML and CSS (rows, chips, a picker) with a CSS keyframe for motion, which needs no media and no image weight. Otherwise add `media-src 'self'` with the video.
 
 ### 6. Content that matches searches
 
