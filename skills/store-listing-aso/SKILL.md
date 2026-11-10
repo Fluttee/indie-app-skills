@@ -73,6 +73,8 @@ Run [references/console-check.md](references/console-check.md) read-only. The mo
 
 Data safety answers and the Delete account URL page: [references/data-safety.md](references/data-safety.md). An app that makes accounts needs a public deletion page before the form can be finished.
 
+First release on a new personal Play account (closed test of 12 testers for 14 days) and the foreground service declaration: [references/play-first-release.md](references/play-first-release.md).
+
 ### 5. Follow-up
 
 - Measure 2 to 4 weeks after the change: store listing visitors, install conversion, search ranking for the target keywords. Do not run a store listing experiment before there is enough traffic (a few hundred visitors per variant).

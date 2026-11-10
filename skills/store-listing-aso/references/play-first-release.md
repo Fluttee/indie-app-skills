@@ -1,0 +1,17 @@
+# First Play release: closed test and App content
+
+Checked 2026-11-10 against Play help pages, not yet walked through in a Console for a real submission.
+
+## Closed test before production (new personal accounts)
+
+- A personal developer account created after November 13, 2023 cannot publish to production until a closed test had at least 12 testers opted in for 14 days in a row. Organization accounts are exempt. (The 12 and 14 checked 2026-11-10; the cut-off date and the exemption from memory, not rechecked.)
+- The 14 days count only while 12 or more stay opted in: invite a few extra, ask testers not to leave early.
+- Then Dashboard, "Apply for production", with a questionnaire: how testers were recruited, what they tested, what changed from their feedback. Keep notes during the test.
+- Testers join with the Google account they use on Play (an email list or a Google Group), through the opt-in link; the app then installs and updates from Play. A tester guide should cover the opt-in link, leaving, first run and how to send feedback.
+- The first upload can be versionCode 1; every later upload needs a higher one.
+
+## App content forms to expect
+
+- Privacy policy URL, App access (test account and steps when everything is behind sign-in), Ads, Content rating, Target audience, Data safety ([data-safety.md](data-safety.md)).
+- Foreground service permissions: apps targeting Android 14+ declare each foreground service type they use, with a description and a video link per feature showing how the user triggers it (help page [13392821](https://support.google.com/googleplay/android-developer/answer/13392821)). `specialUse` needs the declaration and `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` in the manifest. Not verified: whether `shortService`, which needs no `FOREGROUND_SERVICE_*` permission, appears in the form.
+- Check the merged release manifest (`build/app/intermediates/merged_manifests/release/`) and `build/app/outputs/logs/manifest-merger-release-report.txt` for permissions plugins add (camera from a QR scanner, biometric from `androidx.biometric`), so the declarations match the real APK.

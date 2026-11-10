@@ -13,6 +13,7 @@ Build the answer table from what the app really sends off the device: auth provi
 - **End-to-end encrypted content is exempt from "collected"**: "User data that is sent off device, but that is unreadable by you or anyone other than the sender and recipient", and "only sender and recipient may have necessary keys". An app that encrypts user content with a key the server never sees (for example derived from a user PIN) does not have to declare that content. Its metadata (ids, times, sizes) and the account data are still declared. Declaring the content anyway is allowed, only stricter than needed.
 - Pseudonymous ids (user id, device id, push token, Firebase installation id) must be declared: Personal info > User IDs, and Device or other IDs.
 - A name from a social sign-in that the backend stores (for example in the auth user's metadata) is Personal info > Name, optional.
+- A crash reporter (Crashlytics, Sentry) is App info and performance > Crash logs, plus Diagnostics for the device model and OS it attaches, and Device or other IDs for its install id. Purpose Analytics. Data processed only on the device (camera frames for a QR scan, a keyboard) is not collected. (Mapping decided 2026-11-10 from the field names, not checked against a provider's own Data safety page.)
 
 ## Delete account URL
 
