@@ -40,7 +40,15 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 ```
 
-This is a stand-in, not a copy of Supabase: add columns (for example `is_anonymous`) or `auth.jwt()` if the schema uses them.
+This is a stand-in, not a copy of Supabase: add columns (for example `is_anonymous`) or `auth.jwt()` if the schema uses them. An `auth.jwt()` that reads the same settings as the real one (both `request.jwt.claim` and `request.jwt.claims`), so a test can set `aal`:
+
+```sql
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim', true), ''),
+                  nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$$;
+-- in a test: perform set_config('request.jwt.claims', json_build_object('sub', u, 'aal', 'aal2')::text, true);
+```
 
 ## Helpers
 
