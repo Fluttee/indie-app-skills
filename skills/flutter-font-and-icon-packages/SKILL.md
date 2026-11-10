@@ -1,6 +1,6 @@
 ---
 name: flutter-font-and-icon-packages
-description: Pick and wire brand fonts and an icon package in a Flutter app without surprises in tests, release builds or app size. Covers google_fonts loading order (bundled asset, device cache, network), how its errors behave in widget tests, the INTERNET permission that release Android builds need, and icon packages that ship extra font files the tree shaker cannot remove (lucide_icons_flutter variable fonts). Use when a user asks "use Google Fonts", "fonts missing in release", "google_fonts errors in tests", "why is the APK so big after adding icons", or "bundle fonts instead of downloading".
+description: Pick and wire brand fonts and an icon package in a Flutter app without surprises in tests, release builds or app size. Covers checking a family for Vietnamese and tabular digits, google_fonts loading order (bundled asset, device cache, network), how its errors behave in widget tests, the INTERNET permission that release Android builds need, and icon packages that ship extra font files the tree shaker cannot remove (lucide_icons_flutter variable fonts). Use when a user asks "use Google Fonts", "fonts missing in release", "google_fonts errors in tests", "why is the APK so big after adding icons", or "bundle fonts instead of downloading".
 ---
 
 # Flutter font and icon packages
@@ -27,6 +27,12 @@ Not for: app icons or splash (see `app-icon-update`, `flutter-splash-screen`).
 - Errors: a failed load is printed with `debugPrint` and rethrown into a future that `getFont` already handles with `.ignore()`. It does not fail a widget test or crash the app, but it fills the test log. The text falls back to the family listed in `fontFamilyFallback`.
 - Widget tests have no network. A simple switch avoids the noise: a static flag on the app's font helper that `test/flutter_test_config.dart` turns off, and the helper then returns `TextStyle(fontFamily: family)` instead of calling `getFont`. Widget tests render text in the test font anyway, so text width checks are not meaningful there.
 - Until fonts are bundled, the first launch shows the fallback font until the download finishes.
+
+## Check a family before you pick it
+
+- Vietnamese (or another script): read the `subsets` of the family in `https://fonts.google.com/metadata/fonts` (strip the leading `)]}'` line before parsing JSON). On 2026-11-10 these had no `vietnamese` subset: Figtree, Albert Sans, Outfit, Sora, DM Sans, Instrument Sans, Urbanist, Rubik.
+- Tabular digits: many sans families have proportional digits by default, so countdowns and durations jitter. Download one weight (`https://fonts.gstatic.com/s/a/<sha256>.ttf`, hash from `google_fonts_lite.dart`) and list GSUB features with fontTools; if `tnum` is there, set `fontFeatures: [FontFeature.tabularFigures()]` on number styles instead of adding a mono family.
+- Google Sans Flex (checked 2026-11-10): in `google_fonts` 9.0.0 as static weights 100 to 900, about 128KB each; full Vietnamese; digits proportional by default, `tnum`, `lnum`, `zero`, `frac` present. Rendered on an iOS 27.0 simulator through `GoogleFontsLite.getFont`; not yet checked on an Android release build.
 
 ## Release Android builds need INTERNET
 

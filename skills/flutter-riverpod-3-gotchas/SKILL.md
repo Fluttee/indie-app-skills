@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, and a mocktail trap when a method gains a named parameter with a default.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, and a mocktail trap when a method gains a named parameter with a default.
 ---
 
 # Riverpod 3 gotchas
@@ -65,6 +65,22 @@ final clockProvider = StreamProvider<DateTime>((ref) async* {
 - Day rollover: derive the day with `select`, so data providers reload once a day, not every second: `ref.watch(clockProvider.select((n) => n.value?.<day>))`, and `ref.watch` that day provider in the data provider. Without it a stream that emits once keeps showing yesterday until a restart.
 - Widget tests: a periodic timer means `pumpAndSettle` never settles. Override the clock in every test that builds the screen: `clockProvider.overrideWith((ref) => Stream.value(fixedNow))`, or a `StreamController` to step the time.
 - A load error with its own Try again button: set `retry: (_, _) => null` on that provider, or the error card shows while retries run in the background (section "Retry rules"). Test it by pumping a minute after the error and checking the repository was not called again.
+
+## 6. Per-user data must reload when the user changes
+
+Checked on flutter_riverpod 3.5.0 (2026-11-10), in a test that failed before the fix: a plain `StreamProvider` or `FutureProvider` is not auto-dispose, so under the app's root `ProviderScope` it keeps its value across sign-out and sign-in. If its repository provider does not watch auth, the next account sees the previous account's list until something re-listens.
+
+- In each provider that loads the signed-in user's data, watch only the user id: `ref.watch(currentUserProvider.select((u) => u.value?.id))`. A token refresh then does not reload anything.
+- Make per-item providers (`.family`, keyed by id) `autoDispose`, so they do not pile up and they load fresh each time the detail screen opens.
+- Test it with a `ProviderContainer`: listen to the provider, sign out on the fake auth, `pumpEventQueue()`, and check that the repository was listened to again.
+
+## 7. Awaiting a stream inside `testWidgets` can hang
+
+Seen 2026-11-10 with flutter_test on Flutter 3.47.7: `await repo.watchAll().first` in a `testWidgets` body (a fake repository whose stream is built with `Stream.multi`) never finished, and the test hit the 10 minute timeout. The test body runs in fake async, so that delivery waits for a pump that never comes.
+
+- Wrap the read: `await tester.runAsync(() => repo.watchAll().first)` (it returns a nullable value).
+- Or check the screen instead of the repository.
+- Run new widget tests with `flutter test --timeout 60s`, so a hang fails in a minute, not ten.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 

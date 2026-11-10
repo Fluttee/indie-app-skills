@@ -1,13 +1,13 @@
 ---
 name: supabase-rls-hardening
-description: Harden a Supabase (Postgres) schema where clients write through RLS and column grants, and points, credits or balances must not be forgeable. Covers default privileges that silently override column grants, function EXECUTE grants, server-owned columns set by triggers, nullable columns that bypass unique indexes, reward caps, append-only ledgers that still allow account deletion, balance guards, and a throwaway-Postgres RLS test harness with mutation checks. Use when a user asks "review my RLS", "can users cheat the points", "column grant not working", "how do I test RLS without Docker", or "make the ledger append-only".
+description: Harden a Supabase (Postgres) schema where clients write through RLS and column grants, and points, credits or balances must not be forgeable. Covers default privileges that silently override column grants, function EXECUTE grants, server-owned columns set by triggers, nullable columns that bypass unique indexes, reward caps, insert-returning failing a select policy, append-only ledgers that still allow account deletion, balance guards, and a throwaway-Postgres RLS test harness with mutation checks. Use when a user asks "review my RLS", "can users cheat the points", "column grant not working", "how do I test RLS without Docker", or "make the ledger append-only", or "insert fails with new row violates row-level security policy".
 ---
 
 # Supabase RLS hardening
 
 RLS decides which rows a role sees; grants decide which tables, columns and functions it can touch at all. Most holes found in review were not in the policies but around them: grants, triggers, nullable keys and reward loops.
 
-Verified on 2026-11-09 (items 12 and 17 on 2026-11-10) against Postgres 17.4 with a small Supabase stub (roles `anon`, `authenticated`, `service_role`, `auth.users`, `auth.uid()`; items 13 to 16 also with `auth.sessions` and a `cron.job` stand-in). Not yet re-run on hosted Supabase.
+Verified on 2026-11-09 (items 12, 17 and 18 on 2026-11-10) against Postgres 17.4 with a small Supabase stub (roles `anon`, `authenticated`, `service_role`, `auth.users`, `auth.uid()`; items 13 to 16 also with `auth.sessions` and a `cron.job` stand-in). Not yet re-run on hosted Supabase.
 
 ## Activation triggers
 
@@ -53,6 +53,8 @@ Not for: Storage bucket policies, Auth provider setup, or query performance alon
 14. **A unique value shared across accounts, written through a SECURITY DEFINER function** (push token, device token, install id): "delete the row holding it, then insert mine" lets any account that learns the value take it. Move it only when the holder is the same account, the same install (same device id), or a device whose session has ended (`not exists (select 1 from auth.sessions where id = holder_session)`); otherwise raise (for example `23505`, "token in use") and have the client stop retrying for that error. Do not end the holder's session in the same-install case: dropping its row already stops delivery, and a session delete would let the other account sign that device out.
 15. **An RPC whose `false` means two things.** Keep the return type for old clients and raise a distinct SQLSTATE for the new case (`P0002` for "no such row", checked with `if not found` right after the `select ... into`). PostgREST sends the code in the error body, so the new client can map it, and old clients see a failure instead of a wrong answer.
 16. **Rows that only the same user's next action cleans up** (expired reservations, used invites) stay for good once that user stops. Add a pg_cron job (`select cron.schedule('<name>', '23 * * * *', $$delete ... where expires_at <= now()$$)`; the same name replaces the job, so the script can run again), and test it by running `command` from `cron.job` in the test.
+
+18. **`insert ... returning` must also pass the SELECT policy, checked against the new row.** If that policy reads the same table through a `stable` helper (`id in (select private.visible_ids())`), the helper runs on the snapshot from before the insert, does not see the new row, and the insert fails with `42501` "new row violates row-level security policy". PostgREST adds `returning` whenever the client asks for the row back (supabase-dart `insert(...).select()`). Add a direct column check before the helper: `using (owner_id = (select auth.uid()) or id in (select private.visible_ids()) ...)`. A test that inserts without `returning` misses this; have the RLS test read the row back (`insert ... returning id`). Verified 2026-11-10 on Postgres 17 (local stub) and on hosted Supabase through PostgREST.
 
 ## Testing
 
