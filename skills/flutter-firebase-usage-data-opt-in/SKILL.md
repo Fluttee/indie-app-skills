@@ -1,0 +1,61 @@
+---
+name: flutter-firebase-usage-data-opt-in
+description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", or wants usage data that the user can turn off.
+---
+
+# Firebase usage data behind one switch
+
+Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0.12.1, `firebase_in_app_messaging` 0.10.1 and `in_app_update_flutter` 4.1.0: read from the plugin sources and the Firebase docs, built and unit tested, **not yet run on a device or seen in the console**. Firebase ran on Android and iOS only; desktop sent nothing.
+
+## Activation triggers
+
+- "Add Analytics", "add Performance", "add in-app messages", "add in-app update", "add a Share Usage Data switch".
+- An app with private user content that still wants usage counts.
+
+## 1. One interface, one switch
+
+- Each collector implements `setEnabled({required bool enabled})`. A `No*` class for desktop, tests and engines with no screen (background isolates, widgets, keyboards).
+- Settings has one switch that calls every collector, then saves. Save first, then apply only if the switch still holds that value (fast toggles).
+- Every collector gets `enabled && kReleaseMode`, never just `true` in release: several switches persist on the device, so a debug run on a phone that once ran a release build would otherwise keep sending.
+- A locked keychain (or any read error of the saved choice) means off.
+
+## 2. Native keys: off until Dart decides
+
+| Collector | Android `<meta-data>` (false) | iOS `Info.plist` (false) | Dart switch persists? |
+| --- | --- | --- | --- |
+| Analytics | `firebase_analytics_collection_enabled` | `FIREBASE_ANALYTICS_COLLECTION_ENABLED` | Yes |
+| Analytics ads | `google_analytics_adid_collection_enabled`, `google_analytics_default_allow_ad_personalization_signals` | `GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS` | n/a |
+| Performance | `firebase_performance_collection_enabled` | `firebase_performance_collection_enabled` | Yes |
+| In-App Messaging | `firebase_inapp_messaging_auto_data_collection_enabled` | `FirebaseInAppMessagingAutomaticDataCollectionEnabled` | Yes (`setAutomaticDataCollectionEnabled`) |
+
+- Analytics consent: `setConsent` with analytics storage following the switch and every ad consent `false`.
+- In-App Messaging: `setMessagesSuppressed` is **not** persisted. Suppress at every launch before the first frame, unsuppress only where a message may show.
+
+## 3. Advertising ID
+
+- Android: Firebase Analytics merges the `com.google.android.gms.permission.AD_ID` permission into the manifest. If the app shows ads, keep it (AdMob needs it) and set `google_analytics_adid_collection_enabled` false; with no ads, remove it with `tools:node="remove"`. Declare it in Play's Advertising ID form either way.
+- iOS with Swift Package Manager: build with `FIREBASE_ANALYTICS_WITHOUT_ADID=1` (the package manifest reads it at build time) to leave the ad-ID code out. Not verified on a CocoaPods project.
+
+## 4. In-App Messaging only where it is safe
+
+- Campaigns use one custom trigger (for example `home_shown`), fired by the app, never `on_foreground` or `app_launch`, which can show over a PIN or sign-in screen.
+- The host screen is `RouteAware` (a `RouteObserver` in `MaterialApp.navigatorObservers`): suppress in `didPushNext` and when the app hides; on show or `didPopNext`, re-check `mounted` and `ModalRoute.of(context).isCurrent` after every `await` before unsuppressing and firing the trigger.
+- Do not fire it on a launch that just showed the store review prompt.
+
+## 5. Performance
+
+- Custom traces only, with fixed names and fixed attribute values (never user content). Catch every trace error so timing never breaks the work.
+- No automatic network traces in this setup: Android needs the Performance Gradle plugin for them, and requests made through `dart:io` are not seen on iOS.
+
+## 6. Play In-App Updates (`in_app_update_flutter`)
+
+- Put a timeout (about 15 s) on `checkUpdateAndroid` and `completeUpdateAndroid` only. `startFlexibleUpdateAndroid` returns when the user answers Play's prompt and `startImmediateUpdateAndroid` after the whole download and install: no timeout on those.
+- A debug build or a side-loaded APK is not installed from Play, so the check fails: test on an internal or closed track.
+- Save the once-a-day stamp only after a check that did not fail, so an offline start retries on the next show.
+- A minimum build in Remote Config: a launch uses the values the previous launch fetched, so a wrong minimum locks users out until the second launch after it is fixed.
+
+## 7. Store and policy
+
+- Play Data safety: App interactions and Other app performance data (Optional, Analytics); the Analytics app instance id under Device or other IDs.
+- iOS `PrivacyInfo.xcprivacy`: Product Interaction and Performance Data (not linked, Analytics), plus the Analytics purpose on Device ID.
+- Privacy policy: what is counted, that it is optional, the providers, and the Analytics retention you set in the console (2 months is the shortest).
