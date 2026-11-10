@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a mocktail trap when a method gains a named parameter with a default.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, and a mocktail trap when a method gains a named parameter with a default.
 ---
 
 # Riverpod 3 gotchas
@@ -48,6 +48,23 @@ A widget test that overrides the provider with a failing future sees this at onc
 
 - A test that hangs right after a provider read fails: look for an awaited `.future` (rule 1) before raising the timeout.
 - Not verified: a retry timer left pending when a widget test ends may fail it with "A Timer is still pending". Override providers that touch platform channels (secure storage, preferences) in widget tests, so they do not throw and retry in the first place.
+
+## 5. A ticking clock provider (countdown, "resets in", day rollover)
+
+Checked on riverpod 3.5.0 (2026-11-10): `flutter_riverpod` pauses a widget's subscriptions while the widget is not visible (`consumer.dart`, `sub.pause()`), for example a tab kept alive by an indexed stack.
+
+- Build the stream with `Stream.periodic`, which stops its timer while paused. Do not add from a `Timer.periodic` inside `Stream.multi` or a `StreamController`: the timer keeps running and the paused stream buffers every tick (read from the source, not measured in a run).
+
+```dart
+final clockProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now());
+});
+```
+
+- Day rollover: derive the day with `select`, so data providers reload once a day, not every second: `ref.watch(clockProvider.select((n) => n.value?.<day>))`, and `ref.watch` that day provider in the data provider. Without it a stream that emits once keeps showing yesterday until a restart.
+- Widget tests: a periodic timer means `pumpAndSettle` never settles. Override the clock in every test that builds the screen: `clockProvider.overrideWith((ref) => Stream.value(fixedNow))`, or a `StreamController` to step the time.
+- A load error with its own Try again button: set `retry: (_, _) => null` on that provider, or the error card shows while retries run in the background (section "Retry rules"). Test it by pumping a minute after the error and checking the repository was not called again.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 
