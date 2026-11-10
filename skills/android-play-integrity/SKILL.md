@@ -29,6 +29,7 @@ Not for: iOS App Attest or DeviceCheck, Firebase App Check setup (it wraps Play 
 - **Quota per Cloud project per day:** 10,000 token requests (Classic requests **plus Standard prepares**) and 10,000 decodes. Increases need the app on Google Play and can take a week.
 - **Default verdicts:** `requestDetails`, `appIntegrity.appRecognitionVerdict` (`PLAY_RECOGNIZED`, `UNRECOGNIZED_VERSION`, `UNEVALUATED`), `deviceIntegrity.deviceRecognitionVerdict` (`MEETS_DEVICE_INTEGRITY`), `accountDetails.appLicensingVerdict` (`LICENSED`, `UNLICENSED`, `UNEVALUATED`).
 - **Optional (enable in Play Console, effective immediately):** `MEETS_BASIC_INTEGRITY`, `MEETS_STRONG_INTEGRITY`, device attributes (`sdkVersion`), recent device activity (`LEVEL_1` to `LEVEL_4`), app access risk (capturing, overlay, controlling apps), Play Protect verdict. Optional labels are only returned when the app is licensed.
+- **Android 13+ labels (since May 2025, checked 2026-11-10 on [Improved verdicts](https://developer.android.com/google/play/integrity/improvements)):** `MEETS_DEVICE_INTEGRITY` needs a locked bootloader, a certified factory image and a hardware-backed verified boot. An unlocked bootloader or custom ROM gets only `MEETS_BASIC_INTEGRITY`, and so can a rooted device with key attestation. Seen on a real phone from Play: BASIC only. So if the policy demands DEVICE, some real users are blocked; decide up front what BASIC still unlocks.
 - **Device recall (beta, needs an interest form):** three custom bits per device that survive reinstall and factory reset. Written with `POST .../v1/{packageName}/deviceRecall:write` and a verified token up to 14 days old. Does not count against the token quota but has its own rate limits.
 - **Play Console path:** app > Protected with Play > Play Integrity API > Get started > Link Cloud project (enables the API on that project).
 
@@ -52,7 +53,7 @@ Not for: iOS App Attest or DeviceCheck, Firebase App Check setup (it wraps Play 
 
 6. **Ship in observe mode first.** Log verdicts without enforcing, measure how many real users land in each tier, then turn on blocking. Google recommends this.
 7. **Store labels, not tokens.** Keep the label list, recognition, licensing, activity level and check time on the device row.
-8. **Repeat accounts on one device.** An install ID resets on reinstall. Use device recall: set one bit when a device has claimed a one-time reward, read it on the next account.
+8. **Repeat accounts on one device.** An install ID resets on reinstall. Use device recall: set one bit when a device has claimed a one-time reward, read it on the next account. Without device recall, a hashed `ANDROID_ID` survives reinstall but not factory reset; see `reward-points-abuse-guards` for that, a claims table that survives account deletion, and Play's rules on rewards.
 
 ## Testing
 
