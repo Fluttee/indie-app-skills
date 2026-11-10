@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, and a mocktail trap when a method gains a named parameter with a default.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, and a mocktail trap when a method gains a named parameter with a default.
 ---
 
 # Riverpod 3 gotchas
@@ -81,6 +81,15 @@ Seen 2026-11-10 with flutter_test on Flutter 3.47.7: `await repo.watchAll().firs
 - Wrap the read: `await tester.runAsync(() => repo.watchAll().first)` (it returns a nullable value).
 - Or check the screen instead of the repository.
 - Run new widget tests with `flutter test --timeout 60s`, so a hang fails in a minute, not ten.
+
+## 8. `ref` after an `await` in a `ConsumerState` throws once the screen is gone
+
+Checked in the source of flutter_riverpod 3.5.0 (2026-11-10, `consumer.dart`, `_assertNotDisposed`): `ref.read`, `ref.watch`, `ref.refresh` and `ref.invalidate` on a widget's `ref` throw a `StateError` when `context.mounted` is false. Not reproduced in a run.
+
+- Typical case: a button calls a write, the user leaves the screen while it runs, then `ref.invalidate(listProvider)` after the `await` throws. A `try` that only catches the repository's exception does not catch it.
+- Fix: take the container before the `await` and use it after: `final container = ProviderScope.containerOf(context, listen: false);` then `container.invalidate(listProvider);`. It stays valid after the screen is gone, so the list still reloads.
+- Anything that needs `context` (snack bar, navigation) still goes after `if (!mounted) return;`.
+- A confirm dialog before the write: set the busy flag before `showDialog`, not after it closes. Otherwise two quick taps open two dialogs and the second write fails on the server.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 
