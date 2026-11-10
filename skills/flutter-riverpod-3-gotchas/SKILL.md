@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, and a mocktail trap when a method gains a named parameter with a default.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default.
 ---
 
 # Riverpod 3 gotchas
@@ -90,6 +90,13 @@ Checked in the source of flutter_riverpod 3.5.0 (2026-11-10, `consumer.dart`, `_
 - Fix: take the container before the `await` and use it after: `final container = ProviderScope.containerOf(context, listen: false);` then `container.invalidate(listProvider);`. It stays valid after the screen is gone, so the list still reloads.
 - Anything that needs `context` (snack bar, navigation) still goes after `if (!mounted) return;`.
 - A confirm dialog before the write: set the busy flag before `showDialog`, not after it closes. Otherwise two quick taps open two dialogs and the second write fails on the server.
+
+## 9. A "fail the next call" flag in a fake repository can miss
+
+Seen 2026-11-10 on flutter_riverpod 3.5.0, Flutter 3.47.7: a screen's `FutureProvider` (watching the user id with `select`) ran twice when the screen first opened, a mount and then a rebuild. A fake with `failNext` threw on the first run, the rebuild succeeded, and the test never saw the error card. Why it rebuilt was not confirmed.
+
+- Make the failure stay until the test clears it, keyed by method: `fake.failing['loadItems'] = Failure.unknown;` then `fake.failing.clear();` before tapping Try again.
+- A single `failNext` shared by all methods also hits whichever call runs first (a side provider on the same screen), not the one under test.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 
