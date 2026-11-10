@@ -38,6 +38,8 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 
 ## 4. In-App Messaging only where it is safe
 
+- Android: `firebase_in_app_messaging` 0.10.1 declares its Firebase libraries with no version and keeps the BoM to itself, so the app module must add `platform("com.google.firebase:firebase-bom:<v>")`. Use the version `firebase_core` uses (its Gradle project exposes it as `FirebaseSDKVersion`, read with `rootProject.findProject(":firebase_core")?.findProperty("FirebaseSDKVersion")`), so every Firebase library stays on one release. Fail the build with a clear message if that property goes away. Verified with an Android build on 2026-11-10.
+
 - Campaigns use one custom trigger (for example `home_shown`), fired by the app, never `on_foreground` or `app_launch`, which can show over a PIN or sign-in screen.
 - The host screen is `RouteAware` (a `RouteObserver` in `MaterialApp.navigatorObservers`): suppress in `didPushNext` and when the app hides; on show or `didPopNext`, re-check `mounted` and `ModalRoute.of(context).isCurrent` after every `await` before unsuppressing and firing the trigger.
 - Do not fire it on a launch that just showed the store review prompt.
