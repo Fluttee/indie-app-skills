@@ -24,6 +24,8 @@ The skill is project-agnostic. Replace every placeholder (`<bundle id>`, `<udid>
 - "I added my iPad as a test device but get no test ads".
 - "Do I need the European regulations message if my users are not in Europe?"
 - "Set up the IDFA explainer / privacy messages".
+- "Add a banner" or "add native ads in a list" in Flutter: banner, keyboard and dispose order, the small template's sizes, keep-alive, expiry and theme changes (`references/flutter.md`).
+- "The iOS build fails after adding the AdMob ID to `.env`": an xcconfig cannot read `#` lines (`references/flutter.md`, "iOS app ID from `.env` through xcconfig").
 
 Not for: ad placement and frequency design, mediation setup, or App Review rejections about remote config toggling ads (use `app-store-remote-config-review`). In-app purchases that remove ads: `revenuecat-iap-launch`.
 
@@ -121,7 +123,7 @@ Commands and log filters: `references/ios-device-debugging.md`.
 ### 7. App Store submission: privacy manifest
 
 - A privacy manifest covers only its own bundle. Xcode merges the app's `PrivacyInfo.xcprivacy` with each SDK's manifest at archive time.
-- The app's own manifest can keep `NSPrivacyTracking` false while App Privacy declares tracking for ads. In 11/2026 the `GoogleMobileAds` SDK manifest already declared `NSPrivacyTracking` true and Device ID used for tracking. Do not copy those into the app manifest. Read the SDK manifest in `Pods/` or the package to confirm for the version in use.
+- The app's own manifest can keep `NSPrivacyTracking` false while App Privacy declares tracking for ads. The SDK's own manifest declares its data. Checked 2026-11-10 in `GoogleMobileAds` 13.12.0 (Swift Package Manager, the `PrivacyInfo.xcprivacy` in its framework): no `NSPrivacyTracking` key at all, but Device ID marked as used for tracking (Third-Party Advertising, Developer Advertising, Analytics); Coarse Location, Advertising Data and Product Interaction linked, not tracking; Other Diagnostic, Performance and Crash Data not linked. An earlier note (11/2026, version not recorded) saw `NSPrivacyTracking` true, so read the manifest of the version in use (in `Pods/`, or the package's framework under DerivedData for SPM). Do not copy those entries into the app manifest; App Privacy in App Store Connect must still list them.
 - To see the merged result: Xcode > Archive > Generate Privacy Report, then compare it with App Privacy in App Store Connect. Not run during that check.
 - Firebase iOS does not read `IS_ANALYTICS_ENABLED` from `GoogleService-Info.plist` (firebase-ios-sdk `docs/FirebaseOptionsPerProduct.md`, "Unread GoogleService-Info.plist fields", checked 11/2026). A `false` value there does not turn Analytics off, so it is not a reason to change the tracking declaration.
 

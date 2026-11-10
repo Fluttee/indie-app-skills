@@ -11,6 +11,11 @@ Future<void> initialize() async {
     // The form may still appear later; do not stack ATT on top of it.
     return markUnavailable();
   }
+  // Read it here, before canRequestAds: when consent does not allow ads the
+  // flow stops below, and without this the user gets no row to change it.
+  privacyOptionsRequired =
+      await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
   // Something may have covered the app while UMP was running.
   await _waitUntilAppIsActive();
   // Ask for ATT even when UMP failed (for example no privacy message is
@@ -25,9 +30,6 @@ Future<void> initialize() async {
     );
   }
   await MobileAds.instance.initialize();
-  privacyOptionsRequired =
-      await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
-          PrivacyOptionsRequirementStatus.required;
 }
 ```
 
@@ -88,6 +90,50 @@ Remote config value (partial JSON, only the keys present override):
 {"test_device_ids": ["<32-hex hash from the SDK log>"]}
 ```
 
+## iOS app ID from `.env` through xcconfig
+
+Checked 2026-11-10, Flutter 3.47.7. The simulator Debug build was verified. The Release fallback is read from the Xcode docs and not built yet.
+
+- `ios/Flutter/Release.xcconfig` can read the app's `.env` as build settings, using `#include? "../../.env"` (`?` means the file may be missing). Then `Info.plist` uses `<key>GADApplicationIdentifier</key><string>$(GAD_APP_ID)</string>`.
+- An xcconfig has no `#` comments, and a `#` line in `.env` breaks the iOS build. Keep `.env` to `KEY=value` lines. Put the comments in `.env.example`, and say there that the copy must drop them.
+- Values have no quotes, because Xcode keeps the quotes as part of the value.
+- To fall back to Google's sample app ID when the key is missing or empty, use `GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)`.
+- `Debug.xcconfig` sets the sample ID with no include, so a debug build never shows a real ad, whatever `.env` holds.
+
+## Banner (anchored, under a screen's content)
+
+Checked 2026-11-10 in code and widget tests. Not seen on a device yet.
+
+- **Keyboard:** while the keyboard is open, take the banner out of the tree, and load a new one once it closes.
+  - Do not hide it with `Offstage` or `Visibility`: the ad keeps refreshing and counting views nobody saw.
+  - Also turn auto-refresh off for that unit in AdMob.
+- **Dispose order:** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
+- **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
+
+## Native ads in a scrolling list (`NativeTemplateStyle`)
+
+Checked 2026-11-10, `google_mobile_ads` 9.2.0. The sizes are read from the plugin's template layouts. Not measured on a device yet.
+
+**Small template sizes:**
+- Android draws a 4:1 row, and Google asks for at least 90 tall: `max(90, width / 4)`.
+- iOS stacks labels and the button at fixed sizes, about 103 tall at any width.
+  - Its square image takes up to a quarter of the width, and a wider ad crops it, which the native ads policy forbids.
+  - Cap the iOS width at about 410.
+
+**Layout:**
+- Keep the slot's height while it loads, so rows below do not jump under a finger.
+- Collapse the slot when nothing fills.
+
+**Lifecycle:**
+- Keep each slot alive as the list scrolls (`AutomaticKeepAliveClientMixin`). Otherwise every scroll back requests a new ad.
+- Native ads do not refresh themselves, and a view of an ad loaded about an hour earlier may not count. On resume, replace an ad older than that, and keep the old one on screen until the new one fills.
+- Give each ad its own `GlobalKey` and `AdWidget`, or you get "This AdWidget is already in the Widget tree".
+- Guard loads with a generation counter, and dispose a stale or late ad.
+
+**Theme:**
+- The template's colors are fixed at load, so a theme change needs a new ad.
+- Take the colors from the target theme (the light or dark palette), not from `Theme.of(context)`. During `AnimatedTheme`'s fade, `Theme.of` returns lerped colors every frame, and each frame would load a new ad.
+
 ## Sample ad IDs in non-release builds
 
 Many apps swap in Google's sample units when `!kReleaseMode`. Those always fill, so a profile build showing ads proves nothing about the real units. Test real units with `flutter build ios --release` or TestFlight.
@@ -121,3 +167,4 @@ Cases worth covering:
 - Without IDs: no `updateRequestConfiguration` call.
 - The plugin sends its own `_init` call on the Mobile Ads channel: record only `MobileAds#` methods.
 - `addTearDown(service.dispose)` in each test.
+- Time-based rules (an ad an hour old, a retry at most once a minute): read the time through `clock.now()` from `package:clock`, not `DateTime.now()`. Inside `testWidgets`, `clock` follows the fake time, so `tester.pump(const Duration(hours: 1))` moves it with no `withClock` (verified 2026-11-10).
