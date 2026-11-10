@@ -31,9 +31,13 @@ Give up when the app does not come to the front in time. Pasting into whatever a
 - The App Sandbox does not block this: a sandboxed app pasted fine once allowed (verified).
 - **The running app does not see the new permission.** After the switch was turned on, `CGPreflightPostEventAccess()` kept returning false in the running process, both in the app's own settings row and for the paste. It returned true after a quit and relaunch (verified 2026-11-10). So:
   - Re-reading the permission when the app becomes active again is not enough.
-  - Once the user pressed Allow and access is still false, tell them in one line to turn it on, then restart the app.
-  - Not verified: whether `AXIsProcessTrusted()` updates live, and whether an in-app relaunch button is worth it.
-- When paste access is missing, the code above skips the paste without a word. Show the permission state in settings, so "it only copies" has a visible reason.
+  - Once the user pressed Allow and access is still false, tell them in one line to turn it on, then restart the app. Keep the "pressed Allow" flag in app state, not in the settings screen, so leaving and reopening settings does not lose the hint.
+  - Not verified: whether `AXIsProcessTrusted()` updates live.
+- **An in-app Restart button works** (verified 2026-11-10, same setup): `NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration:)` with `createsNewApplicationInstance = true`, then `NSApp.terminate(nil)` a moment later (Flutter: the `restart_app` package does this on macOS). The new process saw the permission, and its hotkey and status item worked.
+  - The old and new process overlap briefly. Release global resources first: unregister the global hotkey and hide the status item, then register them again when the relaunch fails. Done this way, it worked. Not verified: what happens without the release (the new process may fail to take the same hotkey, and two tray icons may show for a moment).
+  - Guard the button against a second press while restarting.
+- When paste access is missing, the code above skips the paste without a word. Show it where the user picks: in the popup's footer ("Allow paste in Settings", Return copies only) and in the settings row, so "it only copies" has a visible reason.
+- A paste wait of ~1.5 s in all (10 tries of 0.15 s) covers apps slow to come back (Electron apps, another Space, a busy Mac).
 
 ## Troubleshooting
 
