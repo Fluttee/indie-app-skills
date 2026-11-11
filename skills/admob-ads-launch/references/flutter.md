@@ -111,6 +111,8 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
   - Not verified: an AdMob policy line on the keyboard covering a banner. None was found; the placement rules found are about ads covering content or sitting near controls.
 - **Dispose order:** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
+- **In `Scaffold.bottomNavigationBar` (checked 2026-11-11 in a widget test):** the bar gets the screen's full height as its max, so a `Center` around the `AdWidget` stretches the bar over the whole screen. Wrap it in `Column(mainAxisSize: MainAxisSize.min)`, with a `SafeArea(top: false)` so it sits above the system bar. Show nothing (`SizedBox.shrink`) until one fills.
+- **One kind of ad per screen from remote config:** a per-screen value such as `"banner"`, `"native"` or `"off"` (unknown values fall back to the build's) keeps a screen from showing both. Picking among placements already in the reviewed build is tuning; a global `enabled` stays off-only (`app-store-remote-config-review`).
 
 ## Native ads in a scrolling list (`NativeTemplateStyle`)
 
