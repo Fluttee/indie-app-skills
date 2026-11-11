@@ -1,6 +1,6 @@
 ---
 name: flutter-firebase-usage-data-opt-in
-description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", or wants usage data that the user can turn off.
+description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch, and count screen views by name. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", "count screens", "add screen_view", or wants usage data that the user can turn off.
 ---
 
 # Firebase usage data behind one switch
@@ -9,7 +9,7 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 
 ## Activation triggers
 
-- "Add Analytics", "add Performance", "add in-app messages", "add in-app update", "add a Share Usage Data switch".
+- "Add Analytics", "add Performance", "add in-app messages", "add in-app update", "add a Share Usage Data switch", "track screens".
 - An app with private user content that still wants usage counts.
 
 ## 1. One interface, one switch
@@ -27,6 +27,7 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 | Analytics ads | `google_analytics_adid_collection_enabled`, `google_analytics_default_allow_ad_personalization_signals` | `GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS` | n/a |
 | Performance | `firebase_performance_collection_enabled` | `firebase_performance_collection_enabled` | Yes |
 | In-App Messaging | `firebase_inapp_messaging_auto_data_collection_enabled` | `FirebaseInAppMessagingAutomaticDataCollectionEnabled` | Yes (`setAutomaticDataCollectionEnabled`) |
+| Automatic `screen_view` (see 5) | `google_analytics_automatic_screen_reporting_enabled` | `FirebaseAutomaticScreenReportingEnabled` | n/a |
 
 - Analytics consent: `setConsent` with analytics storage following the switch and every ad consent `false`.
 - In-App Messaging: `setMessagesSuppressed` is **not** persisted. Suppress at every launch before the first frame, unsuppress only where a message may show.
@@ -44,19 +45,32 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 - The host screen is `RouteAware` (a `RouteObserver` in `MaterialApp.navigatorObservers`): suppress in `didPushNext` and when the app hides; on show or `didPopNext`, re-check `mounted` and `ModalRoute.of(context).isCurrent` after every `await` before unsuppressing and firing the trigger.
 - Do not fire it on a launch that just showed the store review prompt.
 
-## 5. Performance
+## 5. Screen views by name
+
+Checked 2026-11-12 against `firebase_analytics` 13.0.1 (plugin source), built and unit tested, **not yet seen in the console**.
+
+- Firebase's automatic `screen_view` sees only the native screen (one Activity, one view controller) in a Flutter app. Turn it off with the keys in the table above and send your own.
+- The stock `FirebaseAnalyticsObserver` takes a concrete `FirebaseAnalytics`, which fails where Firebase does not start (desktop, tests), bypasses a never-throws wrapper, and only sees routes. Screens swapped under one route by an auth gate (sign-in, PIN, home) are not routes. Use a thin `NavigatorObserver` of your own plus a call from the auth gate, both going through the app's analytics interface.
+- `screen_view` is not in the plugin's reserved event names, so `logEvent('screen_view', {'screen_name': ..., 'screen_class': ...})` works as `logScreenView` does. `logScreenView` in 13.0.1 drops a null `screen_class` and adds no default. Send `screen_class` too (the same name is fine), or Firebase fills in the native class for every screen.
+- Names from a closed enum, set on each push as `RouteSettings(name: ...)`, and look the name up in the enum before sending. Any other route name sends nothing, so no free text reaches Analytics.
+- A push without a name is not counted, and neither the analyzer nor the tests notice. After merging branches that add screens, list every `MaterialPageRoute`/`PageRoute` push without `settings:` and name the full-screen ones (checked 2026-11-12: two branches merged after this one each brought an unnamed push).
+- Observer rules: count `PageRoute`s only (dialogs and sheets are `PopupRoute`s). Dedupe on the last name sent, so an unnamed page or a dialog does not re-count the screen under it when it closes. On a pop, count the route that is now on top; when that is the first route, count the auth gate's current screen. Also treat the pop of a dialog that is on top as a pop, or a page closed over a dialog leaves the observer's top on the dialog.
+- The auth gate reports its screen in a post-frame callback, never for its loading spinner, so home → spinner → home does not count twice.
+- Name the screens in the privacy policy and the store data forms ("screens opened").
+
+## 6. Performance
 
 - Custom traces only, with fixed names and fixed attribute values (never user content). Catch every trace error so timing never breaks the work.
 - No automatic network traces in this setup: Android needs the Performance Gradle plugin for them, and requests made through `dart:io` are not seen on iOS.
 
-## 6. Play In-App Updates (`in_app_update_flutter`)
+## 7. Play In-App Updates (`in_app_update_flutter`)
 
 - Put a timeout (about 15 s) on `checkUpdateAndroid` and `completeUpdateAndroid` only. `startFlexibleUpdateAndroid` returns when the user answers Play's prompt and `startImmediateUpdateAndroid` after the whole download and install: no timeout on those.
 - A debug build or a side-loaded APK is not installed from Play, so the check fails: test on an internal or closed track.
 - Save the once-a-day stamp only after a check that did not fail, so an offline start retries on the next show.
 - A minimum build in Remote Config: a launch uses the values the previous launch fetched, so a wrong minimum locks users out until the second launch after it is fixed.
 
-## 7. Store and policy
+## 8. Store and policy
 
 - Play Data safety: App interactions and Other app performance data (Optional, Analytics); the Analytics app instance id under Device or other IDs.
 - iOS `PrivacyInfo.xcprivacy`: Product Interaction and Performance Data (not linked, Analytics), plus the Analytics purpose on Device ID.
