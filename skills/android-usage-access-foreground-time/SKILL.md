@@ -1,0 +1,77 @@
+---
+name: android-usage-access-foreground-time
+description: Measure how long other apps were in the foreground on Android (Usage Access, PACKAGE_USAGE_STATS) from a Flutter app, and open or install those apps, without QUERY_ALL_PACKAGES. Covers picking plugins, why to compute from raw events instead of aggregates, edge cases (open before the window, multiple activities, screen off, shutdown), the manifest entry, the prominent disclosure and re-check on return from Settings, keeping only the apps you need, and launcher plugin pitfalls. Use when a user asks "how long did the user use app X today", "verify the user opened an app", "add Usage Access", "PACKAGE_USAGE_STATS", "queryEvents vs queryUsageStats", or "open another app or its Play page".
+---
+
+# Android Usage Access: foreground time of other apps
+
+Read how long other apps were on screen in a time window, from raw usage events, and open those apps. Android only: iOS has no equivalent (Screen Time data is not readable per app by third parties).
+
+Verified on 2026-11-08 to 2026-11-10 with Flutter 3.47.7, `usage_stats` 2.0.1 and `external_app_launcher` 4.0.4, on one real phone: Samsung Galaxy A22 5G, Android 13 (API 33). Other Android versions and vendors are not verified yet (see the end).
+
+## Activation triggers
+
+- "How long did the user use app X today", "verify the tester opened the app for 30 seconds".
+- "Add Usage Access / PACKAGE_USAGE_STATS", "open the Usage Access settings page".
+- "queryUsageStats numbers look wrong for today".
+- "Open another app, or its Play Store page when not installed".
+
+Not for: tracking your own app's screen time (use your own lifecycle), parental-control style monitoring of all apps (Play policy treats that differently), or iOS.
+
+## Plugins (source read, 2026-11-08)
+
+| Job | Pick | Why | Rejected |
+|---|---|---|---|
+| Usage events | `usage_stats` 2.0.1 | Adds no permission to the manifest, has `queryEvents`, opens the settings page with a `package:` URI | Plugins that merge `QUERY_ALL_PACKAGES` into your manifest; plugins with aggregates only |
+| Installed check, open app | `external_app_launcher` 4.0.4 | Merges `<queries>` MAIN/LAUNCHER, `isAppInstalled` via `getPackageInfo`, `openApp` falls back to the store page | Plugins that add `QUERY_ALL_PACKAGES` or `REQUEST_DELETE_PACKAGES` |
+
+Always read a candidate's `android/src/main/AndroidManifest.xml` first: a plugin that merges `QUERY_ALL_PACKAGES` forces a Play declaration you probably cannot justify.
+
+Watch: `usage_stats` 2.0.1 applies the Kotlin Gradle Plugin. Flutter 3.47.7 warns at build time (2026-11-10) that future Flutter versions will fail to build with such plugins. Plan for a newer release, a fork, or a small MethodChannel.
+
+## Manifest
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
+```
+
+The user grants it in Settings, not with a runtime dialog. Check the merged manifest (`./gradlew :app:processDebugMainManifest`, file under `build/app/intermediates/merged_manifest/`) for `QUERY_ALL_PACKAGES`.
+
+## Compute from raw events, never aggregates
+
+`queryAndAggregateUsageStats` / daily buckets start at Android's own rollover time, not midnight. On the test phone the "today" bucket started at 17:25, so totals mixed in time from before midnight (one app off by 58 minutes, the launcher by 4.5 hours). Use `queryEvents(from, to)` and sum it yourself.
+
+Event types to read (`UsageEvents.Event`): 1 ACTIVITY_RESUMED, 2 ACTIVITY_PAUSED, 23 ACTIVITY_STOPPED, and three that end every app's time: 16 SCREEN_NON_INTERACTIVE, 17 KEYGUARD_SHOWN, 26 DEVICE_SHUTDOWN. Rules: see [references/foreground-algorithm.md](references/foreground-algorithm.md).
+
+Measured on the test phone: 40 s by stopwatch read as 40.4 s; events are readable right after returning to your app; a whole day for 34 packages took 230-325 ms warm, 2-2.5 s on the first call after a cold start.
+
+Package visibility does not filter usage events: a package hidden from `isAppInstalled` still had events. So the plugin returns events for every app.
+
+## Privacy: keep only what you need
+
+Because Android hands you every app's events, filter in memory to the packages you care about (plus event types 16, 17, 26) before computing, and send only those totals to your server. Say exactly that in the disclosure and the privacy policy ("Android shares usage of all apps; the app keeps only X, on the phone").
+
+## Permission flow
+
+1. A prominent disclosure screen before sending the user to Settings: what is read (time in specific apps), what is not (screen content), how to turn it off. Required by Play's User Data policy for sensitive access.
+2. Open `ACTION_USAGE_ACCESS_SETTINGS` with `package:<your id>`: on the test phone it opens your app's own toggle (`usage_stats` falls back to the list page if that fails).
+3. Re-check on return: `AppLifecycleListener(onRestart: ...)` fires when the app comes back from Settings or from the measured app. Re-read access there, and re-sync usage. Close the disclosure screen automatically once granted.
+
+## Launcher pitfall (`external_app_launcher` 4.0.4)
+
+`LaunchApp.openApp` returns `1` when it opened the app and `0` for both "sent to the store" and "failed" (it catches exceptions and returns a message string internally). To show a failure message, call `isAppInstalled` first and treat `0` as a failure only when the app is installed.
+
+## Server side
+
+Treat client-reported seconds as a claim: clamp to [0, seconds since the window start], only let the value grow, write only rows the caller owns and that are active today, and do not let a later lower reading undo a verified state. Device attestation (for example Play Integrity) is a separate layer.
+
+## Not verified yet
+
+- Android 11, 12, 14, 15 and vendors that kill background apps (Xiaomi, Oppo).
+- How many days of events the phone keeps (for late sync).
+- Background daily sync with WorkManager.
+- Detecting an app left open but unused (USER_INTERACTION = 7 may help).
