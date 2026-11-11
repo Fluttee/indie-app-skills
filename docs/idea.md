@@ -16,6 +16,8 @@ Competitor research should include 1-2 star reviews on G2, Capterra, Trustpilot,
 
 The Business Analysis agent should challenge the idea from multiple perspectives and produce a clear decision: `Build`, `Validate more`, `Pivot`, or `Do not build yet`. The decision must include supporting evidence, counter-evidence, open questions, and the smallest next experiment.
 
+This validation approach is inspired by [1Founder.ai](https://1founder.ai/)'s multi-perspective boardroom, [Preuve AI](https://preuve.ai/)'s source-backed competitor and market analysis, [RawKit](https://www.rawkit.io/)'s supporting and refuting evidence, and [IdeaOne](https://ideaone.dev/)'s clear build decision and feasibility checks. 1AppFlow should use these patterns as decision support, not as a promise that AI can predict success.
+
 Finally, AI will refine the idea and create a clear and concise app description in `docs/description.md`. Relevant user feedback should be linked to the product direction and kept available for later MVP and roadmap decisions.
 
 ### 2. Technical feasibility and architecture (System Architecture agent)
@@ -23,6 +25,8 @@ Finally, AI will refine the idea and create a clear and concise app description 
 AI will help the user determine the technical feasibility and architecture of the validated app idea. This includes identifying the necessary technologies, frameworks, data model, integrations, privacy requirements, operational risks, and tools needed to build the app.
 
 The agent will define the smallest useful MVP, including what must be built, what should not be built yet, the success event to measure, and any manual fallback that can be used to test the idea before full automation.
+
+The plan-before-build and preview-first approach should follow the useful pattern described for [1FounderTool](https://1foundertool.com/): the founder describes the product, reviews and challenges the plan, lets guided agents prepare the work, and corrects a preview before publishing. The plan must remain understandable and exportable to the project workspace.
 
 ### 3. Wireframing, prototyping, UI/UX design and branding (Design agent)
 
@@ -50,6 +54,8 @@ AI will generate code for the app based on the approved plan, MVP scope, wirefra
 
 User can run the app, review the preview, and provide feedback to AI. Changes should be made in small, reviewable steps while preserving the project decisions and context.
 
+Project memory should preserve decisions, assumptions, research, user feedback, and technical context across agents and sessions, similar to the shared-memory approach described by [StoicSoft](https://stoicsoft.com/how-it-works).
+
 ### 6. Testing and quality assurance (Quality Assurance agent)
 
 AI will help create test cases and perform automated testing to ensure that the app is functioning correctly and meets the requirements. Testing should cover critical user journeys, accessibility, performance, privacy, permissions, error states, and the analytics needed to measure the first success event.
@@ -68,6 +74,8 @@ Requires user approval and developer account, credentials, ownership, permission
 
 AI will analyze the rejection feedback and suggest or prepare fixes. The user must review and approve the changes before resubmitting the app to the stores.
 
+The launch flow should connect the product, target audience, distribution, pricing, and next learning action, following the Build, Grow, and Earn connection described by [Foundable](https://foundable.com/blog/ai-business-builder). A generated build or published page is not proof of demand, quality, or revenue.
+
 ### 8. Marketing and user acquisition (Marketing agent)
 
 AI will help create marketing posts targeting the validated user segment and using language found in real user discussions. It can find relevant posts and comments where people are looking for a solution, draft respectful replies, and keep an outreach queue with source links and follow-up results.
@@ -81,11 +89,17 @@ Tools such as Grok can help find public posts where people are actively looking 
 ### AI Agent
 
 - Claude Code, Codex, and other agents with persistent project context, research capability, specialist review, and human approval checkpoints.
+- The skill contract should define activation triggers, required inputs, artifacts read, tools and permissions, workflow, output schema, evidence rules, failure handling, approval points, and acceptance checks. See the [startup-validator skill](https://agentskills.codes/skills/startup-validator) for a reference pattern.
 
 ### Research
 
 - Google Search, Reddit, Hacker News, Product Hunt, G2, Capterra, Trustpilot, App Store, Google Play, GitHub issues, and community discussions.
 - Store source links, dates, quotes, user context, supporting signals, and counter-signals.
+- [DemandProofHQ](https://www.demandproofhq.com/) for structured demand signals, competitor gaps, risk notes, action plans, and exportable evidence.
+- [Preuve AI](https://preuve.ai/) for live-source research, competitor mapping, blind spots, and source-linked claims.
+- [RawKit](https://www.rawkit.io/) for evidence boards, source-linked quotes, local-language research, and visible research gates.
+- [IdeaOne](https://ideaone.dev/) for feasibility, monetization, weekend MVP scope, first-customer planning, and clear build decisions.
+- [1FounderTool](https://1foundertool.com/) and [StoicSoft](https://stoicsoft.com/solo-founders) for plan-before-build, guided agents, previews, persistent memory, local-first ownership, and human approval of consequential actions.
 
 ### Version Control
 
