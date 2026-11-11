@@ -84,3 +84,17 @@ For devices that deny tracking, or for testers you cannot ask, use the hashed ID
 
 - Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
 - Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
+
+## Max ad content rating (Blocking controls)
+
+Checked Nov 2026 in the console:
+
+- **Blocking controls > All apps > Content > Maximum ad content rating** (G, PG, T, MA) applies to every app in the account. A new account showed MA (all ads).
+- Moving the slider shows an estimate such as "-18% impressions, -47% revenue" for MA to PG. It is based on the past 30 days of the whole account, so with other live apps it measures them, not the new app. Do not lower "All apps" for one new app.
+- To limit one app, use a blocking control for that app only, or set `maxAdContentRating` in the SDK's `RequestConfiguration` (needs a new build). Not verified: the exact menu name for the per-app control.
+- Levels: G for all ages, PG adds cartoon violence, T adds general health, social networks, scary imagery and fight sports, MA adds alcohol, weapons and sexual content. **Sensitive categories** blocks single topics without changing the level.
+
+## app-ads.txt on a subdomain
+
+- The crawler takes the host of the developer website in the store listing and probes up to one subdomain level, so a listing website `https://<app>.<domain>` can serve `/app-ads.txt` itself: <https://support.google.com/admob/answer/9363762>.
+- Serve it as `text/plain` at the site root. AdMob verifies only once the app is public on the store, up to 24 hours after; during a closed test "not verified" is expected.
