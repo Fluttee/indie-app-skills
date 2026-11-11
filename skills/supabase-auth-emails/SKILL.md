@@ -1,6 +1,6 @@
 ---
 name: supabase-auth-emails
-description: Supabase Auth emails (Confirm signup, Magic Link, Reset Password) in an app that signs in by code. Covers which template a sign-up or a code request sends, why a sign-up for an existing email sends nothing, a button that mail apps keep, and changing the templates through the Management API with a backup. Use when a user "did not get the email", when editing the auth email templates, or when adding a code or a link to them.
+description: Supabase Auth emails (Confirm signup, Magic Link, Reset Password) in an app that signs in by code. Covers which template a sign-up or a code request sends, why a sign-up for an existing email sends nothing, a button that mail apps keep, changing the templates (free tier needs a custom SMTP) through the CLI or the Management API, the code length, and a password reset by code that signs in too early in a Dart app. Use when a user "did not get the email", when editing the auth email templates, or when adding a code or a link to them.
 ---
 
 # Supabase Auth emails
@@ -22,7 +22,7 @@ Placeholders: `<project-ref>`, `<domain>` (the app's own page host).
 
 - A repeated sign-up sends nothing on purpose: the same answer for a taken and a free email stops anyone checking which emails have accounts. The auth log shows it as `user_repeated_signup`. Checked 2026-11-08.
 - So "I did not get the email" while testing usually means the address already has an account. Test with a new address; a plus alias (`name+test1@gmail.com`) lands in the same inbox.
-- The app cannot tell the two cases apart either. On the "check your email" screen, a short hint such as "Have an account? Sign in instead." helps.
+- The app cannot tell the two cases apart from the email. With "Confirm email" on, the `signUp` response for an existing confirmed account is a stand-in user with an empty `identities` list and no session, so the app can show "email already has an account" (Supabase docs, **(not verified)** live). Otherwise a short hint on the "check your email" screen, such as "Have an account? Sign in instead.", helps.
 
 ## Code and link in one email
 
@@ -46,9 +46,25 @@ Mail apps drop stylesheets and many CSS rules. A table cell with a background, a
 - One main button per email; other links stay plain text.
 - Rendering in each mail app: **(not verified)** beyond the template saving and the email arriving.
 
+## Code length
+
+- `{{ .Token }}` has `otp_length` digits (`[auth.email] otp_length` in `config.toml`, `mailer_otp_length` in the API). A hosted project was found at 8 while the app expected 6 (checked 2026-11-11). Read it before writing the app's code check. Default for new projects: **(not verified)**.
+
 ## Changing the templates
 
+- Free tier with the default email provider: the API refuses template changes with `400 Email template modification is not available for free tier projects using the default email provider. Please upgrade your plan or configure a custom SMTP provider.` (checked 2026-11-11). The default templates only have the link, no code, so a sign-in by code needs a custom SMTP first. Other auth settings (such as `otp_length`) still save. Once a custom SMTP was on, the same push of the templates went through (checked 2026-11-12).
 - The templates live only in the project settings, not in the repo. Dashboard: Authentication, Emails.
+- Supabase CLI (checked with v2.122.0, 2026-11-11): `supabase config push --project-ref <project-ref>` sends only what the `config.toml` declares and leaves the rest. The repo's `config.toml` often holds local values (`site_url`, MFA, pooler) that would overwrite the hosted project, so push from a temporary folder whose `supabase/config.toml` declares only the fields to change (`[auth.email]`, `[auth.email.template.<name>]` with `subject` and `content_path`). Run `supabase config diff --project-ref <project-ref>` first: undeclared fields show as `remote_only` and are not pushed. The diff does not compare template bodies; the push shows them as `[content] differs`.
 - Management API: `GET` then `PATCH https://api.supabase.com/v1/projects/<project-ref>/config/auth` with `mailer_templates_magic_link_content`, `mailer_templates_confirmation_content`, `mailer_templates_recovery_content` (subjects: `mailer_subjects_*`). Authorization: a personal access token (the Supabase CLI keeps one in the system keychain after `supabase login`).
 - Save the `GET` result before the `PATCH`, and replace an exact line you checked appears once, so a template edited in the dashboard is not overwritten blindly.
 - Keep a copy of the template text in the repo docs (README), since the dashboard has no history.
+
+## Password reset by code in a Dart app
+
+Checked 2026-11-11 against `gotrue` 2.27.3 (`supabase_flutter` 2.18.3) source and unit tests.
+
+- `verifyOTP(type: OtpType.recovery)` signs the user in. An app whose router redirects on sign-in leaves the reset screen before `updateUser(UserAttributes(password: ...))` runs, and a failed save is never shown.
+- Fix: while the reset runs, the auth repository reports no user (`currentUser` null, auth events held), then emits the current user when it ends. If the save fails, sign out on the device (`signOut(scope: SignOutScope.local)`) and show the error: the code is used up, so the user asks for a new one. `same_password` means the user already knows that password, so count it as done.
+- `onAuthStateChange` is an async `ReplaySubject`: events arrive a few microtasks later and every new listener gets the whole history. On each event, emit the client's current user instead of the user in the event, and drop repeats, so a late or replayed sign-in never brings back a signed-out user.
+- A crash between the code and the new password leaves the recovery session saved: the user is signed in with the old password next launch. Inherent.
+
