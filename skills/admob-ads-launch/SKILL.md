@@ -1,6 +1,6 @@
 ---
 name: admob-ads-launch
-description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", "set up AdMob privacy messages", "no ATT or ads on the first launch only", or "rejected: select Yes for Advertising in Age Rating".
+description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", "set up AdMob privacy messages", "no ATT or ads on the first launch only", "rejected: select Yes for Advertising in Age Rating", or "the Android release build crashes at launch since ads were added" (WorkDatabase, R8).
 ---
 
 # AdMob ads launch
@@ -109,6 +109,7 @@ Commands and log filters: `references/ios-device-debugging.md`.
 - Read logs without sudo through Flutter's bundled `idevicesyslog`. Dart `debugPrint` output shows up as `Runner(Flutter) flutter: ...` even in release.
 - `<Google>` SDK lines (including the hashed ID hint) go to the unified log. Collect them with `log collect --device-udid` (needs sudo, so the user runs it in their own Terminal) and filter with `log show`.
 - Before concluding which build is installed, compare the app's container path with the one from your own install (`references/ios-device-debugging.md`). Do not tell the user their build is a developer build from `builtByDeveloper` or `containerAccessible`: both were `true` for a TestFlight install.
+- Android: after adding the ads SDK or upgrading AGP, install a release build and open it once. Only R8-shrunk builds can crash at launch (`references/android-r8-workmanager.md`).
 - Remove temporary diagnostics (`debugPrint`, extra defines) before committing.
 
 ### 6. App Store submission: age rating
@@ -140,6 +141,7 @@ Commands and log filters: `references/ios-device-debugging.md`.
 - `idevicesyslog` fails with a `@loader_path` dylib error: copy the binary into `bin/` with its dylibs one level up (`references/ios-device-debugging.md`).
 - zsh: `log` is a shell builtin, call `/usr/bin/log`.
 - The ATT prompt still does not show after the fix: tracking is turned off system-wide (Settings > Privacy > Tracking > Allow Apps to Request to Track), or the status is already determined for this install. Reinstall to reset it.
+- Android release build closes at launch with `Failed to create an instance of androidx.work.impl.WorkDatabase`, debug works: the ads SDK brings an old WorkManager whose Room rules R8 full mode (AGP 9) breaks. Add a newer `androidx.work:work-runtime` to the app module (`references/android-r8-workmanager.md`, verified 2026-11-11).
 - Test ads still appear after removing the test device ID: another source still matches. Check in this order: the console IDFA (tracking allowed?), a define baked into a local build, sample ad IDs in non-release builds.
 
 ## Approval points
