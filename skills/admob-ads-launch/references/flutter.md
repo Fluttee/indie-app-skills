@@ -102,11 +102,13 @@ Checked 2026-11-10, Flutter 3.47.7. The simulator Debug build was verified. The 
 
 ## Banner (anchored, under a screen's content)
 
-Checked 2026-11-10 in code and widget tests. Not seen on a device yet.
+Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-11. Not seen on a device yet.
 
-- **Keyboard:** while the keyboard is open, take the banner out of the tree, and load a new one once it closes.
+- **Keyboard (banner under an input that rises with it):** keep the banner at the bottom, under the keyboard, and move only the input up (`flutter-floating-bottom-dock`).
+  - Disposing it while the keyboard is open and loading a new one after it closes leaves the slot empty while the new one loads, then the dock grows and pushes the input up.
   - Do not hide it with `Offstage` or `Visibility`: the ad keeps refreshing and counting views nobody saw.
-  - Also turn auto-refresh off for that unit in AdMob.
+  - Turn auto-refresh off for that unit in AdMob, so a covered banner does not refresh.
+  - Not verified: an AdMob policy line on the keyboard covering a banner. None was found; the placement rules found are about ads covering content or sitting near controls.
 - **Dispose order:** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
 
