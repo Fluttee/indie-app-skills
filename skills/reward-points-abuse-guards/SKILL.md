@@ -33,12 +33,19 @@ From the [User Ratings, Reviews, and Installs](https://support.google.com/google
 
 - Flutter: `device_info_plus` removed `androidId` (changelog: "to avoid Google Play policies violations"). The separate package `android_id` returns it. Store only a salted hash, use it for fraud prevention only, and declare "Device or other IDs" in Data safety. Not verified: a Play policy page that names ANDROID_ID for this use.
 - Because ANDROID_ID resets on factory reset and differs per profile, also cap paid device rewards per `model + sdk + IP` (or a similar coarse key) and flag outliers.
+- Read the IP from a header the client cannot set. On Supabase Edge Functions (checked 2026-11-12 with a header-echo function): `cf-connecting-ip` and `sb-forwarded-for` hold the caller's IP; a client-sent `cf-connecting-ip` is refused by Cloudflare (error 1000) and a client-sent `sb-forwarded-for` is overwritten. `x-real-ip` is absent, and the **last** `x-forwarded-for` entry is an internal proxy whose address changes per call, so a "last entry" fallback caps strangers together. `*.supabase.co` had no AAAA record, so phones on IPv6 arrive over IPv4.
+- An IP cap also hits strangers behind the same mobile carrier NAT (CGNAT) with the same model and SDK. Not measured: how often this happens. Weigh what a wrongly capped real user loses: if the device reward is what lets a new user reach the entry cost, a false cap blocks them completely, while a farmer still has to make a new account per claim. One product dropped the IP cap for that reason (2026-11-12) and waits for Play Integrity instead.
 
 ## Guards, in order of value
 
 1. **Claims table that survives account deletion.** If the ledger and device rows cascade on account delete, "delete account, sign up again" re-earns every one-time reward. Keep a separate table with no foreign key to the user: unique `(device_hash, task)` and unique `(account_hash, task)`, where `account_hash` is a hash of the identity provider's stable subject (for example the Google account id). Insert the claim and the ledger row in one transaction.
 2. **Pay from server-observed facts, not client-written flags.** "Enable permission X" pays when the server first sees data that needs X, not when the client sets `x_enabled = true`.
-3. **One device, one credit per action per day.** Put the device hash on the action rows and add a unique index on `(device_hash, target, day)`, so several accounts on one phone cannot earn for the same action.
+3. **One device, one credit per action per day.** Keep a unique `(device_hash, target, day)` holder, so several accounts on one phone cannot earn for the same action:
+   - The client sends the server's id for its registered device; the server checks the device belongs to the caller and is not removed, then reads the hash itself. Never accept a raw hash from the client.
+   - If the action rows are readable by other users (a partner, an app owner, a group), keep the holder in a private table instead of a column on those rows: the same hash on two accounts tells them the accounts share a phone.
+   - Serialize per device (an advisory lock on the hash) before the check-and-claim, so two accounts reporting at once cannot both win.
+   - Claim only when the action is complete (the threshold is reached), not on the first partial report. Otherwise a few seconds opened by mistake take the day from the account that really does the action, and the first account may still fail it.
+   - Decide what the second account gets. In a group product where a missed action is punished, mark it excused (no reward, no penalty) rather than missed, so a shared family phone is not punished; the reward is still not paid twice. Decided in one product, 2026-11-12.
 4. **Referrals:**
    - pay when the invited user first does a verified action;
    - require that action from a device that never acted for another account;
