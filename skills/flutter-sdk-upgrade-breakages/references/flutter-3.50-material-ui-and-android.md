@@ -67,3 +67,19 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
 ## iOS
 
 - `Unable to resolve module dependency: '<plugin>'` after dependency changes: the Pods are stale. Run `pod install` in `ios/`.
+
+## Publishing a package for Flutter 3.50 (checked 2026-11-12)
+
+- A package that depends on `material_ui` / `cupertino_ui` must say so in `environment`: `sdk: ^3.13.0` and `flutter: ">=3.47.0"`. Pin them with a caret (`material_ui: ^1.11.0`, `cupertino_ui: ^1.1.6`); `any` gives a `pub publish` warning. Removed public types and the new minimum Flutter are a breaking change: bump the major version.
+- A package that only uses `WidgetsBinding` or other widget APIs should import `package:flutter/widgets.dart`, not `flutter/material.dart`. No new dependency is needed and older Flutter versions keep working.
+- Raising the `sdk` lower bound to `^3.13.0` changes the language version, which has three side effects:
+  - `dart format` uses the newer style and rewraps code: put it in its own commit.
+  - The lints `one_member_abstracts` and `avoid_private_typedef_functions` become `deprecated_lint` warnings: remove them from `analysis_options.yaml`.
+  - `flutter_lints` 6 adds `use_null_aware_elements`: `dart fix --apply` rewrites `if (x != null) 'k': x` to `'k': ?x` (same behavior).
+- `flutter pub get` on Flutter 3.50 prints `Upgrading analysis_options.yaml to exclude build and platform directories.` and adds `analyzer: exclude: [build/**, android/**, ios/**]`. It inserts the block above `include:`. Moving it below `include:` is fine: once an `exclude` exists, `pub get` does not add it again. Commit it with the upgrade.
+- Before a publish, run `flutter pub publish --dry-run`. `.pubignore` keeps private folders out of the upload, and the file tree in the output confirms it.
+- Files that are untracked but not git-ignored (for example a local `example/assets/credentials.json`) are uploaded. Check the dry-run tree for keys and local config before every publish.
+- A `.pubignore` replaces the `.gitignore` of its own folder for pub. A `.pubignore` with one line drops every other rule there (`.env*`, `build/`, ...). Prefer adding the file to `.gitignore`; if a `.pubignore` is needed, copy the folder's `.gitignore` rules into it first.
+- With warnings, a dry-run ends with `Failed to update packages.` (exit code 65). That is not an error.
+- A real publish waits at `Do you want to publish ... (y/N)?` after the long file tree; it is easy to miss and looks like a hang.
+- On Flutter 3.50, `flutter pub publish` stayed idle after typing `y` (no OAuth refresh, credentials file not updated). `dart pub publish` from the same folder worked. Likely cause, not verified: the Flutter tool passes stdin to `dart pub` through a pipe and the answer did not reach it. Use `dart pub publish` (or `flutter pub publish --force` after a clean dry-run).
