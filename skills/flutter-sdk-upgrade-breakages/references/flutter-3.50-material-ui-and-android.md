@@ -1,6 +1,6 @@
 # Flutter 3.50 / Dart 3.14: material_ui migration and Android toolchain
 
-Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means: `flutter analyze` clean, iOS simulator build and Android debug APK build pass. Runtime behavior of the legacy-type boundary and Android release (R8) builds were NOT verified.
+Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means: `flutter analyze` clean, iOS simulator build and Android debug APK build pass. An Android release app bundle (R8) also builds. Runtime behavior of the legacy-type boundary and of the release build on a device were NOT verified.
 
 ## material_ui / cupertino_ui
 
@@ -42,7 +42,9 @@ Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means:
 
 ## Android: Gradle 9 / AGP 9
 
-Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17). Verified with Gradle 9.5.0, AGP 9.3.1, KGP 2.4.20.
+Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17), and warns below Gradle 9.5.0. Verified 2026-11-12 with Gradle 9.5.0, AGP 9.3.3, KGP 2.4.20: debug APK and release app bundle build.
+
+- AGP 9.3.0 and 9.3.1: a release build fails in `:<plugin>:lintVitalAnalyzeRelease` with `NoSuchMethodError: List.removeLast()` when Gradle runs on JDK 17 (Flutter's default `jdk-dir`). Debug builds pass. Fixed in AGP 9.3.2 (Google issue 522845800): use 9.3.2 or later. Flutter 3.50 accepts an AGP newer than its known 9.3.1 (trace log only). Do not turn release lint off to work around it.
 
 | Error | Cause | Fix |
 |---|---|---|
@@ -50,6 +52,14 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
 | `getDefaultProguardFile('proguard-android.txt') is no longer supported` (from a plugin) | AGP 9 rejects `proguard-android.txt` | Temporary: `android.r8.proguardAndroidTxt.disallowed=false` in `gradle.properties` until the plugin moves to `proguard-android-optimize.txt` |
 | `Could not find method jcenter()` (from a plugin) | Gradle 9 removed `jcenter()` | Fix the plugin (fork): `jcenter()` to `mavenCentral()`, add `namespace '<package>'`, remove `package=` from its `AndroidManifest.xml`. Pin the fork by commit hash |
 
+- Dotfile assets (`.env` for `flutter_dotenv`) are missing from the APK and AAB on Flutter 3.50 (verified 2026-11-12: same app, 3.47.7 packages `assets/flutter_assets/.env`, 3.50.0 does not). The build passes and `AssetManifest.bin` still lists the file, so the app fails only at runtime. Cause: since flutter/flutter#192488, AGP merges `flutter_assets` as a generated assets source and applies `androidResources.ignoreAssetsPattern`, whose default `!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~` drops every `.*` file (and, not verified, `_*` directories). Before 3.50 Flutter copied the assets after the merge. iOS and macOS are not affected. Check with `unzip -l <apk> | rg 'flutter_assets/\.'`. Fix: in the app module, set the default pattern without `.*`:
+  ```kotlin
+  androidResources {
+      ignoreAssetsPattern =
+          "!.svn:!.git:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+  }
+  ```
+  Not reported upstream as of 2026-11-12.
 - Plugins that still apply the Kotlin Gradle Plugin: the build passes with `android.builtInKotlin=false` in `gradle.properties`, but Flutter prints a warning listing them and says future versions will fail. Bump each plugin once it supports Built-in Kotlin.
 - To find these issues before a slow build, read every plugin's `android/build.gradle*` from `.flutter-plugins-dependencies` and grep for `jcenter()`, `proguard-android.txt` and a missing `namespace`. Plugins without `namespace` still built in this check.
 - A tracked file under `android/build/` (for example `reports/problems/problems-report.html`) changes on every build: untrack it and ignore `/build/` in `android/.gitignore`.
