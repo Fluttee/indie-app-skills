@@ -39,7 +39,8 @@ Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means:
     ...GlobalMaterialLocalizations.delegates, // from material_ui: Material, Cupertino, widgets
   ];
   ```
-  Test it: pump each app language and expect `tester.takeException()` to be null, plus one translated string (`MaterialLocalizations.of(context).cancelButtonLabel` is `Abbrechen` in `de`).
+  Test it: pump each app language and expect `tester.takeException()` to be null, plus one translated string (`MaterialLocalizations.of(context).cancelButtonLabel` is `Abbrechen` in `de`, `Huỷ` in `vi`, not `Hủy`).
+- The generated `app_localizations.dart` still imports `flutter_localizations`, so `dart analyze` shows `deprecated_member_use` infos on its `GlobalMaterialLocalizations.delegate` and `GlobalCupertinoLocalizations.delegate` lines (checked 2026-11-13, Flutter 3.50.0). Keep `flutter_localizations` (the generated file needs it) and exclude the generated files under `analyzer: exclude:` (for example `<l10n-dir>/app_localizations*.dart`).
 - `dart fix --apply --code=migrate_design_widgets` may append `material_ui: any` at the end of `dependencies`, after unrelated comments. Move it and use a caret constraint.
 - `material_ui` marks `showDialog` and similar `@awaitNotRequired`, so `unnecessary_unawaited` infos appear. `dart fix --code=unnecessary_unawaited` left broken code (`showDialog(...),` then a lone `;`): fix those by hand. `dart format` reports them as parse errors.
 - `MaterialUiCompatibilityBridge` (in `material_ui`, deprecated as a temporary utility) wraps a subtree in a legacy `Theme` mapped from the modern one (color scheme, text theme, platform, density only) and a `Localizations.override` with the legacy delegates. That override merges with the inherited delegates, and it adds a `Directionality` from the UI locale. So put any content-direction `Directionality` inside the bridge, and read the legacy theme from a `Builder` under it (`legacy.Theme.of(context)`). Verified with `flutter_markdown_plus` 1.0.12 (`MarkdownStyleSheet.fromTheme` takes the legacy `ThemeData`) and `flutter_widget_from_html_core` 0.17.4. Wrap only the subtree that needs it when one or two widgets need it. When legacy widgets sit across many screens (a pull-to-refresh header, phone inputs, pickers), put it in `MaterialApp.builder`, with the gaps below closed.
@@ -55,6 +56,7 @@ Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means:
 - An app that only used `flutter_localizations` for the three `Global*Localizations` delegates can use `localizationsDelegates: GlobalMaterialLocalizations.delegates` from `material_ui` (Cupertino, Material, widgets) and drop the `flutter_localizations` dependency. A fixed-locale app (for example `vi` only) needs this too. Otherwise it gets the same "No MaterialLocalizations found" crash.
 - `dart fix --code=migrate_design_widgets` added the new packages as `material_ui: any` and `cupertino_ui: any` at the end of `dependencies`. In one case it left a file on `flutter/material.dart` (it used only `ScaffoldMessenger` and `BuildContext`) and the analyzer reported nothing for it. Run `rg -l "package:flutter/(material|cupertino).dart" lib test` afterwards.
 - After the migration, `dart fix --apply <dir>` fixes the `directives_ordering` and `unnecessary_import` infos (for example a leftover `flutter/rendering.dart`). A comment right above an import (like `// ignore: deprecated_member_use`) moves with it.
+- `flutter_lints` alone does not turn on `directives_ordering`, so `dart fix` leaves the swapped `material_ui` import out of order. Turn the rule on in `analysis_options.yaml`, run `dart fix --apply --code=directives_ordering`, then turn it off again if the project does not want it (checked 2026-11-13).
 
 ## Android: Gradle 9 / AGP 9
 
@@ -84,6 +86,13 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
 ## iOS
 
 - `Unable to resolve module dependency: '<plugin>'` after dependency changes: the Pods are stale. Run `pod install` in `ios/`.
+- With `enable-swift-package-manager: false` in the machine's `flutter config`, `pub get` writes a `Podfile` and puts `#include? "Pods/..."` back in `ios/Flutter/*.xcconfig`, even when the project uses Swift Package Manager. Pin it in the pubspec, which wins over the machine setting:
+  ```yaml
+  flutter:
+    config:
+      enable-swift-package-manager: true
+  ```
+  Then delete the `Podfile` and the Pods includes (run `pod deintegrate` first if `pod install` ever ran). Verified 2026-11-13 on Flutter 3.50.0: after that, `pub get` and `flutter build ios --config-only --no-codesign` did not bring the `Podfile` back. This holds only when every iOS plugin supports Swift Package Manager.
 
 ## Publishing a package for Flutter 3.50 (checked 2026-11-12)
 
