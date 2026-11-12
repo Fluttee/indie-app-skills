@@ -1,0 +1,59 @@
+# Flutter 3.50 / Dart 3.14: material_ui migration and Android toolchain
+
+Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means: `flutter analyze` clean, iOS simulator build and Android debug APK build pass. Runtime behavior of the legacy-type boundary and Android release (R8) builds were NOT verified.
+
+## material_ui / cupertino_ui
+
+`package:material_ui` and `package:cupertino_ui` replace `package:flutter/material.dart` and `cupertino.dart`. They declare their own classes (`ThemeData`, `ThemeMode`, `TextTheme`, `InputDecoration`, `InputBorder`, `Material`, `Theme`...). These are different types from the `flutter/material` ones, so mixing them is a compile error.
+
+- `material_ui` 1.11.0 and `cupertino_ui` 1.1.6 need `sdk: ^3.13.0` and `flutter: ">=3.47.0"`. A published package that depends on them should declare a caret constraint and raise its own `environment`, not `any`.
+- Declare `flutter_localizations` as `sdk: flutter`. `flutter_localizations: any` makes `pub get` look for it on pub.dev and fail.
+- Ambiguous import: both `flutter_localizations` and `material_ui` / `cupertino_ui` export `GlobalMaterialLocalizations` and `GlobalCupertinoLocalizations`. Take those two from `material_ui` / `cupertino_ui`, and import only what is missing from `flutter_localizations`:
+  ```dart
+  import 'package:flutter_localizations/flutter_localizations.dart'
+      show GlobalWidgetsLocalizations;
+  ```
+  Generated localization files (custom locales delegates) need the same fix.
+- Packages already migrated (checked 2026-11-12): `dropdown_search` 8.1.0, `adaptive_theme` 3.8.0, `google_fonts` 9.0.0 (`GoogleFonts.getTextTheme` takes and returns the `material_ui` `TextTheme`). Bump these instead of converting types.
+- Packages still on `flutter/material` (checked 2026-11-12): `flutter_stripe` 14.x (`SetupPaymentSheetParameters.style` is the legacy `ThemeMode`), `country_pickers` 3.0.1, `intl_phone_number_input`. For values passed into them, build the legacy type at the call site:
+  ```dart
+  // <package> still uses the legacy Material InputDecoration.
+  // ignore: deprecated_member_use
+  import 'package:flutter/material.dart' as legacy show InputDecoration;
+  ...
+  searchInputDecoration: legacy.InputDecoration(hintText: ...),
+  ```
+  There is no built-in converter. When an existing `material_ui` value must be passed, write a small mapper that copies the fields actually used (for `InputDecoration`, map each `InputBorder` subtype too).
+- Not verified: legacy widgets inside these packages (`TextField`, `InkWell`) look up a legacy `Material` / `Theme` ancestor. Without one, debug shows "No Material widget found" and the widget may ignore the app theme or dark mode. Open each such screen in light and dark mode before release.
+- Packages inside the repo (path dependencies, submodules) keep their own `pubspec.lock`: run `flutter pub get` in each after a bump, or the analyzer reports errors from the old version.
+- Localizations (verified 2026-11-12 in widget tests): `flutter gen-l10n` on 3.50 still generates `localizationsDelegates` with the `flutter_localizations` delegates. A `material_ui` `MaterialApp` then only has its English default, so any other locale throws "No MaterialLocalizations found" (`AppBar`, `SelectionArea`) and reports that no Material or Cupertino delegate supports the locale. English-only tests pass. Fix: one shared list used by every `MaterialApp`:
+  ```dart
+  const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    ...AppLocalizations.localizationsDelegates,
+    ...GlobalMaterialLocalizations.delegates, // from material_ui: Material, Cupertino, widgets
+  ];
+  ```
+  Test it: pump each app language and expect `tester.takeException()` to be null, plus one translated string (`MaterialLocalizations.of(context).cancelButtonLabel` is `Abbrechen` in `de`).
+- `dart fix --apply --code=migrate_design_widgets` may append `material_ui: any` at the end of `dependencies`, after unrelated comments. Move it and use a caret constraint.
+- `material_ui` marks `showDialog` and similar `@awaitNotRequired`, so `unnecessary_unawaited` infos appear. `dart fix --code=unnecessary_unawaited` left broken code (`showDialog(...),` then a lone `;`): fix those by hand. `dart format` reports them as parse errors.
+- `MaterialUiCompatibilityBridge` (in `material_ui`, deprecated as a temporary utility) wraps a subtree in a legacy `Theme` mapped from the modern one (color scheme, text theme, platform, density only) and a `Localizations.override` with the legacy delegates. That override merges with the inherited delegates, and it adds a `Directionality` from the UI locale. So put any content-direction `Directionality` inside the bridge, and read the legacy theme from a `Builder` under it (`legacy.Theme.of(context)`). Verified with `flutter_markdown_plus` 1.0.12 (`MarkdownStyleSheet.fromTheme` takes the legacy `ThemeData`) and `flutter_widget_from_html_core` 0.17.4. Wrap only the subtree that needs it, not the whole app.
+- More package status (checked 2026-11-12): `flutter_slidable` 5.2.0 is on `material_ui`. Still on `flutter/material`: `flutter_markdown_plus` 1.0.12, `flutter_widget_from_html_core` 0.17.4, `pretty_qr_code` 3.6.0, `multi_split_view` 3.6.2, `mobile_scanner` 7.5.0. The last three read no Material theme when given their own decoration or theme.
+- After the migration, `dart fix --apply <dir>` fixes the `directives_ordering` and `unnecessary_import` infos (for example a leftover `flutter/rendering.dart`). A comment right above an import (like `// ignore: deprecated_member_use`) moves with it.
+
+## Android: Gradle 9 / AGP 9
+
+Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17). Verified with Gradle 9.5.0, AGP 9.3.1, KGP 2.4.20.
+
+| Error | Cause | Fix |
+|---|---|---|
+| `defaultConfig contains custom resource values, but the feature is disabled` | AGP 9 turns `resValues` off by default | `android { buildFeatures { resValues = true } }` in the app module |
+| `getDefaultProguardFile('proguard-android.txt') is no longer supported` (from a plugin) | AGP 9 rejects `proguard-android.txt` | Temporary: `android.r8.proguardAndroidTxt.disallowed=false` in `gradle.properties` until the plugin moves to `proguard-android-optimize.txt` |
+| `Could not find method jcenter()` (from a plugin) | Gradle 9 removed `jcenter()` | Fix the plugin (fork): `jcenter()` to `mavenCentral()`, add `namespace '<package>'`, remove `package=` from its `AndroidManifest.xml`. Pin the fork by commit hash |
+
+- Plugins that still apply the Kotlin Gradle Plugin: the build passes with `android.builtInKotlin=false` in `gradle.properties`, but Flutter prints a warning listing them and says future versions will fail. Bump each plugin once it supports Built-in Kotlin.
+- To find these issues before a slow build, read every plugin's `android/build.gradle*` from `.flutter-plugins-dependencies` and grep for `jcenter()`, `proguard-android.txt` and a missing `namespace`. Plugins without `namespace` still built in this check.
+- A tracked file under `android/build/` (for example `reports/problems/problems-report.html`) changes on every build: untrack it and ignore `/build/` in `android/.gitignore`.
+
+## iOS
+
+- `Unable to resolve module dependency: '<plugin>'` after dependency changes: the Pods are stale. Run `pod install` in `ios/`.
