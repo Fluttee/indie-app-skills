@@ -14,6 +14,12 @@ Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means:
       show GlobalWidgetsLocalizations;
   ```
   Generated localization files (custom locales delegates) need the same fix.
+- `intl_utils` 2.8.17 (checked 2026-11-12) still writes `import 'package:flutter/material.dart';` into the generated `l10n.dart`, so `flutter analyze` reports it as deprecated. Until `intl_utils` supports `material_ui`, rewrite the import in the same script that runs the generator, so a later regenerate does not bring it back (verified: analyze clean after regenerate):
+  ```sh
+  dart run intl_utils:generate
+  perl -0pi -e "s|import 'package:flutter/material.dart';\nimport 'package:intl/intl.dart';\n|import 'package:intl/intl.dart';\nimport 'package:material_ui/material_ui.dart';\n\n|" <generated-dir>/l10n.dart
+  ```
+  Any other script that regenerates localizations must call that script, not `intl_utils:generate` directly.
 - Packages already migrated (checked 2026-11-12): `dropdown_search` 8.1.0, `adaptive_theme` 3.8.0, `google_fonts` 9.0.0 (`GoogleFonts.getTextTheme` takes and returns the `material_ui` `TextTheme`). Bump these instead of converting types.
 - Packages still on `flutter/material` (checked 2026-11-12): `flutter_stripe` 14.x (`SetupPaymentSheetParameters.style` is the legacy `ThemeMode`), `country_pickers` 3.0.1, `intl_phone_number_input`. For values passed into them, build the legacy type at the call site:
   ```dart
@@ -49,9 +55,10 @@ Checked 2026-11-12 with Flutter 3.50.0, Dart 3.14.0, Xcode 27.1. Verified means:
 
 ## Android: Gradle 9 / AGP 9
 
-Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17), and warns below Gradle 9.5.0. Verified 2026-11-12 with Gradle 9.5.0, AGP 9.3.3, KGP 2.4.20: debug APK and release app bundle build.
+Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17), and warns below Gradle 9.5.0, AGP 9.3.1, KGP 2.4.20 (read from `DependencyVersionChecker.kt` in the Flutter tool, 2026-11-12). The `flutter create` template uses the warn level (AGP 9.3.1), not the newest version Flutter accepts. Verified 2026-11-12 with Gradle 9.5.0, AGP 9.3.3, KGP 2.4.20: debug APK and release app bundle build.
 
-- AGP 9.3.0 and 9.3.1: a release build fails in `:<plugin>:lintVitalAnalyzeRelease` with `NoSuchMethodError: List.removeLast()` when Gradle runs on JDK 17 (Flutter's default `jdk-dir`). Debug builds pass. Fixed in AGP 9.3.2 (Google issue 522845800): use 9.3.2 or later. Flutter 3.50 accepts an AGP newer than its known 9.3.1 (trace log only). Do not turn release lint off to work around it.
+- AGP 9.3.0 and 9.3.1: a release build fails in `:<plugin>:lintVitalAnalyzeRelease` with `NoSuchMethodError: List.removeLast()` when Gradle runs on JDK 17 (Flutter's default `jdk-dir`). Debug builds pass. Fixed in AGP 9.3.2 (Google issue 522845800): use 9.3.2 or later. Flutter 3.50 accepts an AGP newer than its known 9.3.1 (trace log only). Do not turn release lint off to work around it. A project that already has `lint { checkReleaseBuilds = false }` hides this bug, so a passing release build there does not prove the AGP version is fine.
+- The AGP version sets the minimum Android Studio for everyone who opens the project (checked 2026-11-12 on the Android Studio / AGP compatibility table): AGP 9.3 needs Android Studio Quail 2 (2026.1.2) or later. Panda 4 (2025.3.4) supports up to AGP 9.2. An older Android Studio reports the AGP version as incompatible when it syncs (not tested here). Before raising AGP above the Flutter minimum, check which Android Studio the team and customers use, and write the Android Studio minimum where the project lists its toolchain versions.
 
 | Error | Cause | Fix |
 |---|---|---|
