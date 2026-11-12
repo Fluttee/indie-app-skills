@@ -1,0 +1,35 @@
+---
+name: flutter-sdk-upgrade-breakages
+description: What to do when a Flutter app stops building right after a Flutter or Dart SDK upgrade with a compile error inside a package in the pub cache (`~/.pub-cache/hosted/...`), such as `Member not found` or `Method not found` for an SDK API. Covers finding the release that fixes it, why `flutter pub upgrade` may not reach it (retracted versions, the caret range), raising the SDK floor, and checking the bump. Also lists known breakages per SDK version, starting with Flutter 3.50 / Dart 3.14 and `nativeapi` / `nativeapi_flutter`.
+---
+
+# Flutter SDK upgrade breakages
+
+After a Flutter upgrade, `pubspec.lock` still pins the old package versions. A package that used an SDK API the new SDK removed then fails to compile, even when the app never calls that API: importing the library is enough.
+
+## Steps
+
+1. Read the error path: `~/.pub-cache/hosted/pub.dev/<package>-<version>/...` names the package and the locked version. Check the app does not use the broken symbol itself (`rg -n "<symbol>" lib`).
+2. List the newer releases with their SDK floor and retracted flag:
+   ```sh
+   curl -s https://pub.dev/api/packages/<package> | python3 -c "import json,sys;d=json.load(sys.stdin);[print(v['version'],v.get('published','')[:10],v['pubspec'].get('environment'),'retracted' if v.get('retracted') else '') for v in d['versions'][-6:]]"
+   ```
+   Read the CHANGELOG of the candidate release (download `https://pub.dev/api/archives/<package>-<version>.tar.gz` into a scratch folder) and grep its `lib/` for the broken symbol.
+3. Dry-run before touching files:
+   - Same major range: `flutter pub upgrade --dry-run <package> ...`
+   - New range: `flutter pub add --dry-run '<package>:^X.Y.Z' ...`
+4. Pub never picks a retracted version and stays inside the caret range. If the fix is in a retracted patch and was re-released as a new minor (`0.5.x` to `0.6.0`), `pub upgrade` stops at the last good patch that still has the bug: bump the constraint in `pubspec.yaml`.
+5. If the fixed release needs the new SDK, raise `environment` (`sdk:` and `flutter:`) to match, so `pub get` fails early with a clear message on a machine with an older Flutter. Tell the team they must upgrade Flutter.
+6. Check: `flutter analyze` (errors and warnings), the full test suite, and a build of each affected platform.
+7. To tell an SDK regression from an old failure, run the failing test on the base branch with the old SDK (keep older SDKs under `fvm`) in a separate git worktree, then remove that worktree.
+
+## Known breakages
+
+### Flutter 3.50.0 / Dart 3.14.0 (checked 2026-11-12)
+
+- Dart 3.14 removed the experimental `Isolate.create`, `runSync` and `runEventLoopSync`.
+- `nativeapi` up to 0.5.10 exports `runNativeApp()` from `package:nativeapi/nativeapi.dart`, so any app importing it fails with `Error: Member not found: 'Isolate.create'` and `Target kernel_snapshot_program failed` (macOS build: `Command PhaseScriptExecution failed`).
+- Fixed in `nativeapi`, `nativeapi_flutter` and `cnativeapi` 0.6.0 (`runNativeApp` moved to `package:nativeapi/standalone.dart`, which still does not compile on Dart 3.14). 0.5.11 has the same fix but is retracted, so a `^0.5.x` constraint upgrades only to 0.5.10.
+- 0.6.0 needs `sdk: ^3.14.0` and Flutter `>=3.50.0`. For an app using only the Flutter plugin APIs (window, tray, shortcuts, `DragToMoveArea`), the bump needed no Dart code change: the other breaking change (native callbacks get `Pointer<Void>`) is internal.
+- Analyzer infos, not errors: `package:flutter/material.dart` is deprecated in favor of `package:material_ui/material_ui.dart` (deprecated after 3.47.0-0.0.pre). Migration not verified yet.
+- `flutter run` on macOS may regenerate `macos/Flutter/GeneratedPluginRegistrant.swift` with `firebase_core` moved first, and bump `test_api` in `pubspec.lock`. Both are generated changes: commit them with the upgrade.
