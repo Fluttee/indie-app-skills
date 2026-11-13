@@ -79,6 +79,12 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
   }
   ```
   Not reported upstream as of 2026-11-12.
+- Release builds lose resources that code reads only by name (`Resources.getIdentifier("<name>", "string", ...)`). AGP 9 sets `android.r8.optimizedResourceShrinking` to `true` by default (read from `BooleanOption` in the AGP 9.3.1 jar, 2026-11-13), and Flutter turns on `isShrinkResources` for release app builds. The old shrinker's safe mode kept resources whose names appear as string constants; the R8 shrinker removed them in this check. Debug builds keep them, so only release fails, at runtime. Known case: `google_sign_in_android` 7.x reads `default_web_client_id` (generated from `google-services.json`) as the `serverClientId`, so sign-in fails with `serverClientId must be provided on Android` even though the JSON has a `client_type: 3` client. Verified 2026-11-13 with AGP 9.3.1 on release APKs: missing by default, present with `-Pandroid.r8.optimizedResourceShrinking=false`, present with the fix below. Check with `aapt2 dump resources <apk> | rg '<name>'`. Fix: keep the resource in `android/app/src/main/res/raw/keep.xml`:
+  ```xml
+  <resources xmlns:tools="http://schemas.android.com/tools"
+      tools:keep="@string/default_web_client_id" />
+  ```
+  Turning the flag off also works but is temporary (AGP 10 removes it). The Android docs do not mention `getIdentifier` or `keep.xml` for the R8 shrinker. With the fix, the release APK opens the Google account picker on an Android 13 phone (2026-11-13); completing sign-in to a backend was not tested.
 - Plugins that still apply the Kotlin Gradle Plugin: the build passes with `android.builtInKotlin=false` in `gradle.properties`, but Flutter prints a warning listing them and says future versions will fail. Bump each plugin once it supports Built-in Kotlin.
 - To find these issues before a slow build, read every plugin's `android/build.gradle*` from `.flutter-plugins-dependencies` and grep for `jcenter()`, `proguard-android.txt` and a missing `namespace`. Plugins without `namespace` still built in this check.
 - A tracked file under `android/build/` (for example `reports/problems/problems-report.html`) changes on every build: untrack it and ignore `/build/` in `android/.gitignore`.
