@@ -1,6 +1,6 @@
 ---
 name: flutter-floating-bottom-dock
-description: Flutter phone layouts with a search field or composer floating at the bottom over a scrolling list (Scaffold extendBody), with a fade above it, rising with the keyboard, maybe with a banner ad under it. Covers why a gradient fade vanishes when the keyboard opens or an ad shows, a fixed-height fade painter with pass-through taps, and keeping a banner under the keyboard while only the input rises. Use when a bottom dock's fade looks different with the keyboard or an ad, or when the dock jumps after the keyboard closes.
+description: Flutter phone layouts with a search field or composer floating at the bottom over a scrolling list (Scaffold extendBody), with a fade above it, rising with the keyboard, maybe with a banner ad under it. Covers why a gradient fade vanishes when the keyboard opens or an ad shows, a fixed-height fade painter with pass-through taps, and keeping a banner under the keyboard while only the input rises. Use when a bottom dock's fade looks different with the keyboard or an ad, when the dock jumps after the keyboard closes, or when a bottom sheet opens under a floating tab bar.
 ---
 
 # Floating bottom dock over a list in Flutter
@@ -78,6 +78,20 @@ Column(mainAxisSize: MainAxisSize.min, children: [
 - Turn auto-refresh off for that banner unit in AdMob, so a covered banner does not refresh.
 - Not verified: whether AdMob policy has anything on the keyboard covering a banner. Its placement rules found so far are about ads covering content or sitting near controls (see `admob-ads-launch`).
 - Alternative not tried on a device: keep the loaded ad but take its `AdWidget` out of the tree while typing, then mount a new `AdWidget` for the same ad. `google_mobile_ads` 9.2.0 allows this in Dart (the widget unmounts its ad id on dispose), and Android wraps the same `AdView` again. iOS behavior is unverified.
+
+## Bottom sheets under a floating tab bar
+
+Checked 2026-11-13 with Flutter 3.50.0 and go_router 18.1.3 (widget test hit-test; not yet on a device).
+
+Bug pattern: the app shell is a `StatefulShellRoute` whose builder stacks a floating tab bar (`Stack` + `Positioned`) over the branch navigators. `showModalBottomSheet` defaults to `useRootNavigator: false`, so a sheet opened from a tab screen goes on that tab's navigator, which is below the tab bar. The tab bar covers the bottom of the sheet, usually its main button. (`showDialog` defaults to the root navigator, so dialogs do not have this problem.)
+
+Fix: open sheets from tab screens with `useRootNavigator: true`. The root `ScaffoldMessenger` still shows snackbars after the sheet closes.
+
+Catch it in a widget test: tap the sheet's button and check that the tap reaches it. `tester.tap` warns "would not hit test on the specified widget", and `tester.hitTestOnBinding(center)` lists the tab bar's widgets first.
+
+When a sheet sends something, keep the work going if it closes mid-request:
+- `PopScope(canPop: !sending)` stops Back and the barrier, but a drag can still close the sheet.
+- So pass a callback from the caller (for example, invalidating a provider through a container captured before the sheet opened), and call it after the request even when the sheet is unmounted. Capture the `ScaffoldMessenger` before the await.
 
 ## Tests
 
