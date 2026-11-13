@@ -34,7 +34,8 @@ Supabase Auth rotates refresh tokens: each refresh returns a new refresh token a
 - Periodic work has a 15-minute minimum. Use `registerPeriodicTask` with `ExistingPeriodicWorkPolicy.update` (hourly is a fair default), plus a one-off `registerOneOffTask` with `ExistingWorkPolicy.replace` and a few minutes delay when the app goes to the background (`AppLifecycleListener.onHide`).
 - `Constraints` is not a const constructor: use a getter, not `static const`.
 - Return `true` when there is nothing to do or the secret was rejected (retrying cannot help), `false` for errors worth a retry (network).
-- Cancel both unique works on sign-out.
+- Cancel both unique works on sign-out. Checked on the phone: no job left after sign-out, and signing in again set a new secret and scheduled the job again.
+- Give the job's client a request timeout, `postgrestOptions: const PostgrestClientOptions(requestTimeout: Duration(seconds: 10))` (postgrest 2.9.1). It aborts the request for real; GET and HEAD are tried 3 times, then throw `TimeoutException`, and RPC calls (POST) are not retried. Treat the timeout as a retry (`false`). `Supabase.initialize(postgrestOptions: ...)` takes the same option for the app, and `functions.invoke(abortSignal: Future.delayed(...))` covers Edge Functions (throws `RequestAbortedException`).
 - Testing: `adb shell cmd jobscheduler run -f <package> <job id>` does **not** run it early. WorkManager logs "Delaying execution ... because it is being executed before schedule" and reschedules. Wait for the one-off run instead, and find the job ids with `adb shell dumpsys jobscheduler | grep <package>`.
 - `debugPrint` in the job shows in logcat (`I/flutter`) under the app's process.
 
@@ -48,5 +49,5 @@ Supabase Auth rotates refresh tokens: each refresh returns a new refresh token a
 
 ## Open questions (not verified)
 
-- Whether a stalled HTTP request in the app blocked the first secret call on one test phone (seen once, not seen again, cause unknown). Consider timeouts on the app's Supabase calls.
+- Whether a stalled HTTP request in the app blocked the first secret call on one test phone (seen once, not seen again, cause unknown). Request timeouts (section 3) stop such a request from hanging forever; whether they fix that case is not verified.
 - Other vendors (Xiaomi, Oppo and others delay or kill background jobs) and release builds.
