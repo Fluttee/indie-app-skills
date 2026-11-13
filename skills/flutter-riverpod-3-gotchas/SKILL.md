@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday.
 ---
 
 # Riverpod 3 gotchas
@@ -64,6 +64,14 @@ final clockProvider = StreamProvider<DateTime>((ref) async* {
 
 - Day rollover: derive the day with `select`, so data providers reload once a day, not every second: `ref.watch(clockProvider.select((n) => n.value?.<day>))`, and `ref.watch` that day provider in the data provider. Without it a stream that emits once keeps showing yesterday until a restart.
 - Widget tests: a periodic timer means `pumpAndSettle` never settles. Override the clock in every test that builds the screen: `clockProvider.overrideWith((ref) => Stream.value(fixedNow))`, or a `StreamController` to step the time.
+- Do not read this provider's value in work that runs on resume (sync, upload, a report for "today"). Checked on flutter_riverpod 3.5.0 (2026-11-13), in a widget test that failed before the fix: after a night in the background the paused stream still holds yesterday, so `ref.read(clockProvider).value` and the derived day are stale until a widget listens again. Give that work the real time through an overridable provider, and override it with the fixed time in tests:
+
+```dart
+final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+// in the sync: final now = ref.read(nowProvider)();
+```
+
+  Also reload a day-keyed provider in that work when its day is older than the real one: `ref.invalidate(planProvider)`, then read it again.
 - A load error with its own Try again button: set `retry: (_, _) => null` on that provider, or the error card shows while retries run in the background (section "Retry rules"). Test it by pumping a minute after the error and checking the repository was not called again.
 
 ## 6. Per-user data must reload when the user changes
@@ -97,6 +105,7 @@ Seen 2026-11-10 on flutter_riverpod 3.5.0, Flutter 3.47.7: a screen's `FuturePro
 
 - Make the failure stay until the test clears it, keyed by method: `fake.failing['loadItems'] = Failure.unknown;` then `fake.failing.clear();` before tapping Try again.
 - A single `failNext` shared by all methods also hits whichever call runs first (a side provider on the same screen), not the one under test.
+- The same rebuild drops state. Seen 2026-11-13 on flutter_riverpod 3.5.0: a `Notifier` holding a status ("last send failed") and a `Provider` holding an object with a "sent once" flag both watched the user id, and both were built again right after the first screen's work set them, so the banner never showed and the flag was lost. Do not watch the user id in a provider that only holds state the app sets. Key such a flag by the user id read at use time instead: `(ref.read(userIdProvider), day)`.
 
 ## 10. Pumping a `ProviderScope` again keeps the first overrides
 
