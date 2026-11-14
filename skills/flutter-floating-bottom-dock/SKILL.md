@@ -1,6 +1,6 @@
 ---
 name: flutter-floating-bottom-dock
-description: Flutter phone layouts with a search field or composer floating at the bottom over a scrolling list (Scaffold extendBody), with a fade above it, rising with the keyboard, maybe with a banner ad under it. Covers why a gradient fade vanishes when the keyboard opens or an ad shows, a fixed-height fade painter with pass-through taps, and keeping a banner under the keyboard while only the input rises. Use when a bottom dock's fade looks different with the keyboard or an ad, when the dock jumps after the keyboard closes, or when a bottom sheet opens under a floating tab bar.
+description: Flutter phone layouts with a search field or composer floating at the bottom over a scrolling list (Scaffold extendBody), with a fade above it, rising with the keyboard, maybe with a banner ad under it. Covers why a gradient fade vanishes when the keyboard opens or an ad shows, a fixed-height fade painter with pass-through taps, and keeping a banner under the keyboard while only the input rises. Use when a bottom dock's fade looks different with the keyboard or an ad, when the dock jumps after the keyboard closes, when a bottom sheet opens under a floating tab bar, or when a snackbar hides a reply box at the bottom of the body.
 ---
 
 # Floating bottom dock over a list in Flutter
@@ -92,6 +92,14 @@ Catch it in a widget test: tap the sheet's button and check that the tap reaches
 When a sheet sends something, keep the work going if it closes mid-request:
 - `PopScope(canPop: !sending)` stops Back and the barrier, but a drag can still close the sheet.
 - So pass a callback from the caller (for example, invalidating a provider through a container captured before the sheet opened), and call it after the request even when the sheet is unmounted. Capture the `ScaffoldMessenger` before the await.
+
+## A snackbar covers a composer in the body
+
+Checked on Flutter 3.50 (2026-11-13), in a widget test. A `SnackBar` from the `Scaffold` floats over the bottom of the body; the body does not move up. A reply box at the bottom of the body (a `Column` with the list in `Expanded` and the composer under it) is hidden for the snack's duration, about 4 s.
+
+- In the app, keep result snacks short, or show the result inline near the composer.
+- In widget tests, a tap on the send button then misses ("would not hit test", the hit lands on the snack). Remove the snack first: `tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).removeCurrentSnackBar()`, then `pump()`.
+- Related, also in widget tests: a `TextField`'s hint stays in the tree after the user types, so `find.text(value)` finds two widgets when the typed text equals the hint. Type text that differs from the hint.
 
 ## Tests
 

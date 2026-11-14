@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data.
 ---
 
 # Riverpod 3 gotchas
@@ -113,6 +113,26 @@ Checked on flutter_riverpod 3.4.3 (2026-11-11), in a widget test that failed bef
 
 - A test helper that calls `tester.pumpWidget(ProviderScope(overrides: [...], child: ...))` twice in one test, with different `overrideWith` factories, gets the same scope element both times. The providers already built keep the first state, so the second pump tests the first setup and an `expect(findsNothing)` passes for the wrong reason.
 - Fix: `ProviderScope(key: UniqueKey(), overrides: [...])` in the helper, so each pump makes a new container.
+
+## 11. A one-time side effect when a provider first has data
+
+For example "mark as read" when a detail screen opens. Checked on flutter_riverpod 3.5.0 (2026-11-13), in widget tests.
+
+- Do not schedule it from `build()` with `addPostFrameCallback` behind an "already sent" flag. It adds a callback on every rebuild (each keystroke in a text field on that screen).
+- Listen once in `initState`:
+
+```dart
+ref.listenManual(detailProvider(id), (_, next) {
+  if (next.value case final item?) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _markRead(item);
+    });
+  }
+}, fireImmediately: true);
+```
+
+- `fireImmediately` covers a provider that already has data (still cached from a list), where no change would come.
+- The post-frame step is there because `_markRead` invalidates other providers. Not verified that invalidating inside the listener itself would fail.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 
