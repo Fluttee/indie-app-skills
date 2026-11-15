@@ -30,7 +30,7 @@ iOS needs a URL scheme for the callback (from the Firebase docs; not tried witho
 
 Verified: the button opens `accounts.google.com` on the simulator. A full sign-in with a real account: **not verified**. Firebase docs also mention an `app-<encoded app id>` scheme as the fallback when no reversed client ID is registered **(not verified)**.
 
-Android needs the SHA-1 of the signing key in the Firebase Android app **(not verified in this setup)**.
+Android needs the SHA-1 of the signing key in the Firebase Android app. Without it (verified on a device, Android 13, release APK): `GenericIdpActivity` opens and closes at once, logcat shows `[GetAuthDomainTask] Error getting project config. Failed with INVALID_CERT_HASH 400`, and Dart gets `FirebaseAuthException` with code `invalid-cert-hash`. Map that code to a short message, or the user only sees a generic error. A full Google sign-in on Android with the SHA-1 added: **not verified**.
 
 ## Apple
 
