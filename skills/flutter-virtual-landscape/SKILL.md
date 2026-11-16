@@ -1,13 +1,13 @@
 ---
 name: flutter-virtual-landscape
-description: Show one Flutter screen sideways (landscape) on a phone held upright while the app stays locked to portrait, with RotatedBox instead of changing the system orientation. Covers which devices should turn (phones only, not tablets, split screen or an opened foldable), turning the MediaQuery and safe area with the child, why the "is it turned" check must run outside the rotated subtree, dialogs that must turn too, hiding the system bars, and keeping the keyboard from opening sideways. Use when a screen must look like a landscape computer or TV (an exam, a game board, a video-like player) but the app is portrait-only, or when a turned screen shows the keyboard, notch padding or dialogs the wrong way round.
+description: Show one Flutter screen sideways (landscape) on a phone held upright while the app stays locked to portrait, with RotatedBox instead of changing the system orientation. Covers which devices should turn (phones only, not tablets, split screen or an opened foldable), turning the MediaQuery and safe area with the child, why the "is it turned" check must run outside the rotated subtree, dialogs that must turn too, hiding the system bars, keeping the keyboard from opening sideways, and growing the sizes with the height of a short turned screen. Use when a screen must look like a landscape computer or TV (an exam, a game board, a video-like player) but the app is portrait-only, or when a turned screen shows the keyboard, notch padding or dialogs the wrong way round, or looks small on a phone.
 ---
 
 # A sideways screen in a portrait app
 
 Some screens copy a landscape layout (a test centre computer, a scoreboard). Unlocking the orientation for one route is slow and needs native work on iOS. A `RotatedBox(quarterTurns: 1)` turns just that screen inside Flutter instead.
 
-Checked on Flutter 3.50 stable (2026-11-16) in widget tests on Android and iOS sizes. Not yet checked on a real phone: confirm the gesture bar, the notch side and the keyboard there.
+Checked on Flutter 3.50 stable (2026-11-16) in widget tests on Android and iOS sizes, on two Android 13 phones (the turn, hidden bars, the notch side staying black, bars back after leaving) and on an iOS simulator. Not yet checked: a real iPhone, and the keyboard staying closed on a device.
 
 ## Decide who turns
 
@@ -67,6 +67,26 @@ One quarter turn clockwise puts the top of the phone on the left. Following the 
 - **No sideways keyboard.** The system keyboard always opens upright. Make text fields `readOnly: true` while turned and give another way to fill them (a "generate" button, on-screen keys). On Android and iOS a read-only field opens no input connection, so no keyboard shows.
 - **System bars.** The status and navigation bars stay upright on the side of the turned screen. Use `SystemUiMode.immersiveSticky` while turned and restore `SystemUiMode.manual` with all overlays in `dispose`. Switch from `didChangeDependencies`, only when the turned state changes.
 - **Banner ads** stay upright. Leave them off a turned screen.
+
+## Sizes on a short screen
+
+A turned phone is only about 360 to 480 dp high. With one "short" size set (say below 500 dp) every phone gets the smallest sizes, and a 460 dp high phone shows the screen small with empty space around it. Grow the sizes with the height inside the short tier instead:
+
+```dart
+import 'dart:ui' show lerpDouble;
+
+// 0 at the smallest phone height, 1 where the tall sizes start.
+double rise(double height) => ((height - 360) / 120).clamp(0.0, 1.0);
+
+double keySize(double height) => lerpDouble(38, 52, rise(height))!;
+```
+
+- End each ramp at the tall value, so it does not jump at the tier edge.
+- Keep parts that share a tight height budget fixed, or start their ramp later. A column of fixed rows (a grid that needs a minimum tap height per row) loses height to every bigger header or button above or below it. Work out the row height for the largest row count at each phone height before growing anything next to it.
+- Widget tests lay text out with the test font, not the real one, so a height-budget test near its limit can pass while a real phone falls under it. Check the tightest case on a device, or read the real `RenderBox` sizes from the running app.
+- A dialog with a fixed max width (say 980 dp) and a small inset fills a turned phone from edge to edge and looks flat, since it is only about 250 dp high there. Cap its width as a share of the screen in the short tier, for example `(width * 0.7).clamp(600.0, 980.0)`, and keep its layout as it is.
+
+Checked 2026-11-16 on Flutter 3.50, an Android 13 phone (462 dp high) and an iOS simulator (440 dp high).
 
 ## Testing
 
