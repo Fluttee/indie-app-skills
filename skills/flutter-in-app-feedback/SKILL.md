@@ -1,6 +1,6 @@
 ---
 name: flutter-in-app-feedback
-description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Use when the user asks to "add Send Feedback", "report a bug from the app", "feedback with screenshot", or "keep feedback offline and send later".
+description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Also covers a Google Form as a serverless endpoint for small reports. Use when the user asks to "add Send Feedback", "report AI output", "send a report to a Google Form", "report a bug from the app", "feedback with screenshot", or "keep feedback offline and send later".
 ---
 
 # Flutter in-app feedback
@@ -90,6 +90,18 @@ Future<bool> add(FeedbackPayload p, {Uint8List? screenshot, int? ifClears});
 - In `http/testing`, `MockClient` turns every request into a plain `Request` (`lib/src/mock_client.dart` finalizes the body), so `request is MultipartRequest` is never true in the handler. Check `request.headers['content-type']` instead: it starts with `multipart/` or contains `json`.
 - To hold a send in flight, await a `Completer` inside the `MockClient` handler. Use that for the double-tap and back-while-sending tests.
 - Use an in-memory outbox with a public `clears` for the race tests. Test the file outbox on a temp directory, covering limits, order, bad ids and `clear()` during `add()`.
+
+## 8. Without a server: a Google Form
+
+For a small report (a reason and a note, no image), such as reporting AI output, a Google Form needs no backend. Checked 2026-11-16 with a real form and `http` 1.x.
+
+- Create the form with short questions, then use **Get pre-filled link**. The link holds the form id (`/forms/d/e/<id>/viewform`) and one `entry.<number>` per question.
+- POST `application/x-www-form-urlencoded` to `https://docs.google.com/forms/d/e/<id>/formResponse` with the `entry.<number>` fields. `http.post(url, body: {...})` with a `Map` encodes it that way. A real POST answered 200.
+- In Settings, do not collect verified emails and do not limit to 1 response: both make the form require sign in, and a POST from the app then cannot land (not tested, from the Forms settings).
+- **Make no question required.** Google Forms can answer 200 to a submission it rejects, so a required field left empty fails silently. 200 is the only success signal there is.
+- The form id and entry ids are public by design. Anyone can post to the form, so keep it for low-stakes data and expect some spam.
+- Treat any exception (timeout, offline, other) as "couldn't send": catch `Object`, so the sheet never stays stuck in sending.
+- Say in the Privacy Policy what goes to the form, and that the image is not sent.
 
 ## Not verified yet
 
