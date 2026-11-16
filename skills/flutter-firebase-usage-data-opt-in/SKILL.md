@@ -75,3 +75,15 @@ Checked 2026-11-12 against `firebase_analytics` 13.0.1 (plugin source), built an
 - Play Data safety: App interactions and Other app performance data (Optional, Analytics); the Analytics app instance id under Device or other IDs.
 - iOS `PrivacyInfo.xcprivacy`: Product Interaction and Performance Data (not linked, Analytics), plus the Analytics purpose on Device ID.
 - Privacy policy: what is counted, that it is optional, the providers, and the Analytics retention you set in the console (2 months is the shortest).
+
+## 9. Counting from native surfaces
+
+Unit tested 2026-11-16 (Dart, Swift on the simulator); **not yet seen in the console from a device**.
+
+Share sheets, tiles, widgets, keyboards and Shortcuts often run without the Flutter engine, so the Dart Analytics plugin cannot log there.
+
+- Android: log from Kotlin with `FirebaseAnalytics.getInstance(context)`. Firebase persists the last `setAnalyticsCollectionEnabled` the app made, so native events follow the user's switch; keep `firebase_analytics_collection_enabled=false` in the manifest so nothing goes out before the app first runs. Only print in debug builds, as the Dart side does.
+- One activity opened from many places (tile, widget, shortcut, notification): pass the source as an intent extra, and give each source its own `PendingIntent` request code. Same component and request code means one shared `PendingIntent`, and the last extras win.
+- iOS extensions and App Intents have no Firebase: queue `{name, params}` in the App Group `UserDefaults`, capped (the newest 100), and let the app take and clear the queue when it starts or comes back, then log only names and values the app's own event list knows (the queue is writable by any target in the group).
+- Links that open the app to do the work (widget, Control Center, quick action): add `from=<source>` and count in the app once the action is done. A link from an older widget, without `from`, is not counted.
+- Count a send before an Undo wait if "the user asked" is the metric; say so in the event docs.
