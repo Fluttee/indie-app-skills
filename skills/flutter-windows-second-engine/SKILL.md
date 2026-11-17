@@ -1,6 +1,6 @@
 ---
 name: flutter-windows-second-engine
-description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, the fix on stable (a second view on the same engine via FlutterDesktopEngineCreateViewController, with its teardown pitfalls), how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
+description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, the fix on stable (a second view on the same engine via FlutterDesktopEngineCreateViewController, with its teardown, focus and start-hidden pitfalls, and the same on macOS through a private flag), how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
 ---
 
 # A second Flutter engine on Windows
@@ -76,7 +76,27 @@ Options as of that date:
   - Closing the second view: unparent its HWND (`ShowWindow(SW_HIDE)`, `SetParent(view, nullptr)`) before `FlutterDesktopViewControllerDestroy`, and do not pass `WM_CLOSE` to the engine, which treats it as a quit request. Without both, closing the view crashed the app (`0xC000041D` in `flutter_windows.dll`). Which of the two is needed was not narrowed down.
   - Destroy the view's controller before the main window destroys the engine, for example from a callback in the main window's `OnDestroy`. `~Win32Window` calls `Destroy()` after the subclass is gone, so destroy in the subclass destructor.
   - Main window first, or second first: both exited with code 0 after the steps above.
-- Moving a popup from a second engine to a second view changes the app: one isolate, so the popup is a widget tree in the app's isolate, not a separate `main` with channels between engines. Plan that refactor, and on macOS either move to `FlutterViewController(engine:nibName:bundle:)` views too (not checked) or keep two Dart paths.
+- Moving a popup from a second engine to a second view changes the app: one isolate, so the popup is a widget tree in the app's isolate, not a separate `main` with channels between engines. Plan that refactor, and move macOS too (below), so there is one Dart path.
+
+### In a real app (2026-11-17, Flutter 3.50.0 stable)
+
+A popup window moved from `desktop_multi_window` to a second view, Windows on Impeller, one machine: Release and Debug, 6 opens each while the clipboard changed every 250 ms and the main view redrew, plus 8 plain opens and 3 hidden starts. No crash, no `Context Lost`. Small counts, one GPU.
+
+Pitfalls met on the way:
+
+- The template's `Win32Window::SetChildContent` calls `SetFocus` on the child, even when the window is hidden. Made ahead of time and hidden, the popup then took the keyboard from the main window. Guard it with `if (IsWindowVisible(window_handle_))`.
+- Focus between views: wrap the view not in use in `ExcludeFocus`, so keys go to the window in front. On close, the main view did not get focus back by itself; call `FocusManager.instance.rootScope.requestScopeFocus()` (on macOS from a post-frame callback, after the view is back in the focus tree). On Windows a text field that had focus in the main view before the popup opened is not focused again, only its view (not fixed).
+- The views share one `AppLifecycleState` on Windows, so showing or hiding the popup changes it for the main view too. Check code that pauses work on `hidden` or `inactive`.
+- Impeller draws the first frame later than Skia. A runner that shows its window after the first frame (the template's `SetNextFrameCallback` then `Show()`) and Dart code that hides it for a start at login (`--hidden`) race: the Dart hide ran while the window was not yet shown and was lost, then the runner showed it. Seen on Impeller, not on Skia. Fix used: poll until the window is visible (every 200 ms, with a cap) and hide it then, stopping if a show is asked meanwhile. It can still flash for about 300 ms. Not tried: skip `Show()` in the runner when the argument is there (a window lookup that lists only visible windows would then not find it).
+
+### macOS: a second view on stable (checked 2026-11-17, Flutter 3.50.0)
+
+- `FlutterViewController(engine: engine, nibName: nil, bundle: nil)` adds a view to the running engine, but only with multi-view on. The switch, `-[FlutterEngine enableMultiView]`, is in `FlutterEngine_Internal.h`, not the public header, and must come before the first view; the main window's view is then no longer the implicit view (id 0). Plugins that take the implicit view as the app's view break (one force-unwraps it).
+- What worked: keep the template's main view as the implicit view, then set the private flag after it, through KVC, guarded: `class_getInstanceVariable(FlutterEngine.self, "_multiViewEnabled")`, check its type encoding is `B` or `c`, `engine.setValue(true, forKey: "multiViewEnabled")`, then read it back. Setting a key the class lacks raises an Objective-C exception Swift cannot catch, hence the check first. Then check the new controller's `viewIdentifier` is not 0 before using it; if it is, give up (log it) instead of replacing the main view.
+- A Flutter that renames the ivar leaves the app without the popup, not a crash. Mark it as a private entry point and move to Flutter's windowing API once it is stable.
+- Keep a strong reference to the `NSWindow` you make for the popup: nothing else holds it.
+- Make the view from a later run loop turn (`DispatchQueue.main.async`), not inside the method channel call that asks for it.
+- Release and Debug: 3 opens each, typing reached the popup, focus back to the main window after the close.
 
 ## Testing on Windows
 
