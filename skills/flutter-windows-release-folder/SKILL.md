@@ -22,7 +22,15 @@ install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
 ```
 
 - With Visual Studio 2022 this copies `vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_2.dll`, `msvcp140_atomic_wait.dll`, `msvcp140_codecvt_ids.dll` and `concrt140.dll` next to the executable, in Debug and Release builds
-- Not verified yet: the folder starting on a clean Windows without the redistributable. Check it once on a fresh PC or VM before relying on it
+- Windows looks for a DLL in the executable's folder before `System32`, so the copies next to the executable are the ones loaded, even on a PC that has the redistributable. A PC with Visual Studio or with games installed usually has it, so "it starts on the tester's PC" proves little. Check what the running app loads instead:
+
+```powershell
+(Get-Process <binary>).Modules | Where-Object ModuleName -match '^(vcruntime|msvcp|concrt)' | Select-Object FileName
+```
+
+- Every match should be in the app's folder. Seen 2026-11-17 on Windows 10 19045: `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll` from the app's folder. From `System32` it loaded only parts of Windows: `ucrtbase.dll`, `msvcp_win.dll`, `msvcrt.dll` (the Universal CRT ships with Windows 10 and 11), `icu.dll`, `winsqlite3.dll`, and the graphics driver
+- Flutter registers every plugin at startup, so the plugin DLLs are in that list once the first window shows
+- Not verified yet: a start on a PC or VM without the redistributable. The module check above is strong evidence, not that run
 
 ## The folder to zip
 
@@ -35,4 +43,5 @@ install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
 
 - [ ] A clean Release build, the runtime DLLs next to the executable
 - [ ] The version and build number raised (the `.exe` shows `pubspec.yaml`'s version in its file properties)
-- [ ] Started once from the zip on a PC without Visual Studio
+- [ ] Started once from the unzipped folder, the runtime DLLs loaded from that folder (the module check above)
+- [ ] Without `.lib` and `.exp` files: the link step leaves them in `runner\Release` and the app does not use them
