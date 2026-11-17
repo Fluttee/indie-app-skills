@@ -1,6 +1,6 @@
 ---
 name: flutter-windows-second-engine
-description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
+description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, the fix on stable (a second view on the same engine via FlutterDesktopEngineCreateViewController, with its teardown pitfalls), how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
 ---
 
 # A second Flutter engine on Windows
@@ -61,7 +61,22 @@ void _prewarmSecondWindow() {
 
 ## The fix that removes it
 
-Use one engine: Flutter's multi-view or multi-window support where the Flutter version offers it on Windows, or show the popup inside the main engine's window. Check what the current Flutter release supports on Windows before choosing, since the multi-window API was still moving as of this check.
+Use one engine with two views. Measured 2026-11-17, Flutter 3.50.0 stable, same repro and machine: a second view on the main engine failed in 0 of 92 runs across every row above, Skia and Impeller, while the same build with two engines failed 8 of 8 right after.
+
+Options as of that date:
+
+- Flutter's windowing API (`RegularWindowController`, `PopupWindowController`, one widget tree): only on the master channel behind `flutter config --enable-windowing` (`features.dart` on master, beta and stable checked). Its Dart code ships in the stable SDK but is `@internal` and "will make breaking changes even in patch versions". Not for production yet.
+- `desktop_multi_window` (0.3.1, Aug 2026, still the latest): one engine per window, so it has this problem.
+- Single-engine packages, source read only, not tried: `multiview_desktop` (Windows, macOS, Linux) and `multiwindow_view` (Windows only). Both take over the runner's main view controller.
+- In your own runner, on stable:
+  - `flutter_windows.dll` exports `FlutterDesktopEngineCreateViewController(engine, &props)`. Its header (`flutter_windows_internal.h`) is not shipped, so declare it yourself. `props` is `{int width; int height;}` in physical pixels.
+  - It adds a view (id 1, 2, ...) with its own child HWND to a running engine. Host that HWND in a top-level window with `SetChildContent`, and forward messages with `FlutterDesktopViewControllerHandleTopLevelWindowProc`.
+  - To get the engine ref while keeping the template's `FlutterViewController`: send `PlatformDispatcher.instance.engineId` from Dart on a method channel, then call `FlutterDesktopEngineForId(id)` in the handler, which runs on the platform thread.
+  - Dart: `runWidget(ViewCollection(views: [View(view: implicitView, child: app), View(view: second, child: popup)]))`, rebuilt from `didChangeMetrics`, which fires when a view is added. Text input follows the view (`view_id` in the text input client config), so a search field in the second view works.
+  - Closing the second view: unparent its HWND (`ShowWindow(SW_HIDE)`, `SetParent(view, nullptr)`) before `FlutterDesktopViewControllerDestroy`, and do not pass `WM_CLOSE` to the engine, which treats it as a quit request. Without both, closing the view crashed the app (`0xC000041D` in `flutter_windows.dll`). Which of the two is needed was not narrowed down.
+  - Destroy the view's controller before the main window destroys the engine, for example from a callback in the main window's `OnDestroy`. `~Win32Window` calls `Destroy()` after the subclass is gone, so destroy in the subclass destructor.
+  - Main window first, or second first: both exited with code 0 after the steps above.
+- Moving a popup from a second engine to a second view changes the app: one isolate, so the popup is a widget tree in the app's isolate, not a separate `main` with channels between engines. Plan that refactor, and on macOS either move to `FlutterViewController(engine:nibName:bundle:)` views too (not checked) or keep two Dart paths.
 
 ## Testing on Windows
 
