@@ -1,6 +1,6 @@
 ---
 name: store-listing-aso
-description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety (collected vs shared, the end-to-end encryption exemption, the Delete account URL page), whether to add other-language listings, and App Store header and search results creative assets (sizes, safe areas, rendering a looping header video). Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "check Play Console", or before and after a release.
+description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety (collected vs shared, the end-to-end encryption exemption, the Delete account URL page), whether to add other-language listings, App Store header and search results creative assets (sizes, safe areas, rendering a looping header video), and the crops of the Play feature graphic and the website share image (og:image) in Play search and Facebook previews. Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "the feature graphic or share image is cut off", "check Play Console", or before and after a release.
 ---
 
 # Store listing and ASO
@@ -67,6 +67,7 @@ Specs, safe areas, what the device preview crops, and a render recipe for a loop
 - Recommend the header; for a new app keep screenshots as the search results asset.
 - Headline inside the art safe area, 2 lines at most, no subtitle line, nothing important in the bottom fifth.
 - Save every revision as a new file and ask the user to check it in the console's Preview on iPhone and iPad, both orientations.
+- Play feature graphic and website share image: centre the logo and a 2-line headline, no subtitle; Play search and Facebook comment previews crop the sides (details in the same reference).
 
 ### 4. Check the console
 
