@@ -1,0 +1,48 @@
+---
+name: github-desktop-release-repo
+description: Ship the macOS and Windows builds of a closed-source app through a public GitHub repo that has no source: Releases for the zips, issue forms for bug reports, the tester guide as README. Covers the tag and asset names that a later in-app update check can read, why a release must not be a prerelease, checksums, the issue template config, and what a public download changes for a small backend. Use when handing desktop builds to testers or users without a store, or when setting up where users report bugs for an app whose repo is private.
+---
+
+# Desktop builds on a public release repo
+
+Set up 2026-11-19 for one Flutter app (private source repo, macOS Developer ID zip not notarized, Windows unsigned zip). Checked live: the release API, the `latest` download URL and the checksum of a downloaded asset. Points marked "not verified" were not tried.
+
+## Why a separate repo
+
+- A private repo's Releases and Issues are invisible to users. A second, public repo with no source gives a download page, release notes, issues and email notifications ("Watch, Custom, Releases") for free.
+- Keep its README as a copy of the tester guide kept in the source repo (`docs/<GUIDE>.md`), so one file is edited and copied over after each change.
+- The app's "Report an Issue" points at `https://github.com/<owner>/<repo>/issues/new/choose`. Signed-out users are sent to log in first (302).
+
+## Tags and asset names
+
+- Tag `v<semver>` (`v1.2.3`). Put the build number in the release notes, not the tag: `+` in a tag has to be escaped in URLs.
+- Asset name `<App>-<version>-<os>-<arch>.<ext>`: `macos-universal`, `windows-x64`, `linux-x64`, `linux-arm64`. Flutter macOS release builds hold arm64 and x86_64 (check with `lipo -archs`), hence `universal`.
+- An update check then reads `GET https://api.github.com/repos/<owner>/<repo>/releases/latest`: `tag_name` against the app's version, and the asset whose name ends with `-<os>-<arch>.zip`. Every release must raise the version name, or the check cannot tell builds apart.
+- `releases/latest` (page and API) returns the newest release that is **not a prerelease and not a draft** (GitHub REST docs). Publish with `--latest` and without `--prerelease`, or users and the update check stay on the older build.
+- With the version in the asset name, `/releases/latest/download/<asset>` only works for that exact version. Link people to `/releases/latest` (the page), not to a file.
+- Unauthenticated API calls are rate limited per IP (60 an hour, GitHub docs). Check at most once a day per app and cache the answer (not verified in an app yet).
+
+## Publishing
+
+```sh
+shasum -a 256 <App>-*.zip > SHA256SUMS.txt
+gh release create v<version> --repo <owner>/<repo> \
+  --title "<App> <version>" --notes-file notes.md --latest \
+  <App>-<version>-macos-universal.zip <App>-<version>-windows-x64.zip SHA256SUMS.txt
+```
+
+- Unsigned or unnotarized builds: say in the notes that the first open warns and link the README's install steps. `SHA256SUMS.txt` lets users check a file (`shasum -a 256` on macOS, `Get-FileHash` in PowerShell).
+- Before uploading, list what the zip holds: the bundled asset folder (for example a `.env` in `flutter_assets`) must contain only values that are already public (URLs, anon keys, client IDs).
+
+## Issue forms
+
+- `.github/ISSUE_TEMPLATE/bug_report.yml` with required platform (dropdown, `multiple: true`), app version, device and system, steps, expected, actual. A `markdown` block on top: issues are public, never post a PIN, password, email or private copied text.
+- `config.yml`: `blank_issues_enabled: false` and `contact_links` for private reports. A link to the README section that gives the email is used instead of `mailto:`: whether `mailto:` is accepted there was not verified.
+- Platform labels (`macos`, `windows`, ...) are made by hand; a dropdown answer does not set a label.
+- Prefilling the form from the app: `github-issue-form-prefill`.
+
+## Before going public
+
+- Anyone can download, not only invited testers. A backend sized for a few testers (a free database plan) can fill up: check the per-account limits and their sum (`supabase-free-plan-capacity`).
+- macOS: a Developer ID zip that is not notarized needs Open Anyway on each Mac (`flutter-macos-developer-id-release`). Notarize before a wide audience.
+- Windows: an unsigned exe shows SmartScreen's "More info, Run anyway".

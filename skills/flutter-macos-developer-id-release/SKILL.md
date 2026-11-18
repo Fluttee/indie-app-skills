@@ -24,3 +24,4 @@ Checked 2026-11-18 on Flutter 3.50.0, Xcode with the macOS 27 SDK, a company tea
 - `xcodebuild` warns "Using the first of multiple matching destinations" (Any Mac, arm64, x86_64): harmless for an archive.
 - Set `LSApplicationCategoryType` in `Info.plist` and hardened runtime (`ENABLE_HARDENED_RUNTIME = YES`) for Release.
 - An app outside the store does not update itself unless you add an updater: each build is a new zip.
+- **Verified 2026-11-19:** zip with `ditto -c -k --keepParent` and check a downloaded zip by extracting it with `ditto -x -k` (or Finder). The `unzip` command line extracts the same zip into an app that `spctl -a -vv` rejects with "a sealed resource is missing or invalid", while the `ditto` copy is `accepted`. The zip is fine; the check is not. Publishing the zips on GitHub: `github-desktop-release-repo`.
