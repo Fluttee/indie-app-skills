@@ -5,12 +5,18 @@ Usage:
   python3 render_store_shots.py <raw_dir> <out_dir> <preset> --shots shots.json
          [--font-css fonts.css] [--font-family 'My Font'] [--bg '#174EA6']
          [--fg '#FFFFFF'] [--sub '#D9E5FA'] [--only <id>] [--chrome <path>]
+         [--flow] [--island]
 
 raw_dir holds <id>.png captures (full screen, status bar kept). shots.json is a
 list of {"id", "title", "subtitle", "stores"?}; "stores" limits an image to the
 listed presets. Output: <out_dir>/<nn>_<id>.png numbered per preset.
 Keep headlines to 2 lines and subtitles to 1 so the screen sits at the same
-spot on every image. Needs Pillow (pip install pillow).
+spot on every image. --flow puts the screen right under the caption instead
+(its top then moves with the number of caption lines), to match a set made
+that way (bleed presets only). --island paints a Dynamic Island on iOS
+simulator captures, which have none: at the top of a portrait capture, at the
+left of a landscape one (phone turned with its top to the left).
+Landscape presets (*_land) take landscape captures. Needs Pillow.
 """
 import argparse
 import html
@@ -27,7 +33,15 @@ PRESETS = {
     "appstore_6_3": (1206, 2622, 0.84, 0.078, "phone", True),
     "appstore_6_9": (1320, 2868, 0.84, 0.078, "phone", True),
     "ipad_13": (2064, 2752, 0.70, 0.050, "tablet", False),
+    # Landscape: one landscape capture under the caption, not bleeding.
+    "play_phone_land": (1920, 1080, 0.76, 0.035, "phone", False),
+    "appstore_6_3_land": (2622, 1206, 0.70, 0.0286, "phone", False),
 }
+
+# Dynamic Island on a portrait capture, as fractions of the capture width:
+# left, top, right, bottom. Measured on a store set that passed review
+# (about 126 x 37 pt on a 402 pt wide iPhone screen).
+ISLAND = (0.345, 0.035, 0.656, 0.1255)
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -43,6 +57,26 @@ def find_chrome(explicit):
         if pathlib.Path(c).exists() or shutil.which(c):
             return c
     sys.exit(f"Chrome not found: {explicit}" if explicit else "Chrome not found, pass --chrome")
+
+
+def with_island(raw, work):
+    """Copy of the capture with the Dynamic Island painted on it."""
+    from PIL import Image, ImageDraw
+
+    im = Image.open(raw).convert("RGB")
+    iw, ih = im.size
+    short = min(iw, ih)
+    left, top, right, bottom = (round(v * short) for v in ISLAND)
+    if iw > ih:
+        # Landscape with the top of the phone on the left.
+        box = (top, ih - right, bottom, ih - left)
+    else:
+        box = (left, top, right, bottom)
+    thick = min(box[2] - box[0], box[3] - box[1])
+    ImageDraw.Draw(im).rounded_rectangle(box, radius=thick // 2, fill="black")
+    out = work / f"island_{raw.name}"
+    im.save(out)
+    return out
 
 
 def page(shot, raw, preset, opt):
@@ -63,8 +97,12 @@ def page(shot, raw, preset, opt):
         dev_w = min(dev_w, int((h - cap_max - bottom) / screen_ratio))
     dev_h = int(dev_w * screen_ratio)
     # A modern iPhone screen corner is about 55pt on a 402pt wide screen.
-    radius = round(dev_w * (55 / 402 if kind == "phone" else 0.035))
-    if bleed:
+    radius = round(min(dev_w, dev_h) * (55 / 402 if kind == "phone" else 0.035))
+    if bleed and opt.flow:
+        # The screen follows the caption, whatever its number of lines.
+        cap_css = f".cap{{padding:{top}px {round(w * 0.07)}px 0;text-align:center}}"
+        dev_pos = f"margin:{gap}px auto 0;"
+    elif bleed:
         # Fixed caption block (2 headline lines, 1 subtitle line) so the
         # screen starts at the same height on every image.
         cap_h = round(top + head * 1.16 * 2 + head * 0.36 + sub * 1.4)
@@ -110,7 +148,11 @@ def main():
     ap.add_argument("--sub", default="#D9E5FA")
     ap.add_argument("--only")
     ap.add_argument("--chrome")
+    ap.add_argument("--flow", action="store_true", help="screen right under the caption")
+    ap.add_argument("--island", action="store_true", help="paint a Dynamic Island on the capture")
     opt = ap.parse_args()
+    if opt.flow and not PRESETS[opt.preset][5]:
+        sys.exit(f"--flow needs a bleed preset, {opt.preset} is not one")
 
     chrome = find_chrome(opt.chrome)
     raw_dir = pathlib.Path(opt.raw_dir).resolve()
@@ -130,6 +172,8 @@ def main():
             raw = raw_dir / f"{shot['id']}.png"
             if not raw.exists():
                 sys.exit(f"missing capture: {raw}")
+            if opt.island:
+                raw = with_island(raw, work)
             doc = work / f"{opt.preset}_{shot['id']}.html"
             doc.write_text(page(shot, raw, opt.preset, opt), encoding="utf-8")
             png = out / f"{n:02d}_{shot['id']}.png"

@@ -19,10 +19,14 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
 ## 1. Capture
 
 - Use the device that is already running. A 6.3-inch iPhone simulator capture (1206x2622) is used 1:1 for the medium iPhone App Store tab and renders sharp at Play and 6.9-inch sizes when the device takes about 72 to 85% of the image width.
-- Turn ads and the paywall off for the capture build, through the app's config, and restore the file when done. Do not hot reload a build that should keep the capture config.
+- **No ads, no Pro.** Captures show the free app as a new user sees it, with no ad banner, no test ad and no Pro badge or unlocked Pro feature. Turn ads off and leave Pro off. Do not switch Pro on to hide ads.
+  - Best: at runtime, through the app's own ads switch (for Flutter, an `eval` with flutter-vm-drive, for example finding the widget that holds the ads service and calling its policy's update with ads off). Nothing in the repo changes.
+  - Otherwise through the app's config for the capture build, restoring the file when done. Do not hot reload a build that should keep the capture config.
+  - Leaving a screen that shows an interstitial on exit: hot restart instead of tapping the exit button.
 - Status bar: `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; clear it after (`... status_bar <udid> clear`). Android emulator: demo mode (`adb shell settings put global sysui_demo_allowed 1` then the `com.android.systemui.demo` broadcasts).
 - Screenshot: `xcrun simctl io <udid> screenshot <file>.png` or `adb exec-out screencap -p > <file>.png`.
-- Drive the app by script where possible, so captures are repeatable: the framework's debug protocol (for Flutter, evaluate expressions through the VM service: dispatch pointer events, jump scroll positions), or the platform UI test tools. Find tap targets by visible text and confirm they are hit-testable before tapping.
+- Drive the app by script where possible, so captures are repeatable. Flutter: the flutter-vm-drive skill (tap by text, jump lists, type, push a route through the router with `eval`, screenshot). Other stacks: the platform UI test tools. Find tap targets by visible text and confirm they are hit-testable before tapping.
+- To reach a screen deep in the app, push its route through the router (`eval` on the widget that holds `routerConfig`) instead of tapping through many screens.
 - Data: realistic progress, not empty and not perfect. Ask before using data that looks staged (impossible timings or scores).
 - System permission dialogs (notifications) cannot be granted for all services with `simctl privacy`; ask the user to tap Allow.
 - Remove in-app prompts and banners that compete with the screen's message by changing app state, not by editing pixels.
@@ -45,8 +49,11 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
 
 `python3 scripts/render_store_shots.py <raw_dir> <out_dir> <preset> --shots shots.json [--font-css fonts.css] [--bg '#174EA6']`
 
-- One HTML page per image: caption on a brand color, the capture inside a rounded screen with a soft shadow. Corner radius about 55/402 of the screen width matches a modern iPhone.
-- Presets: `play_phone`, `appstore_6_3`, `appstore_6_9`, `ipad_13`. Add a preset for Play tablets when needed.
+- One HTML page per image: caption on a brand color, the capture inside a rounded screen with a soft shadow. Corner radius about 55/402 of the screen's short side matches a modern iPhone.
+- Presets: `play_phone`, `appstore_6_3`, `appstore_6_9`, `ipad_13`, and landscape `play_phone_land` (1920x1080) and `appstore_6_3_land` (2622x1206) for screens that only make sense on their side. Both stores accepted landscape images in a portrait set (2026-11). Keep the first 3 images portrait: they show in search results. Add a preset for Play tablets when needed.
+- `--island`: iOS simulator screenshots have no Dynamic Island. Paint it so the screen reads as an iPhone (top of a portrait capture, left of a landscape one, so turn the phone with its top to the left before capturing).
+- `--flow` (bleed presets only): the screen sits right under the caption, so its top moves with the number of caption lines. Use it to add images to a set made that way: measure the old set first (screen left, right and top edges on 2 images with different caption lines) and compare one re-render of an old image with the original before rendering new ones. Without it, the caption block has a fixed height and every screen starts at the same spot.
+- Adding images to an existing set: render with the same font, colors, preset and options as the set, and check one re-rendered old image against the original. A font file path that moved (an old worktree) falls back silently to a system font, so look at the caption font in the output.
 - Keep headlines to 2 lines and subtitles to 1: the caption block has a fixed height so the screen sits at the same spot on every image.
 - `bleed` presets let the screen run off the bottom edge so the device stays large and identical on every image; it is fine for the bottom of the app to be cut.
 - Fonts: inline `@font-face` rules with absolute `file://` URLs (self-hosted woff2 from the website works well). Paths passed to the script must be absolute or are resolved to absolute.
