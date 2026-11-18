@@ -1,6 +1,6 @@
 ---
 name: reward-points-abuse-guards
-description: Design in-app reward points (sign-up bonus, onboarding tasks, referrals, rewarded ads, streaks) so they stay inside Google Play policy and cannot be farmed with extra accounts, reinstalls, account deletion or factory resets. Covers what Play forbids (rewards for ratings, rewards for installing apps), recognising a device again without Play Integrity (ANDROID_ID), a claims table that survives account deletion, referral guards, and checking that new rewards do not inflate the economy. Use when a user asks "give points for signing up / inviting a friend / watching an ad", "stop people farming the sign-up bonus", "can I reward users for rating or installing my other apps", or "how do I know this phone already claimed the bonus".
+description: Design in-app reward points (sign-up bonus, onboarding tasks, referrals, rewarded ads, streaks) so they stay inside Google Play policy and cannot be farmed with extra accounts, reinstalls, account deletion or factory resets. Covers what Play forbids (rewards for ratings, rewards for installing apps), recognising a device again without Play Integrity (ANDROID_ID), a claims table that survives account deletion, capping device removals so slot swaps do not re-earn, referral guards, and checking that new rewards do not inflate the economy. Use when a user asks "give points for signing up / inviting a friend / watching an ad", "stop people farming the sign-up bonus", "can I reward users for rating or installing my other apps", or "how do I know this phone already claimed the bonus".
 ---
 
 # Reward points: policy and abuse guards
@@ -52,7 +52,12 @@ From the [User Ratings, Reviews, and Installs](https://support.google.com/google
    - do not count actions on the inviter's own content;
    - claw back the reward if the invited user is removed for cheating;
    - cap per inviter per month and per device.
-5. **Repeatable rewards (ads, streaks):** one ledger row per event with a sequence number. A unique index on `(user, reason, day)` blocks the 2nd ad of the day. Verify rewarded ads on the server (AdMob server-side verification) and cap per device.
+5. **Device slots ("at most N phones per account"):** if a device reward is paid per new device, "remove a device, add a new one" re-earns it. Cap removals per account in a rolling window (for example 2 in 30 days). Decided and checked with SQL tests in one product, 2026-11-15:
+   - Count from an append-only removal log (`user, device, removed_at`), not from `revoked_at` on the device row. A removed phone that is not signed out comes back by registering again, which clears `revoked_at` and silently resets a cap counted from it.
+   - Count distinct devices, not removal events: removing the same phone again after it came back pays nothing new, so it should not spend the cap.
+   - Take the same per-user lock as device registration, so a removal and a new device cannot race past the slot count or the cap.
+   - Keep the removed device's background-report credential if it can come back, but have every report path reject devices that are removed.
+6. **Repeatable rewards (ads, streaks):** one ledger row per event with a sequence number. A unique index on `(user, reason, day)` blocks the 2nd ad of the day. Verify rewarded ads on the server (AdMob server-side verification) and cap per device.
 
 ## Economy check
 
