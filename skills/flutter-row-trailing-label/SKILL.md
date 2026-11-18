@@ -1,0 +1,56 @@
+---
+name: flutter-row-trailing-label
+description: Keep a short trailing label (a state, a count, a time) at the right edge of a Flutter list row while letting it wrap at large text sizes instead of overflowing. Covers why Expanded plus Flexible in one Row leaves a gap in the middle, and capping the trailing widget with a ConstrainedBox. Use when a row's right side overflows with a large font, or a fix with Flexible pulls the label away from the edge.
+---
+
+# A trailing label that stays at the edge
+
+A list row is often `Row(avatar, Expanded(title), trailing)`. With a large font or a long translation, `trailing` (a state such as "Can't install", a duration) gets wider than the space left and the row overflows (`RenderFlex overflowed by N pixels`).
+
+Checked on Flutter 3.50 stable (2026-11-14) in widget tests at `textScaleFactor` 2 and on an Android phone.
+
+## Why Flexible is the wrong fix
+
+Wrapping the trailing widget in `Flexible` stops the overflow, but:
+
+- A `Row` splits its free space by flex before it lays out flexible children. `Expanded` (flex 1) and `Flexible` (flex 1) each get half, even when the trailing text needs far less.
+- `Flexible` lets its child be smaller than its half (loose fit), but the `Expanded` title still only gets its half. The leftover space sits between them: the label lands mid-row, not at the right edge.
+- Changing flex values only moves the gap.
+
+## Cap the trailing widget instead
+
+Leave the trailing widget inflexible and give it a maximum width. Inflexible children are laid out first, then `Expanded` takes everything left:
+
+```dart
+Row(
+  children: [
+    const Avatar(),
+    const SizedBox(width: 12),
+    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    const SizedBox(width: 12),
+    // Large text wraps here instead of pushing past the edge.
+    ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+      ),
+      child: Text(state, textAlign: TextAlign.end),
+    ),
+  ],
+)
+```
+
+- Short labels keep their own width and sit at the right edge.
+- Long labels wrap inside 40% of the screen; `textAlign: TextAlign.end` keeps the wrapped lines on the right. For a `Column` of lines, use `crossAxisAlignment: CrossAxisAlignment.end`.
+- Pick the fraction so the title keeps room for a few characters at the largest text size.
+
+## Test
+
+A widget test at a narrow width and large text catches the overflow; the gap needs a look on a screen (or a golden):
+
+```dart
+tester.view.physicalSize = const Size(360, 800);
+tester.view.devicePixelRatio = 1;
+tester.platformDispatcher.textScaleFactorTestValue = 2;
+addTearDown(tester.view.reset);
+addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+```
