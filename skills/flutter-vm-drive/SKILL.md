@@ -56,6 +56,7 @@ The same pattern reaches a service passed to widgets (for example `.<serviceFiel
 
 - **Fling:** a drag that lifts while moving flings the list. The script holds still about 300 ms before the pointer up.
 - **iPad and some lists ignore synthetic drags.** Use `jump` (it calls `position.jumpTo` on a `ScrollableState`).
+- **The end of a lazy list:** a `ListView` only estimates `maxScrollExtent` until its last children are built, so one `jumpTo(maxScrollExtent)` can stop short of the end. Repeat the jump until the pixels equal the extent (verified 2026-11-18, Flutter 3.47, iOS simulator).
 - **Stuck button:** a tap whose pointer up never arrives (the command was interrupted) leaves that button's recognizer waiting. Later taps on it do nothing until the page is rebuilt.
 - **Taps that await:** the script sends taps from a `Timer` so the evaluate call returns before the handler runs.
 - **Native UI cannot be closed from Dart:** consent forms, ATT, interstitial ads, share sheets, system permission dialogs. Ask the user to tap them. An in-app Safari view closes with url_launcher `closeInAppWebView()`.
