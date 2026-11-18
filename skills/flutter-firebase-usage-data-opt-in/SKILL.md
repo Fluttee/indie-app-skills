@@ -1,6 +1,6 @@
 ---
 name: flutter-firebase-usage-data-opt-in
-description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch, and count screen views by name. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", "count screens", "add screen_view", or wants usage data that the user can turn off.
+description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch, and count screen views by name. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, a Performance trace wrapper that must not delay the work it times, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", "count screens", "add screen_view", or wants usage data that the user can turn off, or something fails on phones only after wrapping it in a trace.
 ---
 
 # Firebase usage data behind one switch
@@ -62,6 +62,37 @@ Checked 2026-11-12 against `firebase_analytics` 13.0.1 (plugin source), built an
 
 - Custom traces only, with fixed names and fixed attribute values (never user content). Catch every trace error so timing never breaks the work.
 - No automatic network traces in this setup: Android needs the Performance Gradle plugin for them, and requests made through `dart:io` are not seen on iOS.
+- **A trace wrapper must call the wrapped work at once, not after `await trace.start()`.** `start()` is a platform call, so awaiting it first delays the work by a turn of the event loop on Android and iOS only. Code that hands the work something with a deadline then breaks there and nowhere else: for example a caller that releases a buffer in a `finally` unless the work has claimed it synchronously. Desktop and tests use a no-op wrapper that calls the work directly, so they pass. Shape that keeps the order:
+
+  ```dart
+  Future<T> trace<T>(String name, Future<T> Function() run) async {
+    Trace? trace;
+    Future<void>? started;
+    try {
+      trace = FirebasePerformance.instance.newTrace(name);
+      started = trace.start();
+    } on Object catch (_) {
+      trace = null;
+    }
+    final result = Future<T>.sync(run); // now, even if start is slow
+    // Its error is passed on below; not uncaught while start is awaited.
+    unawaited(result.then<void>((_) {}, onError: (Object _) {}));
+    try {
+      await started;
+    } on Object catch (_) {
+      trace = null;
+    }
+    try {
+      return await result;
+    } finally {
+      try {
+        await trace?.stop();
+      } on Object catch (_) {}
+    }
+  }
+  ```
+
+  Test it with a fake `Trace` whose `start()` returns a `Completer` future: the work must have run before the completer completes. In the fakes that callers' tests use, delay the trace a turn (`await Future<void>.delayed(Duration.zero)` after calling `run`) so a caller that depends on the order fails in tests too. Checked 2026-11-19 with `firebase_performance` 0.12.1 in unit tests (a real bug: every copied image was dropped on phones); not yet re-checked on a device.
 
 ## 7. Play In-App Updates (`in_app_update_flutter`)
 
