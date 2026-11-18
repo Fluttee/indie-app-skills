@@ -1,0 +1,26 @@
+---
+name: flutter-macos-developer-id-release
+description: Build a Flutter macOS app for testers outside the Mac App Store: Developer ID signed, hardened runtime, notarized, stapled and zipped, with automatic signing so Xcode makes the provisioning profile that keychain-access-groups needs. Covers why `flutter build macos` alone is not enough on a new team, the export options, the checks before notarizing, and which capabilities a Developer ID profile cannot have. Use when handing out a macOS zip or DMG, or when a Developer ID export or the keychain fails.
+---
+
+# Flutter macOS: a Developer ID build for testers
+
+Checked 2026-11-18 on Flutter 3.50.0, Xcode with the macOS 27 SDK, a company team where the Account Holder made the "Developer ID Application" certificate. Notarization itself was **not run yet** in that check.
+
+## Steps
+
+1. `flutter build macos --release --config-only`: writes `Flutter/ephemeral` for Xcode. A full `flutter build macos` cannot pass `-allowProvisioningUpdates`, so on a team that has no profile yet it fails to sign.
+2. `xcodebuild archive -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -archivePath <out>/Runner.xcarchive -allowProvisioningUpdates`. The Flutter build runs inside it.
+3. `xcodebuild -exportArchive -archivePath ... -exportOptionsPlist macos/ExportOptions.plist -exportPath <out>/export -allowProvisioningUpdates`, with `method developer-id`, `teamID`, `signingStyle automatic`, `destination export`. Xcode makes the Developer ID provisioning profile.
+4. Check before notarizing: `codesign --verify --deep --strict`; `codesign -dvv` shows `Authority=Developer ID Application` and `flags=...runtime` (hardened runtime, notarization refuses without it); `codesign -d --entitlements -` still has the entitlements you need.
+5. `ditto -c -k --keepParent <app> <zip>`, `xcrun notarytool submit <zip> --keychain-profile <profile> --wait --output-format json`; on anything but `Accepted`, `xcrun notarytool log <id>`. Then `xcrun stapler staple <app>`, `spctl --assess --type execute`, and zip again for testers.
+6. Once per Mac: the Developer ID certificate with its private key (export a `.p12` from the Mac that made it; usually only the Account Holder can make one), Xcode signed in to an Apple ID on the team, and `xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team id> --password <app-specific password>`.
+
+## Gotchas
+
+- `keychain-access-groups` needs a provisioning profile. Signed without one (manual signing with only the certificate), every Keychain write fails with `-34018`. Automatic signing with `-allowProvisioningUpdates` gives the profile.
+- **Verified 2026-11-18:** a Developer ID profile cannot have Sign in with Apple; the export fails with "The Sign In with Apple capability is not available for Developer ID provisioning profiles". Use the browser flow there (`flutter-supabase-apple-sign-in`).
+- A zip signed but not notarized opens only on the Mac that built it. Keep a `SKIP_NOTARIZE`-style switch for signing checks, and never hand that zip out.
+- `xcodebuild` warns "Using the first of multiple matching destinations" (Any Mac, arm64, x86_64): harmless for an archive.
+- Set `LSApplicationCategoryType` in `Info.plist` and hardened runtime (`ENABLE_HARDENED_RUNTIME = YES`) for Release.
+- An app outside the store does not update itself unless you add an updater: each build is a new zip.
