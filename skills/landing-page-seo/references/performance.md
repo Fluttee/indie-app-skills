@@ -90,3 +90,16 @@ Measured on Ôn thi bằng lái: 15 files (5 weights x 3 subsets), 168 KB total,
 ```
 
 Use a week, not `immutable`, when filenames are not fingerprinted.
+
+## Version the stylesheet and script links
+
+A stylesheet or script that keeps its name (`styles.css`, `app.js`) can stay in the browser cache after a deploy, while the HTML is fresh. The page then renders new markup with old CSS (for example a new card class with no rules). Checked 2026-11-18 on Cloudflare Pages with a custom domain:
+
+- HTML came back with `max-age=0, must-revalidate`, but `.css` and `.js` came back with `public, max-age=14400, must-revalidate`, so a returning visitor kept the old file for up to 4 hours.
+- The Pages default is `max-age=0` for every file. The 4 hours most likely come from the zone's Browser Cache TTL (default 4 hours). Not verified which setting it is, and whether a `_headers` rule can lower it was not tested.
+
+Fix that works whatever the cache setting: put a content hash on every link, `href="./styles.css?v=<hash>"`. A changed file gets a new URL (Cloudflare keeps the query string in the cache key by default), an unchanged one keeps its cache.
+
+- Do it in the build, not by hand. A static site generator that copies hand-written HTML unchanged (Eleventy passthrough copy) does not run its transforms on those files, so rewrite the built HTML in a post-build hook (Eleventy: `eleventyConfig.on("eleventy.after", ({ directories }) => ...)`, which runs after passthrough copying ends, checked on 3.1.7). Hash the source file, match `href`/`src` with or without `./` and `/`, and replace an existing `?v=` so watch builds do not stack it.
+- Files referenced from inside the CSS or JS (fonts, images) are not covered: give them a new name when their content changes.
+- After the deploy, open the live page (not only the local build) and check the new markup has its styles. A local build never shows a cache mix.
