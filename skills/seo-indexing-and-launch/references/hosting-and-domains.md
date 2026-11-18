@@ -56,7 +56,7 @@ Both live under `/.well-known/` on the landing domain and must be served over HT
 - After deploy, check the site: `curl -sI https://<domain>/.well-known/apple-app-site-association` (200, `application/json`, no redirect).
 - Then check Apple's CDN, which is what devices read, not the site: `curl -s https://app-site-association.cdn-apple.com/a/v1/<domain>`. **It can take about a day to show a new or changed file.** Note this check as a follow-up for the next day instead of debugging the app. Test on a device only after the CDN returns the new file (reinstall the app so it fetches again).
 - Android check: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<domain>&relation=delegate_permission/common.handle_all_urls`, and on a device `adb shell pm get-app-links <package>`.
-- Team ID change (app moved to another developer account): add the new `<TEAM_ID>.<bundle id>` next to the old one first, remove the old one a few days after the transfer, so links keep working through the CDN delay.
+- Team ID change (app moved to another developer account): add the new `<TEAM_ID>.<bundle id>` next to the old one before the transfer (the CDN delay). Keep the old one while users still run builds signed by the old team, which can be months: their app ID keeps the old prefix. More in the `apple-app-transfer` skill.
 
 ## Renaming a repo or slug
 
