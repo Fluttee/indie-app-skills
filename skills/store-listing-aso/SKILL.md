@@ -39,11 +39,14 @@ Ask only for what the repo, the live store page and the console cannot answer:
 
 Run [references/listing-audit.md](references/listing-audit.md). Report one table comparing the app to the top 5 competitors: title length and keywords, short description length, full description length and sections, rating and count, screenshot style. Then list fixes in priority order with an owner (agent drafts, user pastes or uploads). Typical order: full description, title, short description, review prompt timing, screenshots, release notes, Data safety.
 
+Zero ratings with a review prompt in the code: break the prompt's analytics event down by result before changing thresholds. In 11/2026 one app's prompt was skipped by design right after an exit interstitial, and that skip took 25 of 42 prompt chances (only 2 real requests in 28 days), while the passed-exam threshold blocked only 8. The fix: when every review condition is met, skip the exit interstitial on that exit so the prompt shows instead. Not yet measured after release.
+
 ### 2. Rewrite the text
 
 - **Title** (Play 30 characters, App Store name 30): brand plus the 1 or 2 strongest keywords. Changing the store title does not change the name under the icon on the device; that comes from the build.
 - **Short description** (Play 80) or **subtitle** (App Store 30): use nearly all of it, keyword first, a concrete benefit.
 - **Full description** (Play 4,000): Play indexes it for search. Aim for 2,500 to 3,500 characters, short sections with plain uppercase headings and bullet lines, keywords placed naturally, a data source line and a disclaimer when the content comes from an authority the app is not affiliated with. The App Store does not index the description; use the 100-character keyword field there instead (comma separated, no spaces, no words already in the name).
+- The App Store keyword field counts characters, not bytes: a 99-character Vietnamese set (about 125 UTF-8 bytes) saved fine in 11/2026. It can only be edited while a version is being prepared, not while one waits for review.
 - Do not mention features hidden behind flags, future data, or exact dates that are not published.
 - Show the user the full text with character counts and wait for approval. An approval of the text is not permission to paste it (see Approval points).
 
