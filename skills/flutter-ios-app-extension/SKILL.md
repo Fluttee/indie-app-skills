@@ -1,6 +1,6 @@
 ---
 name: flutter-ios-app-extension
-description: Add an iOS app extension (Share, Notification Service, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Use when a Flutter iOS app needs native code that runs without the app.
+description: Add an iOS app extension (Share, Notification Service, Notification Content, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Use when a Flutter iOS app needs native code that runs without the app.
 ---
 
 # iOS app extension in a Flutter app
@@ -25,6 +25,7 @@ Editing `project.pbxproj` by hand is fragile. The `xcodeproj` Ruby gem (ships wi
 - Put the "Embed Foundation Extensions" copy phase (`dstSubfolderSpec = 13`, plug-ins) before Flutter's "Thin Binary" run script, or the build reports a dependency cycle. Add a target dependency from Runner to the extension.
 - Set `APPLICATION_EXTENSION_API_ONLY = YES`, `SKIP_INSTALL = YES`, `GENERATE_INFOPLIST_FILE = NO` with your own Info.plist, and leave `IPHONEOS_DEPLOYMENT_TARGET` and `SDKROOT` to the project.
 - Saving with the gem re-sorts some entries and renames the `XCLocalSwiftPackageReference` comment for `FlutterGeneratedPluginSwiftPackage`: restore that comment with `sed` to keep the diff small.
+- To match an existing extension, copy its `build_settings` and `base_configuration_reference` per configuration and change only the bundle id, Info.plist and entitlements paths. Check the diff by sorting the removed and added lines: the gem only re-sorts, so every removed line should come back.
 - Shared Swift files (a `Shared/` group) go into the extension's Sources and the RunnerTests Sources, so they are unit tested without a test target for the extension.
 
 ## Keychain and App Group
@@ -46,6 +47,18 @@ Checked on 2026-11-07 with Xcode 27.1, the iOS 27 simulator and FCM HTTP v1.
 - Reading the shared Keychain group is enough for it; it needs no App Group.
 - Not verified: whether FCM writes non-ASCII as `\uXXXX` on the way to APNs. Counting each non-ASCII UTF-16 unit as 6 bytes covers both cases.
 
+## Notification Content extension (a button in the expanded notification)
+
+Checked on 2026-11-19 with Xcode 27.1 and the iOS 27 simulator, in a small test app and with `xcrun simctl push`. Not checked on a device.
+
+- It can write the clipboard: `UIPasteboard.general.string = text` from a button in its view (`UNNotificationExtensionUserInteractionEnabled` true) and from a category action handled in `didReceive(_:completionHandler:)`. `simctl pbpaste` read the button's text back. Extensions with no UI cannot do this on a device, so test a device before relying on it.
+- The app does not need to register the category. The extension shows for any notification whose `categoryIdentifier` matches `UNNotificationExtensionCategory` in its Info.plist. Only category actions need `setNotificationCategories`.
+- `simctl push` with `aps.category` does reach a content extension, unlike a service extension.
+- Not verified: a Notification Service extension setting `categoryIdentifier` on its mutable content, so the server need not send `category`. The API allows it.
+- Not verified: a local notification posted with the same identifier as the push's `apns-collapse-id` replaces the push. If the app does that, give its notification the same category, and let the extension read the text from it too.
+- Decrypt again in the content extension (it gets the original `userInfo`) instead of putting the whole plain text in the notification: the service extension shows only a preview.
+- On a copy, dismiss with `extensionContext?.dismissNotificationContentExtension()`. Without text, `performNotificationDefaultAction()` opens the app as a tap would.
+
 ## App Intents (Shortcuts) that call Dart
 
 Checked on 2026-11-08 with Xcode 27.1, the iOS 27 simulator, a debug build, a Flutter app using `UIScene` and an implicit engine.
@@ -62,9 +75,11 @@ Checked on 2026-11-08 with Xcode 27.1, the iOS 27 simulator, a debug build, a Fl
 - The simulator honours both entitlements with a personal (free) team: Xcode writes "simulated" entitlements (`*-Simulated.xcent` in DerivedData). Checked: the App Group container and its `UserDefaults`, and Keychain items in the shared group.
 - Swift unit tests: `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'id=<simulator id>' -only-testing:RunnerTests`. The console shows no test-case lines: read `xcrun xcresulttool get test-results tests --path <bundle>.xcresult`.
 - `xcrun swift-format lint <files>` is in Xcode; no install needed.
+- A small test app built with the iOS 27 SDK and no `UIApplicationSceneManifest` crashes at launch (`EXC_BREAKPOINT` in `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`, checked 2026-11-19). Give it a scene delegate.
+- Driving SpringBoard from XCUITest (checked 2026-11-19, Xcode 27.1, iOS 27 simulator), with no mouse helper: `XCUIApplication(bundleIdentifier: "com.apple.springboard")`. The permission prompt is `springboard.alerts.firstMatch`; tap its last button. The banner is `otherElements["NotificationShortLookView"]`; `press(forDuration: 1.5)` expands it, and a content extension's buttons show in the SpringBoard tree by their title. Have the test write a marker file in `/tmp` when it waits for the push, and push from the host when it appears.
 - `xcrun simctl push <device> <bundle id> <file>.apns` (with a `"Simulator Target Bundle"` key) shows the alert, but never runs a Notification Service extension, even with `mutable-content: 1`: the request is added through CoreSimulatorBridge, not APNs. It fails with UNErrorDomain 2003 "Source is not authorized" until notifications are allowed for the app (Settings, Apps, <app>, Notifications). Test the extension's logic with unit tests on the shared Swift files, and the extension itself with a real push.
 - Tapping in the simulator from a script, with no idb or other tool installed (checked 2026-11-08, macOS 26.6, Xcode 27.1, iOS 27 simulator): `simctl` has no tap, and System Events `click at` returns `missing value` without reaching the device screen. A real mouse event works: a few lines of Swift posting `CGEvent` `leftMouseDown` then `leftMouseUp` at a screen point to `.cghidEventTap` (build it with `swiftc`; the terminal needs Accessibility access, the same access that lets System Events read the window). Get the window with `tell application "System Events" to tell process "Simulator" to get {name, position, size} of every window`, raise it with `perform action "AXRaise" of (first window whose name starts with "<device name>")`, take `screencapture -x -R<x>,<y>,<w>,<h>`, and map image pixels back to points (the image is 2x on a Retina screen). This drives a custom keyboard too: focus a text field, then tap the globe key until the keyboard shows.
-- With that mouse helper (checked 2026-11-08, same setup): a long press needs the button held about 1.5 s between down and up; 0.9 s still counts as a tap. `xcrun simctl pbcopy <device>` returned without error but did not change the simulator's clipboard; `simctl pbpaste` reads text only (empty for an image, while `simctl pbinfo` lists the image type). Both `pbpaste` and `pbinfo` can hang: run them with a timeout.
+- With that mouse helper (checked 2026-11-08, same setup): a long press needs the button held about 1.5 s between down and up; 0.9 s still counts as a tap. `xcrun simctl pbcopy <device>` returned without error but did not change the simulator's clipboard (on 2026-11-19 it did, but the Simulator's pasteboard sync can put the Mac's clipboard back); `simctl pbpaste` reads text only (empty for an image, while `simctl pbinfo` lists the image type). Both `pbpaste` and `pbinfo` can hang: run them with a timeout.
 - Typing into the simulator from a script (checked 2026-11-08, same setup): neither System Events `keystroke` nor posted `CGEvent` key events (unicode string or key codes, with "Connect Hardware Keyboard" on) reached a text field; only menu shortcuts reached the Simulator app. With the hardware keyboard off (Cmd+Shift+K), tapping the keys of the on-screen keyboard with the mouse helper works. Avoid pasting from the Mac clipboard when a clipboard sync app runs there: it may sync a password.
 - Reading a Postgres `timestamptz` from REST in Swift: Postgres sends up to six fraction digits and drops the fraction when it is zero (`10:00:00+00:00`). An `ISO8601DateFormatter` with `.withFractionalSeconds` reads six digits (cut to milliseconds, as Dart's `millisecondsSinceEpoch`) but returns nil for a time without a fraction, and the default one returns nil for a time with one. Read the fraction apart, or try both formatters (checked 2026-11-08 with a Swift script on macOS 26.6; not checked on iOS itself).
 - FCM registers an iOS simulator token without an APNs key, but refuses every send to it with 401 "Invalid APNs credential" (`THIRD_PARTY_AUTH_ERROR`). Upload the APNs `.p8` key in Firebase (Project settings, Cloud Messaging) first; that key needs the paid Apple Developer Program.
