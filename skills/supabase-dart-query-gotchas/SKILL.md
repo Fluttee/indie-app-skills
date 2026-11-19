@@ -1,6 +1,6 @@
 ---
 name: supabase-dart-query-gotchas
-description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
+description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres; an upsert's on_conflict breaks (400, 42P10) after the primary key changes. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
 ---
 
 # Supabase Dart query gotchas
@@ -63,4 +63,12 @@ Unit-test both shapes.
 - Flutter `TextField(maxLength:)` counts grapheme clusters (`characters`): a family emoji is 1 but several code points.
 
 To match a server check, count `text.trim().runes.length`, trim the same way before sending, and show your own counter instead of relying on `maxLength`. Checked on the Dart side with unit tests (Dart 3.14, 2026-11-13).
+
+## 5. An upsert's `on_conflict` after the primary key changes
+
+Checked on 2026-11-19 against a Supabase project (PostgREST), with a hand-built REST request from a Swift app extension.
+
+- `POST /rest/v1/<table>?on_conflict=id` with `Prefer: resolution=ignore-duplicates` needs a unique key on exactly `(id)`. After the primary key became `(user_id, id)`, every request failed with 400, Postgres error 42P10 ("there is no unique or exclusion constraint matching the ON CONFLICT specification").
+- Without `on_conflict`, PostgREST uses the primary key. postgrest-dart's `upsert(..., ignoreDuplicates: true)` without `onConflict` sends no `on_conflict`, so the Dart side kept working while the native client broke.
+- When a migration changes a primary key or unique key, search every client for `on_conflict` / `onConflict` on that table, native extensions and hand-built URLs included, and drop it or name the new columns.
 

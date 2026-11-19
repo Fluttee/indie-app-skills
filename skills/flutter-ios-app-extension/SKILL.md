@@ -1,6 +1,6 @@
 ---
 name: flutter-ios-app-extension
-description: Add an iOS app extension (Share, Notification Service, Notification Content, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Use when a Flutter iOS app needs native code that runs without the app.
+description: Add an iOS app extension (Share, Notification Service, Notification Content, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Also Control Center controls that open an app link (OpenURLIntent fails with 1107). Use when a Flutter iOS app needs native code that runs without the app, or a control or widget button does nothing.
 ---
 
 # iOS app extension in a Flutter app
@@ -70,6 +70,34 @@ Checked on 2026-11-08 with Xcode 27.1, the iOS 27 simulator, a debug build, a Fl
 - Do not start a second, headless engine beside the app's to answer instead: plugins with one instance per app (firebase_messaging 17.0.1 keeps one `sharedInstance` and its channel) move to the newer engine and stay on it once it is destroyed.
 - A debug build starts much slower than release, so do not size a native timeout from it. In the case checked, `Supabase.initialize` alone took 3 to 4.5 s in a simulator debug build (JIT), in the foreground too, while a profile build (AOT) on a mid-range Android phone started Firebase, Supabase and SQLite in about 140 ms. The iOS simulator runs debug builds only: measure the start with a profile build on a device, and test the full path on the simulator with a longer wait.
 - Not verified: the same on a device, and on a release build.
+
+## Control Center controls that open an app link
+
+Checked on 2026-11-19 with Xcode 27.1 on the iOS 27.1 simulator, a `ControlWidgetButton` in a widget extension, and a Flutter app that reads links with an app-links plugin.
+
+- `ControlWidgetButton(action: OpenURLIntent(url))` does nothing: the control fails with error 1107 and the app never opens.
+- A custom `AppIntent` whose `perform` returns `.result(opensIntent: OpenURLIntent(url))` is not run either, with or without `openAppWhenRun`.
+- What works: a custom intent with `static let openAppWhenRun = true` whose `perform` (on the main actor) runs in the app and opens the app's own URL through a hook the app sets at launch:
+
+```swift
+enum ControlLinks { @MainActor static var open: ((URL) -> Void)? }
+
+@available(iOS 18.0, *)
+struct OpenThingControlIntent: AppIntent {
+  static let title: LocalizedStringResource = "Open Thing"
+  static let isDiscoverable = false
+  static let openAppWhenRun = true
+  @MainActor func perform() async throws -> some IntentResult {
+    ControlLinks.open?(URL(string: "myapp://thing")!)
+    return .result()
+  }
+}
+// In AppDelegate.didFinishLaunching, before `return super...`:
+// ControlLinks.open = { url in UIApplication.shared.open(url) }
+```
+
+- Compile the intent's file into both the app target and the widget extension target, so both get it in their `Metadata.appintents`. The control in the extension then runs `perform` in the app process, where the hook is set, and the link plugin receives the URL as from any other link.
+- Not verified: on a device, and from a cold start where the app was not running.
 
 ## Testing
 
