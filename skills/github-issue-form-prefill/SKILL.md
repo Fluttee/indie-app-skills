@@ -53,6 +53,8 @@ The schema also has an `upload` field type. Its keys were not checked, and an in
 
 - Build the URL with `URLComponents` / `URLQueryItem` (or your platform's equivalent). Newlines, `&`, `=` and `[ ]` are encoded for you.
 - `URLComponents` leaves `+` as is, and a query decoder may read it as a space (`1.2+beta` would become `1.2 beta`). Replace `+` with `%2B` in `percentEncodedQuery` after setting the items, and test it with a version that contains `+`.
+- Dart / Flutter (checked 2026-11-19 with unit tests, not yet opened on github.com): `Uri(queryParameters:)` writes a space as `+`. Build the query by hand with `Uri.encodeComponent`, which writes a space as `%20` and `+` as `%2B`, so neither turns into the other.
+- Leave out a value the app could not read (an "Unknown" placeholder, an empty build number) rather than sending it: the field then shows its placeholder for the user to fill in. On Windows, a device model of "PC" says nothing, and the OS string may already start with "Windows", so do not prefix the platform twice.
 
 ## 6. Keep app and form in sync
 
