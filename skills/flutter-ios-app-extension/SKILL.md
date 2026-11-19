@@ -99,6 +99,19 @@ struct OpenThingControlIntent: AppIntent {
 - Compile the intent's file into both the app target and the widget extension target, so both get it in their `Metadata.appintents`. The control in the extension then runs `perform` in the app process, where the hook is set, and the link plugin receives the URL as from any other link.
 - Not verified: on a device, and from a cold start where the app was not running.
 
+## Share extension: taking an image
+
+Checked 2026-11-19 (Xcode 27.1, iOS 27 simulator, unit tests only; not yet on a device):
+
+- Activation: add `NSExtensionActivationSupportsImageWithMaxCount` (an integer) to the `NSExtensionActivationRule` dictionary next to the text and web URL keys; the sheet then shows for a share that has any one of them.
+- Load text and web links first, then images. A file URL conforms to `public.url`, so a loader that turns any `URL` into text sends a photo's file path: skip `url.isFileURL` there.
+- Load the image with `loadFileRepresentation(forTypeIdentifier:)`, using the first registered type that conforms to `UTType.image` (keeps HEIC, JPEG, PNG as they are). The file is deleted once the handler returns: check its size there, and map it (`Data(contentsOf:options: .alwaysMapped)`) rather than read it into memory. Fall back to `loadItem`, which can give a `URL`, `Data` or `UIImage`.
+- Decode with ImageIO, not `UIImage`: `CGImageSourceCopyPropertiesAtIndex` reads the size and EXIF orientation from the header, and `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceCreateThumbnailFromImageAlways`, `kCGImageSourceCreateThumbnailWithTransform` and `kCGImageSourceThumbnailMaxPixelSize` draws it upright at the size asked, without decoding the full image first. Writing the `CGImage` with `CGImageDestination` keeps no metadata (location included).
+- Memory: a drawn image takes 4 bytes a pixel, so a 24 MP photo is about 96 MB, close to the extension's limit on its own. Cap the pixels drawn at once (12 MP is about 48 MB), and do not draw a second copy to check for transparent pixels on a large image (`CGImage.alphaInfo` of `.none`/`.noneSkip*` already says opaque).
+- Orientation 5 to 8 turns the image a quarter: swap width and height for the size the user sees. A JPEG with orientation other than 1 is best drawn again upright, since not every receiving decoder applies EXIF orientation (not verified per platform).
+- Queue before sending, as for text, but mark the file as in flight (for example a `.sending` extension, renamed when the send fails). The app becomes active while the extension still uploads (the user can switch apps with the sheet open), and without the marker it opens the same image to send a second time. Take an in-flight file only after the longest send can take, when iOS ended the extension.
+- Uploading a signed URL from Swift: set exactly the headers the signer returned, except `Content-Length`, which `URLSession.upload(for:from:)` sets from the body.
+
 ## Testing
 
 - The simulator honours both entitlements with a personal (free) team: Xcode writes "simulated" entitlements (`*-Simulated.xcent` in DerivedData). Checked: the App Group container and its `UserDefaults`, and Keychain items in the shared group.
