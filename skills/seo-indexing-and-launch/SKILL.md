@@ -1,6 +1,6 @@
 ---
 name: seo-indexing-and-launch
-description: Get a new app landing page indexed, diagnose why it does not rank, and earn its first backlinks. Covers Google Search Console (Domain vs URL-prefix property, sitemap, URL Inspection, empty Performance report), Bing Webmaster Tools and IndexNow, hosting and domain decisions (custom domain vs GitHub Pages, www redirect, Cloudflare Pages branch control, stray Workers builds), repo and URL renames, keyword research, awesome-list pull requests, and launch posts for Product Hunt, AlternativeTo, Show HN and Reddit. Use when the user asks "why can't Google find my site", "how do I get indexed", "where should I post my app", "submit to awesome list", or after a landing page goes live. On-page fixes are in the landing-page-seo skill.
+description: Get a new app landing page indexed, diagnose why it does not rank, and earn its first backlinks. Covers Google Search Console (Domain vs URL-prefix property, sitemap, URL Inspection, empty Performance report), Bing Webmaster Tools and IndexNow, hosting and domain decisions (custom domain vs GitHub Pages, www redirect, Cloudflare Pages branch control, stray Workers builds, moving Pages to Workers static assets), repo and URL renames, keyword research, awesome-list pull requests, and launch posts for Product Hunt, AlternativeTo, Show HN and Reddit. Use when the user asks "why can't Google find my site", "how do I get indexed", "where should I post my app", "submit to awesome list", or after a landing page goes live. On-page fixes are in the landing-page-seo skill.
 ---
 
 # SEO indexing and launch
@@ -51,6 +51,7 @@ Details: [references/hosting-and-domains.md](references/hosting-and-domains.md).
 - Prefer a custom domain over `user.github.io/repo` (robots.txt works, brand is clear, host can change without losing rank). A subdomain of a personal domain is fine.
 - One canonical host: `www` redirects to the apex (or the reverse); old hosts return 404 or 301; preview domains send `noindex`.
 - Restrict production deploys to the site branch; turn off previews for app branches; remove stray Workers or projects created by the import wizard.
+- Moving from Pages to Workers static assets: diff every URL before and after, swap the DNS record by hand, keep Pages until a Git build passes. Redirects become 307 and zone cache settings stop applying.
 - Renaming a repo or slug breaks GitHub Pages URLs (no redirect), external lists and app links. Rename early or not at all; plan every place that links to it.
 
 ### 4. Diagnose ranking

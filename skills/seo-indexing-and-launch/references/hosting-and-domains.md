@@ -45,6 +45,50 @@ Symptom: GitHub shows a failing `Workers Builds: <name>` check with "Preview cre
 
 If `www.domain` does not resolve, add a proxied `CNAME www` record (target the apex or the Pages domain) and a Redirect Rule `www` to apex with 301, preserving path and query. Check with `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://www.domain/`.
 
+## Moving a static site from Cloudflare Pages to Workers static assets
+
+Verified 20/11/2026 with Wrangler 4.165.0 on two static sites (one with a build step, one plain files on a site branch), both on zones in the same account.
+
+Config (`wrangler.jsonc` next to the output folder, no `main`):
+
+```jsonc
+{
+  "name": "<site>-site",
+  "compatibility_date": "<date>",
+  "assets": {
+    "directory": "./<output folder>",       // "." for plain files at the repo root
+    "not_found_handling": "404-page",      // 404.html with status 404, like Pages
+    "html_handling": "auto-trailing-slash" // same URL shapes as Pages
+  },
+  "routes": [{ "pattern": "<host>", "custom_domain": true }],
+  "workers_dev": false,   // one copy of the site, no noindex rule needed
+  "preview_urls": false
+}
+```
+
+- `_headers` and `_redirects` in the assets folder work as on Pages and are not served. Drop the `https://:project.pages.dev/*` noindex rule.
+- Assets folder at the repo root: add `.assetsignore` with `wrangler.jsonc`, `.gitignore`, `.git` and `.wrangler`. In a git worktree `.git` is a file and was listed as an asset until ignored.
+
+Safe cutover order:
+1. Record the live site first: for every built file, the clean URL, `.html` and trailing slash forms, plus redirects, a missing path and `/.well-known/*`. Keep status, `Location`, `Content-Type`, `Cache-Control` and a body hash.
+2. Deploy once with a throwaway config (`-c`, no route, `workers_dev: true`) and diff it against step 1.
+3. `wrangler deploy` with the route fails with code 100117 ("already has externally managed DNS records") while the Pages CNAME exists. `override_existing_dns_record: true` on `PUT /accounts/<id>/workers/domains` did not help either. The Wrangler OAuth token has no DNS scope, so delete the CNAME to `<project>.pages.dev` in the dashboard, then attach the domain at once (`wrangler deploy` or the same PUT). The site kept answering 200 during the switch, and the Worker took over within about a minute.
+4. Diff again on the real domain. Merge the config, then connect Workers Builds (Worker, Settings, Builds, Connect): repo, production branch, build and deploy commands, root directory under Advanced settings, untick preview builds. Connecting does not start a build, the first one waits for the next push, so merge the config before connecting or the first build runs without it.
+5. Wait for one push-triggered build to pass, then delete the Pages project (the only rollback until then):
+   - Detach the deactivated custom domain from the Pages project first (`DELETE /accounts/<id>/pages/projects/<project>/domains/<host>`). The Worker custom domain kept serving.
+   - `wrangler pages project delete` fails with code 8000076 when the project has many deployments (about 200 here). Delete the old deployments first (`DELETE .../deployments/<id>?force=true`, all except the canonical one), at about one request per second: faster calls hit rate limit 10429.
+
+Workers Builds notes:
+- Node version: the build read `.nvmrc` in the root directory (`22` gave Node 22.x).
+- Build watch paths: on a monorepo with root directory `/landing`, write the include path from the repo root (`landing/*`), as in the Cloudflare examples. With it, a docs-only push did not build. Not verified yet: the first push under `landing/` after setting it (check that it builds). Default is `*`, which rebuilds on every push.
+
+Differences seen after the move:
+- Redirects for `.html` and trailing slash are 307, Pages sent 308. Not configurable in `html_handling`.
+- `Content-Type` of HTML and text has no `; charset=utf-8`. HTML files need `<meta charset>`, and app clients should decode JSON as UTF-8 explicitly.
+- Zone features did not apply to the Worker responses: the zone Browser Cache TTL (Pages answered `max-age=14400` for CSS, JS and images, the Worker answers `max-age=0`) and Email Address Obfuscation. Set the cache in `_headers` to keep it.
+- 404 pages get the `Cache-Control` of the matching `_headers` rule (for example a missing `/assets/x.png` gets the asset cache). Pages answered `no-store`.
+- Web Analytics: a zone site with automatic setup still injects the beacon into the Worker HTML (checked on a custom domain). The beacon is injected only for browser-like requests: test with a browser User-Agent and `Accept: text/html`, plain curl gets none.
+
 ## App link files (iOS Universal Links, Android App Links)
 
 Both live under `/.well-known/` on the landing domain and must be served over HTTPS with status 200 and no redirect.
