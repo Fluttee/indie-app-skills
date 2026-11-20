@@ -1,0 +1,38 @@
+---
+name: flutter-ios-testflight-upload
+description: Upload a Flutter iOS build to App Store Connect (TestFlight) from the command line with the Apple ID already signed in to Xcode, no API key and no Transporter. Covers reusing the archive and ExportOptions.plist that `flutter build ipa` leaves, keeping the build number, the signing check before upload, and the dSYM warnings that do not block it. Use when an ipa is built and should go to TestFlight from a terminal or an agent.
+---
+
+# Flutter iOS: upload to TestFlight from the command line
+
+Checked 2026-11-20 on Flutter 3.50.0 and Xcode 27.1, automatic signing on a company team, the Apple ID of a team member signed in to Xcode (Settings, Accounts). One upload, which succeeded. Whether the build then passed App Store Connect processing was not checked in this run.
+
+## Steps
+
+1. `flutter build ipa --release`. It leaves:
+   - `build/ios/archive/Runner.xcarchive`
+   - `build/ios/ipa/<name>.ipa`, `DistributionSummary.plist`, `ExportOptions.plist`
+   - The generated `ExportOptions.plist` has `method` `app-store-connect`, `destination` `export`, `signingStyle` `automatic`, `teamID`, `manageAppVersionAndBuildNumber` `true`, `uploadSymbols` `true`
+2. Check the signing before anything leaves the Mac: `plutil -p build/ios/ipa/DistributionSummary.plist` lists the team id, the team name and one "iOS Team Store Provisioning Profile" per target (app and each extension). The app inside the archive is still signed "Apple Development"; the export re-signs it for distribution
+3. Copy the export options and turn them into an upload:
+
+```sh
+cp build/ios/ipa/ExportOptions.plist /tmp/upload.plist
+plutil -replace destination -string upload /tmp/upload.plist
+plutil -replace manageAppVersionAndBuildNumber -bool false /tmp/upload.plist
+xcodebuild -exportArchive \
+  -archivePath build/ios/archive/Runner.xcarchive \
+  -exportOptionsPlist /tmp/upload.plist \
+  -exportPath /tmp/ios-upload \
+  -allowProvisioningUpdates
+```
+
+4. Success ends with `Uploaded Runner` and `** EXPORT SUCCEEDED **` (about a minute for a 37 MB ipa)
+
+## Notes
+
+- `destination` `upload` sends the build with the Xcode account: no App Store Connect API key, no `altool`, no Transporter
+- `manageAppVersionAndBuildNumber` `false` keeps the version and build number from `pubspec.yaml`. With `true`, Apple's export option lets Xcode change the build number; what it would have changed was not tested
+- An upload is outward-facing and cannot be taken back: once a build number is uploaded, it cannot be reused. Raise the number after `+` in `pubspec.yaml` first
+- Warnings `Upload Symbols Failed. The archive did not include a dSYM for <Framework>.framework` appeared for the closed-source binary frameworks of Firebase Analytics, Google Mobile Ads and the User Messaging Platform. They did not stop the upload. Crash reports from those frameworks stay unsymbolicated
+- Export compliance questions per build: see the `ios-export-compliance` skill
