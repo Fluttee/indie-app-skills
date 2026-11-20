@@ -62,7 +62,7 @@ rg -n "${EX[@]}" -i "appl_|goog_|test_[A-Za-z0-9]{10,}|revenuecat|entitlement_id
 Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type.
 
 - Google Play: `references/google-play.md` (one-time product, purchase option, subscription and base plan, license testing, internal testing).
-- App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, `.p8` key, sandbox, EULA).
+- App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, prices per storefront, review screenshots in the local currency, `.p8` key, sandbox, EULA).
 - Write store names, descriptions and benefits from the paywall copy so the store and the app say the same thing.
 
 ### 3. Google Cloud service account (Android)

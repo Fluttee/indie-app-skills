@@ -21,7 +21,16 @@ Enroll in the **App Store Small Business Program** (15% instead of 30%). It is o
 | Localization | display name and short description in the app language |
 | Review Information | paywall screenshot + note for the reviewer |
 
-Status becomes **Ready to Submit**. The **first IAP must be submitted with an app version**: on the version page, section In-App Purchases, select it.
+Status becomes **Ready to Submit**. The **first IAP must be submitted with an app version**.
+
+How to submit them together (checked Nov 2026): the version page had no In-App Purchases section, even with the build selected. Instead:
+
+1. On each product page press **Add for Review**. The first one opens a **Draft Submission**, the next ones offer "Draft Submission (n)" or "Create New Submission": pick the draft
+2. Do the same on the **subscription group** page, otherwise the draft says "Your auto-renewable subscription must be submitted with its subscription group"
+3. On the version page (build selected) press **Add for Review** into the same draft
+4. The Draft Submission panel lists every item and enables **Submit for Review** once nothing is missing
+
+The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
 ## Subscriptions
 
@@ -29,6 +38,26 @@ Status becomes **Ready to Submit**. The **first IAP must be submitted with an ap
 2. In the group, one Auto-Renewable subscription per period: `monthly` (1 month), `weekly` (1 week) if sold. Each needs price, localization and a review screenshot.
 3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
+
+## Prices in other storefronts (checked Nov 2026)
+
+When the base country is a low-price currency, Apple's calculated prices snap to the nearest standard tier abroad. Two plans that differ at home can land on the same tier: a 1:2 weekly/monthly pair in a cheap currency showed $0.99 for both in the US and the same price in 153 of 175 storefronts.
+
+- After setting prices, compare plans per storefront, not only the base country. The pricing page "Download" or the per-plan "Starting Price" list shows every storefront.
+- Subscription: Edit Price > "Recalculate prices for all countries or regions" from a US price, then set the home country back by hand on the next step.
+- Non-consumable: Price Schedule > Base Country or Region > Edit, choose the US and its price, then set the home country by hand. This replaces the schedule, including Apple's pending exchange-rate changes. Fine before the product is live.
+- Check the ratios after: weekly below monthly, lifetime well above monthly (about 2x or more), everywhere.
+
+## Review screenshots in the local currency (checked Nov 2026, Xcode 27, iOS 27 simulator)
+
+The simulator could not sign in to a sandbox account (Anisette provisioning fails, 401), so StoreKit uses the US storefront and the paywall shows dollars. To capture the paywall with the home prices:
+
+1. Write a StoreKit Configuration file (`.storekit`, JSON) with `settings._storefront` (e.g. `VNM`), `settings._locale`, and the products: same product IDs, `displayPrice` in the local currency, subscriptions in one group. Xcode can also make a file synced from App Store Connect (File > New > StoreKit Configuration File), but only in the Xcode UI.
+2. Add a shared scheme copied from `Runner` with `<StoreKitConfigurationFileReference identifier = "<path>">` in `LaunchAction`. The path is relative to the folder that holds the `.xcodeproj` (`../Runner/X.storekit` for `ios/Runner/X.storekit`). A wrong path fails silently: the simulator log (`storekitd`) shows `deleteConfiguration` but no `saveConfigurationData`.
+3. A Flutter app picks the `Runner` scheme when no flavor is given, so `flutter run` and `flutter build` are not affected by the extra scheme.
+4. The file only applies when Xcode launches the app (Run, or AppleScript `run` on the workspace document with the scheme and run destination set). `flutter run` ignores it.
+5. To drive the Xcode-launched Flutter app through the VM service, attach the flutter tool first: expression evaluation fails with "No compilation service available" on the raw URL. Read the URL from the simulator log ("Dart VM service is listening on ..."), run `flutter attach -d <udid> --debug-url <url>`, and use the URL it prints.
+6. Test purchases under the file are local and the backend cannot validate them: capture only.
 
 ## Keys for RevenueCat
 
@@ -50,4 +79,4 @@ While iOS still uses a RevenueCat `test_` key:
 
 ## App Privacy
 
-Add **Purchases > Purchase History** (App Functionality). If the app shows ads with IDFA, Device ID used for tracking must also be declared.
+Add **Purchases > Purchase History** (App Functionality, plus Analytics if purchase events go to analytics). If the app shows ads with IDFA, Device ID used for tracking must also be declared.

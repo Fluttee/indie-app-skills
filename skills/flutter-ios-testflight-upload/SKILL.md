@@ -5,7 +5,7 @@ description: Upload a Flutter iOS build to App Store Connect (TestFlight) from t
 
 # Flutter iOS: upload to TestFlight from the command line
 
-Checked 2026-11-20 on Flutter 3.50.0 and Xcode 27.1, automatic signing on a company team, the Apple ID of a team member signed in to Xcode (Settings, Accounts). One upload, which succeeded. Whether the build then passed App Store Connect processing was not checked in this run.
+Checked 2026-11-20 on Flutter 3.50.0 and Xcode 27.1, automatic signing on a company team, the Apple ID of a team member signed in to Xcode (Settings, Accounts). Two uploads, both succeeded. The second (checked 2026-11-20) showed up in App Store Connect after about 15 minutes, already Valid, and could be selected on the app version right away (the app sets `ITSAppUsesNonExemptEncryption` to false, so no compliance question).
 
 ## Steps
 
