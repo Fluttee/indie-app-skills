@@ -1,6 +1,6 @@
 ---
 name: flutter-windows-release-folder
-description: Ship a Flutter Windows app as the build folder (zip, no installer). Use when a Windows build must start on a PC without Visual Studio, when adding InstallRequiredSystemLibraries to windows/CMakeLists.txt, or when a Release build fails in the install step. Excludes MSIX, installers and code signing.
+description: Ship a Flutter Windows app as the build folder (zip, no installer). Use when a Windows build must start on a PC without Visual Studio, when adding InstallRequiredSystemLibraries to windows/CMakeLists.txt, when a Release build fails in the install step, or when building the zip on GitHub Actions (runner label, minutes, zip separators, artifacts). Excludes MSIX, installers and code signing.
 ---
 
 # Flutter Windows release folder
@@ -45,3 +45,10 @@ install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
 - [ ] The version and build number raised (the `.exe` shows `pubspec.yaml`'s version in its file properties)
 - [ ] Started once from the unzipped folder, the runtime DLLs loaded from that folder (the module check above)
 - [ ] Without `.lib` and `.exp` files: the link step leaves them in `runner\Release` and the app does not use them
+
+## Building it on GitHub Actions
+
+- `windows-latest` and `windows-2025` now carry Visual Studio 2026: pin `windows-2022` for Visual Studio 2022 (checked 2026-11-20)
+- About 10 minutes a build for a mid-size app; the Flutter SDK cache was slower than a fresh install
+- Zip with `System32\tar.exe -a` for `/` in entry names; upload with `archive: false` so the artifact download is the zip itself
+- Details, testing a `workflow_dispatch` workflow from a branch, and what is not verified yet: `references/github-actions.md`
