@@ -1,6 +1,6 @@
 ---
 name: flutter-panel-needs-room
-description: Show an optional panel (a checklist, a tip card, an onboarding card) above a scrolling list in a Flutter Scaffold only while the list keeps enough height below it, and hide it when the keyboard is up, the phone is on its side or the font is large. Covers why MediaQuery.viewInsets reads 0 inside a Scaffold body, measuring with a LayoutBuilder around the Expanded list, and keeping the list from rebuilding on every keyboard frame. Use when a card above a list overflows or squeezes the list with the keyboard open, in landscape or at a large text size.
+description: Show an optional panel (a checklist, a tip card, an onboarding card) above a scrolling list in a Flutter Scaffold only while the list keeps enough height below it, and hide it when the keyboard is up, the phone is on its side or the font is large. Covers why MediaQuery.viewInsets reads 0 inside a Scaffold body, measuring with a LayoutBuilder around the Expanded list, and keeping the list from rebuilding on every keyboard frame. Also covers finishing a checklist panel: a short hold on the last tick, then "All set", a timer that cancels on undo or under another screen, a cross-fade that keeps state, and reduced motion. Use when a card above a list overflows or squeezes the list with the keyboard open, in landscape or at a large text size, or when a checklist should end visibly.
 ---
 
 # A panel above a list, only with room
@@ -48,6 +48,18 @@ class PanelOver extends StatelessWidget {
 - The list is built once by the screen and passed in as `child`. On each layout pass the builder returns the same instance, so Flutter does not rebuild the list; only the panel rebuilds.
 - Scale the threshold with `textScalerOf`: at 1.3 a 400 dp threshold becomes 520.
 - When there is no room, show nothing in the panel's place. Swapping in a smaller line makes it come and go as the keyboard opens and closes.
+
+## Finishing a checklist panel
+
+Checked on Flutter 3.50.0 and flutter_riverpod 3.5.0 (2026-11-20) in widget tests. The motion is not yet checked on a device.
+
+- Let the last tick be seen before the panel goes: when every step is done, start a `Timer` (about 1.2 s) in the checklist's `State`, then close the panel for good and show a one-line "All set" for that run. Do not schedule it from `build` (`addPostFrameCallback` plus `Future.delayed`): that queues one per rebuild and nothing cancels it.
+- Cancel the timer when a step goes back to "to do" (a setting turned off again), in `dispose`, and while `ModalRoute.of(context)?.isCurrent` is false. The last step is usually done on a screen pushed over the list, so the wait should start back on it. In a widget test, let a frame pass between a state change and the timer's time: one `pump(duration)` fires timers before it rebuilds.
+- A Riverpod consumer under a full-screen route does not rebuild until it shows again (see `flutter-riverpod-3-gotchas`), so the route check mainly covers a dialog over the list (not verified with a dialog).
+- Cross-fade panel, "All set" and later lines with one `AnimatedSwitcher` keyed by kind. Its `layoutBuilder` receives the outgoing children: wrap them in `IgnorePointer` and `ExcludeSemantics` so a fading button takes no tap, and give the wrapper the child's key, or the outgoing child is built anew and its `State` (and timer) restarts.
+- Reduced motion (`MediaQuery.disableAnimationsOf`): no wait and no animation. Skip `AnimatedSize` entirely rather than giving it `Duration.zero`: in a widget test that asserted "RenderAnimatedSize was mutated in its own performLayout" (seen on Flutter 3.50.0, not checked on other versions).
+- Count and progress: a "1 of 3" text in `Semantics(liveRegion: true)` and the bar in `ExcludeSemantics`, so a screen reader hears the count once. Each done row reads "<step>, done".
+- A desktop step that needs a global shortcut: ask the user to set one rather than shipping a default, which can take a key another app already uses.
 
 ## Tests
 

@@ -53,6 +53,7 @@ A widget test that overrides the provider with a failing future sees this at onc
 
 Checked on riverpod 3.5.0 (2026-11-10): `flutter_riverpod` pauses a widget's subscriptions while the widget is not visible (`consumer.dart`, `sub.pause()`), for example a tab kept alive by an indexed stack.
 
+- The same holds under a route pushed over the screen (its `TickerMode` turns off): a `ConsumerWidget` there does not rebuild for a provider change until the route on top is popped. Checked on flutter_riverpod 3.5.0 (2026-11-20) in a widget test: a change made while covered reached the widget only after `pop`. Work started from a rebuild (a delayed "done" step) therefore starts on return. A dialog likely leaves the route below visible and its `TickerMode` on (not verified): there, check `ModalRoute.of(context)?.isCurrent`.
 - Build the stream with `Stream.periodic`, which stops its timer while paused. Do not add from a `Timer.periodic` inside `Stream.multi` or a `StreamController`: the timer keeps running and the paused stream buffers every tick (read from the source, not measured in a run).
 
 ```dart
