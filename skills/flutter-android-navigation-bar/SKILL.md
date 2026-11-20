@@ -1,6 +1,6 @@
 ---
 name: flutter-android-navigation-bar
-description: Diagnose and fix the Android system navigation bar in a Flutter app on Android 15+ edge-to-edge, especially with 3-button navigation. Covers a dark bar (scrim) in the light theme, a bar color that only matches the theme on some pages, a dark bar during the launch and splash that turns right on the first page, a floating or custom bottom bar that sits flush on the system buttons, content showing between the buttons, and dark pages that need a dark bar in both themes. Uses SystemUiOverlayStyle through AnnotatedRegion, systemNavigationBarContrastEnforced, and viewPadding to tell 3-button from gesture navigation. Use when a user reports "the navigation bar is dark in light mode", "the nav bar only matches the theme on the home screen", "the bar is dark on the splash", "the tab bar touches the Android buttons", "content shows under the back/home buttons", or asks how to style the Android navigation bar on Android 15 or 16.
+description: Diagnose and fix the Android system navigation bar in a Flutter app on Android 15+ edge-to-edge, especially with 3-button navigation. Covers a dark bar (scrim) in the light theme, a bar color that only matches the theme on some pages, a dark bar during the launch and splash that turns right on the first page, a floating or custom bottom bar that sits flush on the system buttons, content showing between the buttons, and dark pages that need a dark bar in both themes. Uses SystemUiOverlayStyle through AnnotatedRegion, systemNavigationBarContrastEnforced, and viewPadding to tell 3-button from gesture navigation. Use when a user reports "the navigation bar is dark in light mode", "the nav bar only matches the theme on the home screen", "the bar is dark on the splash", "the tab bar touches the Android buttons", "content shows under the back/home buttons", "the keys of our own keyboard sit under the navigation buttons", or asks how to style the Android navigation bar on Android 15 or 16.
 ---
 
 # Flutter Android navigation bar
@@ -26,6 +26,7 @@ This skill is project-agnostic. Thresholds, gaps and widget names below are exam
 - "This dark page needs a dark navigation bar in the light theme too".
 - "The bar is dark on the splash and turns right on the home screen".
 - Questions about `systemNavigationBarColor` having no effect on Android 15+, or about `systemNavigationBarContrastEnforced`.
+- The app's own keyboard (an `InputMethodService`) has its bottom keys under the 3 buttons. See [The app's own keyboard](#the-apps-own-keyboard-inputmethodservice).
 
 Not for: the status bar only, iOS-only issues, or non-Flutter apps.
 
@@ -129,6 +130,29 @@ Checked on 2026-11-09 with Flutter 3.47.7, in widget tests.
 - **Screen readers.** `Semantics(button: true, label: ..., excludeSemantics: true)` around an `InkWell` drops the InkWell's tap action: TalkBack can focus the tab but not open it. Pass `onTap` to the `Semantics` too. `tester.tap(find.bySemanticsLabel(...))` taps by position and does not catch this; `tester.semantics.tap(find.semantics.byLabel(...))` does (needs `tester.ensureSemantics()`).
 - **Animated active pill.** If the active tab grows with `AnimatedSize` and is `Flexible` (so its label can ellipsize on narrow screens or large text), the old pill is still shrinking for a few frames and the new one gets less than its icon and padding: a `RenderFlex overflowed` error in debug. Put a `ConstraintsTransformBox(clipBehavior: Clip.hardEdge, constraintsTransform: (c) => c.copyWith(maxWidth: max(c.maxWidth, <icon + padding>)))` around the pill content: it clips without the overflow error. A test at 360dp width with `textScaleFactorTestValue = 2` reproduces it.
 
+## The app's own keyboard (InputMethodService)
+
+Checked on 2026-11-20 on a Pixel 7a, Android 16 beta (SDK 36), 3-button navigation, app `targetSdk` 36. Not checked yet: Android 15 itself, gesture navigation.
+
+- An IME window is edge to edge too. `adb shell dumpsys window windows` shows the `InputMethod` window with `pfl=EDGE_TO_EDGE_ENFORCED`, `fitSides=LEFT TOP RIGHT` (no bottom), and a frame down to the bottom of the screen. A native input view with no inset handling draws its last row under the back, home and recents buttons. Gboard looks fine, so the bug is easy to blame on the system.
+- Fix in `onCreateInputView`: pad the root view's bottom by the navigation bar inset. Its background then fills the area under the buttons.
+
+```kotlin
+view.setOnApplyWindowInsetsListener { v, insets ->
+    val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+    } else {
+        0
+    }
+    v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
+    insets
+}
+```
+
+- The framework API is enough (no androidx.core needed): the system lays an IME out edge to edge only on Android 15+, and below API 30 the code pads nothing.
+- `windowOptOutEdgeToEdgeEnforcement` is no way out: Android 16 ignores it for `targetSdk` 36.
+- To check: `adb shell ime set <package>/.<Service>` shows the keyboard (save `settings get secure default_input_method` first and set it back after), focus a text field, screenshot.
+
 ## Approval points
 
 Ask before:
@@ -155,3 +179,4 @@ Ask before:
 - [ ] Gesture navigation and iOS look the same as before.
 - [ ] Opening the keyboard does not make the bottom bar jump.
 - [ ] Android 14 or lower: the bar color follows the theme (the color field still applies there).
+- [ ] An app keyboard (IME), 3-button navigation: its last row of keys sits above the buttons.
