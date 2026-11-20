@@ -60,7 +60,7 @@ Details, sizes and the render script: [references/screenshots.md](references/scr
 - Frame: for the App Store use no device frame or only an Apple-looking one; a generic or Android-looking frame on iPhone screenshots risks rejection. A rounded screen with the real status bar reads as an iPhone and is safe on both stores.
 - Sizes: read each device tab's "Supported sizes" line in App Store Connect before rendering. The required iPhone tab changes over time (late 2026: medium display, 1206x2622, no 6.9-inch tab).
 - Captures: no ads and no Pro. Turn ads off, leave Pro off. Drive a Flutter app with the flutter-vm-drive skill so captures can be redone.
-- Render with HTML and headless Chrome (`scripts/render_store_shots.py`, needs Pillow; options for landscape, the Dynamic Island and matching an existing set), then build a contact sheet and show it. Show full-resolution crops when the user doubts sharpness; small previews look blurry.
+- Render with HTML and headless Chrome (`scripts/render_store_shots.py`, needs Pillow; options for landscape, the Dynamic Island and matching an existing set), then build a contact sheet and show it. Commit the inputs (raw captures, shots files, fonts CSS, a README with the commands) in the app repo so the set can be rendered again. Show full-resolution crops when the user doubts sharpness; small previews look blurry.
 - Keep sets the user wants to keep (for example the tablet set) and replace the old files only after approval. File names may change with the new order, so list the old files before deleting.
 
 ### 3b. App Store header and search results (optional)

@@ -50,13 +50,18 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
 `python3 scripts/render_store_shots.py <raw_dir> <out_dir> <preset> --shots shots.json [--font-css fonts.css] [--bg '#174EA6']`
 
 - One HTML page per image: caption on a brand color, the capture inside a rounded screen with a soft shadow. Corner radius about 55/402 of the screen's short side matches a modern iPhone.
-- Presets: `play_phone`, `appstore_6_3`, `appstore_6_9`, `ipad_13`, and landscape `play_phone_land` (1920x1080) and `appstore_6_3_land` (2622x1206) for screens that only make sense on their side. Both stores accepted landscape images in a portrait set (2026-11). Keep the first 3 images portrait: they show in search results. Add a preset for Play tablets when needed.
+- Presets: `play_phone`, `appstore_6_3`, `appstore_6_9`, `ipad_13`, and landscape `play_phone_land` (1920x1080) and `appstore_6_3_land` (2622x1206) for screens that only make sense on their side. Both stores accept a landscape image in a portrait set, but they show it differently (checked 2026-11):
+  - Google Play shows it landscape. Use `play_phone_land`.
+  - The App Store turns it 90 degrees to fit the portrait carousel, so its caption reads sideways. Render it with the portrait preset instead, same flags as the rest of the set (`--island`, `--flow`): the script turns a landscape capture upright (top of the phone at the top), so the caption reads normally and only the screen content lies on its side.
+  - Both from one capture: put the landscape `<id>.png` in the raw folder and add `"landscape_in": ["play_phone"]` to that shot. `play_phone` then renders it with `play_phone_land`, `appstore_6_3` renders it turned.
+- Keep the first 3 images portrait: they show in search results. Add a preset for Play tablets when needed.
 - `--island`: iOS simulator screenshots have no Dynamic Island. Paint it so the screen reads as an iPhone (top of a portrait capture, left of a landscape one, so turn the phone with its top to the left before capturing).
 - `--flow` (bleed presets only): the screen sits right under the caption, so its top moves with the number of caption lines. Use it to add images to a set made that way: measure the old set first (screen left, right and top edges on 2 images with different caption lines) and compare one re-render of an old image with the original before rendering new ones. Without it, the caption block has a fixed height and every screen starts at the same spot.
 - Adding images to an existing set: render with the same font, colors, preset and options as the set, and check one re-rendered old image against the original. A font file path that moved (an old worktree) falls back silently to a system font, so look at the caption font in the output.
 - Keep headlines to 2 lines and subtitles to 1: the caption block has a fixed height so the screen sits at the same spot on every image.
 - `bleed` presets let the screen run off the bottom edge so the device stays large and identical on every image; it is fine for the bottom of the app to be cut.
-- Fonts: inline `@font-face` rules with absolute `file://` URLs (self-hosted woff2 from the website works well). Paths passed to the script must be absolute or are resolved to absolute.
+- Fonts: a CSS file with `@font-face` rules (self-hosted woff2 from the website works well). `url()` paths may be relative to the CSS file, so the file can live in the app repo.
+- Keep the inputs in the app repo, next to the store images: the raw captures (`raw/<id>.png`), one shots file per set (order and captions differ per store), the fonts CSS and a README with the exact render command and flags per set. Without them a later fix means hunting through old chats and temp folders, and lost captures must be taken again.
 - Output files are numbered in store order: `01_<id>.png`.
 
 ## 4. Review
