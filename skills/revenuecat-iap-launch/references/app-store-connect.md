@@ -32,6 +32,8 @@ How to submit them together (checked Nov 2026): the version page had no In-App P
 
 The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
+Cancelling a submission (App Review > the submission > Cancel Submission) pulls every item out of it: the products and the group turn **Developer Rejected** and the version too. Pressing Add for Review on the version page alone then sends only the app. To resubmit after a cancel (for example to change a review screenshot), redo steps 1 to 4 for every product, the group and the version, and check the draft lists all of them before Submit for Review. If an app-only submission already went out, cancel it and redo the full draft.
+
 ## Subscriptions
 
 1. **Monetization > Subscriptions**: create a Subscription Group (e.g. `Pro`) with a localization.
