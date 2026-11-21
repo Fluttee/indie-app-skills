@@ -15,6 +15,11 @@ Checked 2026-11-10 with Flutter 3.47.7, `http` 1.6.0 and `image_picker` 1.2.4. A
   - The install id must not be the account or the sync device id. Then a feedback is not tied to an account unless the user types an email.
 - The server checks the image type from the file's first bytes, not from `Content-Type`.
 - The server refuses a multipart body without `Content-Length`. `http`'s `MultipartRequest` sets it.
+- Server limits for an endpoint with no app auth (decided 2026-11-21; unit tested, not under real traffic):
+  - Read a JSON body through the stream with a byte cap. `request.text()` buffers all of a chunked body, which has no `Content-Length` to check first.
+  - Install ids are made by the client, so count per IP too, per hour and per day, and add a daily cap over everyone. Keep the per-IP daily limit well under the global one, or one IP can fill it and lock everyone out.
+  - Give each IP a share of the daily screenshot budget, or one sender uses the day's budget.
+  - Answer every cap with `429`, so the app keeps the feedback and tries later. A retry of a stored id still answers "duplicate" at the cap: check the id first.
 
 ## 2. Keep or drop a saved feedback
 

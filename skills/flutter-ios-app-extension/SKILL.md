@@ -1,6 +1,6 @@
 ---
 name: flutter-ios-app-extension
-description: Add an iOS app extension (Share, Notification Service, Notification Content, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Also Control Center controls that open an app link (OpenURLIntent fails with 1107). Use when a Flutter iOS app needs native code that runs without the app, or a control or widget button does nothing.
+description: Add an iOS app extension (Share, Notification Service, Notification Content, widget) to a Flutter app, share the Keychain and an App Group with it, and use the app's signed-in session from Swift without breaking the app's own session. Also Control Center controls that open an app link (OpenURLIntent fails with 1107). Also App Intents that run on a locked phone (authenticationPolicy). Use when a Flutter iOS app needs native code that runs without the app, a control or widget button does nothing, or a Shortcut reads private data.
 ---
 
 # iOS app extension in a Flutter app
@@ -131,3 +131,15 @@ Checked 2026-11-19 (Xcode 27.1, iOS 27 simulator, unit tests only; not yet on a 
 - On a device: App Groups and shared Keychain groups need the paid Apple Developer Program; a personal team cannot sign them for a device (from Apple's capability list, not tried).
 - The Share sheet itself, end to end, was not driven from a script.
 - A Notification Service extension opening a real APNs push, on the simulator or a device, and reading the Keychain while the phone is locked after the first unlock.
+
+## App Intents run on a locked phone
+
+- An `AppIntent` runs while the phone is locked unless it says otherwise: Apple's docs give `authenticationPolicy` a default of `.alwaysAllowed`. An App Shortcut with a Siri phrase can then read or send private data from a locked phone (after the first unlock).
+- For an intent that returns or sends user data, set:
+
+```swift
+static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+```
+
+- An intent with `openAppWhenRun = true` opens the app, which needs an unlock anyway.
+- Checked on 2026-11-21: it compiles with a simulator build (Xcode, iOS 27 SDK). Not verified on a device: that Siri asks for the unlock on a locked phone.

@@ -60,6 +60,23 @@ Without it, someone can allow your new device from **their** account, and your d
 
 - Ephemeral X25519 on the approving device, HKDF-SHA256 with both public keys as salt and a versioned context plus the request id as info, AES-256-GCM with the request id as AAD. Send base64url of sender public key, nonce, ciphertext and tag.
 - The new device checks the unwrapped key against the account's key check data (as the PIN screen would) before using it; a key that does not open is dropped and the PIN is asked.
+- A low-order X25519 public key gives an all-zero shared secret, and some libraries throw on it. Derive the wrapping key inside the same `try` as the decrypt, so a bad key in a wrap means "no key", not a crash.
+
+## Bind the key to the QR (decided 2026-11-21)
+
+The key check above does not stop a server that answers with its own wrapped key and its own key check data: the new device then encrypts with a key the server knows. And a typed code proves the public key, not that the user stands at the new device: an attacker can send a link or read a code to the victim ("pick 42 to confirm") and receive the key.
+
+- The new device makes 32 random bytes, the link secret, and puts them only in the QR's URL fragment (never sent to the server). Mix them into the HKDF input key material (shared secret then link secret) and bump the context version.
+- The new device unwraps only with its own link secret, so a wrap the server made does not open.
+- A typed code carries no secret: it signs in only, and the new device asks for the PIN. An older app's QR without the secret: the same.
+- Reverse flow (the signed-in device shows an invite QR): the invite's MAC key is already a secret only the QR carries. Use it as the link secret.
+- The "Send Encryption Key" switch on the approving device starts **off**, also for a link opened from a message. The user turns it on for each link.
+- Not verified on a device yet: the full scan with the key on, both directions.
+
+## Device link and re-authentication
+
+- Read in the GoTrue source on 2026-11-21 (`verify.go`, not tested live): every `POST /verify` type (`magiclink`, `email`, `signup`, `recovery`) records the amr method `otp`. A session from a device link looks like a fresh email-code sign-in, with a new timestamp.
+- So "signed in within N minutes" cannot stand in for a proof on account deletion, email change or similar: anyone at a device left signed in can link a device of their own and get a fresh session. For an account with an email, always ask for its password or a fresh emailed code, and count the tries per account (for example 10 in 10 minutes). Keep the recent sign-in path only for accounts with no email, which cannot use a device link.
 
 ## Checklist
 
@@ -67,6 +84,8 @@ Without it, someone can allow your new device from **their** account, and your d
 - [ ] Match number out of three; a wrong pick refuses the request for good
 - [ ] Atomic claim before minting the token; claim restored if minting fails
 - [ ] Full email confirm on the new device; no email means refuse
+- [ ] Key wrap mixes in a secret only the QR carries; a typed code sends no key; key switch off by default
+- [ ] Sensitive actions ask for a password or code, not a recent sign-in, on accounts with an email
 - [ ] Anonymous `start` rate limited by `x-real-ip` (Supabase), keyed hash stored
 - [ ] Rows expire and are deleted by a job; table unreadable by clients
 - [ ] Widget tests: confirm view, Cancel, leaving the screen, offline retry, refused token
