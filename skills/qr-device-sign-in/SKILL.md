@@ -76,7 +76,9 @@ The key check above does not stop a server that answers with its own wrapped key
 ## Device link and re-authentication
 
 - Read in the GoTrue source on 2026-11-21 (`verify.go`, not tested live): every `POST /verify` type (`magiclink`, `email`, `signup`, `recovery`) records the amr method `otp`. A session from a device link looks like a fresh email-code sign-in, with a new timestamp.
-- So "signed in within N minutes" cannot stand in for a proof on account deletion, email change or similar: anyone at a device left signed in can link a device of their own and get a fresh session. For an account with an email, always ask for its password or a fresh emailed code, and count the tries per account (for example 10 in 10 minutes). Keep the recent sign-in path only for accounts with no email, which cannot use a device link.
+- So "signed in within N minutes" cannot stand in for a proof on account deletion, email change or similar: anyone at a device left signed in can link a device of their own and get a fresh session. For an account with an email, always ask for a fresh emailed code (or a fresh sign-in with an identity provider whose user the server matches to the account), and count the tries per account (for example 10 in 10 minutes). Keep the recent sign-in path only for accounts with no email, which cannot use a device link.
+- The password is no proof either. Read in the GoTrue source on 2026-11-21 (`user.go`, `UserUpdate`, not tested live): with "Secure password change" on, a reauthentication nonce is asked only when the session is over 24 hours old, and the current password only when "Require current password" is on and the user has one. A device-link session is new, so it can set a password of its own choosing and then pass a password check. Verify the code server-side by calling `POST /verify` with the raw code and the account's email: a device link only hands its client a hashed token, so it cannot mint that code.
+- The emailed code is only as strong as the email: keep "Secure email change" on (a change confirmed at both addresses), or a session moves the email to one it reads and gets the code there. Reasoned from the setting, not tested live.
 
 ## Checklist
 
@@ -85,7 +87,7 @@ The key check above does not stop a server that answers with its own wrapped key
 - [ ] Atomic claim before minting the token; claim restored if minting fails
 - [ ] Full email confirm on the new device; no email means refuse
 - [ ] Key wrap mixes in a secret only the QR carries; a typed code sends no key; key switch off by default
-- [ ] Sensitive actions ask for a password or code, not a recent sign-in, on accounts with an email
+- [ ] Sensitive actions ask for an emailed code, not a password or a recent sign-in, on accounts with an email
 - [ ] Anonymous `start` rate limited by `x-real-ip` (Supabase), keyed hash stored
 - [ ] Rows expire and are deleted by a job; table unreadable by clients
 - [ ] Widget tests: confirm view, Cancel, leaving the screen, offline retry, refused token
