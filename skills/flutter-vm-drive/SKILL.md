@@ -1,6 +1,6 @@
 ---
 name: flutter-vm-drive
-description: Drive a running Flutter debug app on a simulator, emulator or desktop by script through the Dart VM service, with nothing added to the app and no UI test target. Tap by visible text, tooltip or key, drag without a fling, jump a list, type into a field, read the visible texts, evaluate any Dart expression, and take screenshots. Use when the user asks to click through the app, reproduce a flow, check a screen on a device, take captures for store screenshots or docs, or when computer use and tools like AXe or idb are not available.
+description: Drive a running Flutter debug app on a simulator, emulator or desktop by script through the Dart VM service, with nothing added to the app and no UI test target. Tap by visible text, tooltip or key, drag without a fling, jump a list, type into a field, read the visible texts, evaluate any Dart expression, take screenshots and record screen videos. Use when the user asks to click through the app, reproduce a flow, check a screen on a device, take captures for store screenshots or docs, record app footage for social videos, or when computer use and tools like AXe or idb are not available.
 ---
 
 # Drive a Flutter app through the VM service
@@ -69,6 +69,21 @@ The same pattern reaches a service passed to widgets (for example `.<serviceFiel
 - Clean status bar for captures: `xcrun simctl status_bar <udid> override --time 09:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`. Clear it after with `xcrun simctl status_bar <udid> clear`.
 - Android: `adb exec-out screencap -p > <file>.png` (set `ANDROID=1` for `shot`).
 - For store images with captions, see the store-listing-aso skill.
+- Hide the DEBUG banner without a code change: evaluate `WidgetsApp.debugAllowBannerOverride = false`, then hot reload so the app rebuilds. A hot restart resets it, set it again after one (verified 2026-11-21, Flutter 3.47, iOS simulator).
+
+## 5. Screen recordings (verified 2026-11-21, Xcode 26, iOS simulator)
+
+- Record: `xcrun simctl io <udid> recordVideo --codec=h264 --force <file>.mp4`. Start driving only after it prints "Recording started" on stderr, and stop it with SIGINT (Ctrl+C), not SIGKILL, or the file is not finalized.
+- **Only changed frames are written.** The file is variable frame rate and a static screen adds no frames: a 5 s recording of a still screen came out as one frame of 0.07 s, and a still tail after the last change is cut. Record while something moves, and build a still ending in the editor by holding one frame. Force a constant rate when editing (`ffmpeg -vf fps=30`).
+- **Cut between still scenes, not mid-scroll.** A crossfade while the footage still moves looks broken. Record one slow scroll per clip (still, scroll, stop). Find the scroll from the frame timestamps (`ffprobe -show_entries frame=pts_time`): a gap over about 0.25 s between frames is a still screen. Cut from about 0.5 s before the scroll starts to the last frame, then clone that last frame (`ffmpeg -vf "fps=30,tpad=stop_mode=clone:stop_duration=0.6"`) so the scene rests before the next fade.
+- **Do not cut these recordings with `-ss` before `-i`.** A seek that lands in a still gap drops the still frame before it, so the part opens on the next change and ffmpeg repeats that first frame to fill the start: a frozen frame, then a jump (a fading text overlay shows half faded, then pops in). Read from the start and cut after the constant rate: `-vf "fps=30,trim=start=<s>,setpts=PTS-STARTPTS"` (verified 2026-11-21, ffmpeg 8.0.1).
+- **Smooth scroll for video:** `drag` and `jump` look abrupt on video. Call `position.animateTo(<px>, duration: ..., curve: Curves.easeInOut)` on the `ScrollableState`, then wait the same duration before the next step.
+- **Pick the scrollable of the page on top.** Pages below a pushed route stay mounted, so the first `ScrollableState` in the tree can belong to them. Filter with `ModalRoute.of(element)?.isCurrent == true` and `position.axis == Axis.vertical`.
+- **Wait for async content** before recording: poll `position.hasContentDimensions && position.maxScrollExtent > <some px>` instead of a fixed sleep.
+- An image viewer that only dims the background (no zoom) looks like nothing happened on video. Scroll slowly over the image and zoom in the editor instead.
+- **Close a dropdown menu or other popup:** it is a `PopupRoute` on top. Find an element whose `ModalRoute.of(e)` is a `PopupRoute` and `isCurrent`, then `Navigator.of(e).pop()`. Its list is the current route's scrollable while it is open.
+- **For a 9:16 social video,** scale the phone recording to the frame width and crop the height. This drops the status bar and the home bar, so no status bar override is needed and there are no side bars. Padding the narrower phone screen to 9:16 looks like a broken frame.
+- An evaluate sent in the first seconds after `flutter run` finishes can fail inside Flutter's error reporting. Wait until the first screen is up, then retry.
 
 ## Do not
 
