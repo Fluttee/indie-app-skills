@@ -43,4 +43,5 @@ Give up when the app does not come to the front in time. Pasting into whatever a
 
 - The switch is on but the app still asks: quit and relaunch first. If it still asks, the list may hold an old entry for another build with the same name. Reset and allow again:
   `tccutil reset Accessibility <bundle-id>` and `tccutil reset PostEvent <bundle-id>`, remove leftover entries with `−`, relaunch, press Allow, turn it on, relaunch.
+- The entry is tied to the build's signature, not only its bundle id (verified 2026-11-22). Builds of the same app signed differently (a Debug build with Apple Development, an archive with Developer ID or another team, an App Store build) look like one app in the list but only one of them matches the switch. Run the build that was allowed, or reset and allow the one being run. `codesign -dr - <App>.app` shows the requirement a build carries.
 - A crash report from `IMAutomaticHistoryDeletionAgent` (parent `launchd_sim`, in `_dispatch_ios_simulator_memorypressure_init`) comes from an iOS Simulator, not from the app. Ignore it.

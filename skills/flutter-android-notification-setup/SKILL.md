@@ -1,6 +1,6 @@
 ---
 name: flutter-android-notification-setup
-description: Checklist for Flutter apps on Android that show notifications with flutter_local_notifications, alone or for FCM pushes (firebase_messaging). Covers the notification icon that release builds strip, the Android 13+ POST_NOTIFICATIONS runtime ask, one plugin init per isolate so taps are not lost, a cold-start tap that arrives twice, data-only pushes the app words itself, and the firebase_messaging 17 token API deprecation. Use when adding reminders or push to a Flutter Android app, when notifications work in debug but not in release, or when a tap on a notification does nothing.
+description: Checklist for Flutter apps on Android that show notifications with flutter_local_notifications, alone or for FCM pushes (firebase_messaging). Covers the notification icon that release builds strip, the Android 13+ POST_NOTIFICATIONS runtime ask, one plugin init per isolate so taps are not lost, a cold-start tap that arrives twice, data-only pushes the app words itself, the firebase_messaging 17 token API deprecation, and action buttons that do nothing after the app is swiped away on Xiaomi. Use when adding reminders or push to a Flutter Android app, when notifications work in debug but not in release, or when a tap on a notification does nothing.
 ---
 
 # Flutter Android notification setup
@@ -44,3 +44,14 @@ Not verified yet: delivery while the app is swiped away when Firebase is started
 ## 5. firebase_messaging 17 token APIs
 
 `getToken`, `onTokenRefresh` and `deleteToken` are deprecated in favor of Firebase Installation IDs (`register()`, `onRegistered`, `unregister()`). FID mode is opt-in through an Android manifest flag, and FCM HTTP v1 then targets an `fid` field instead of `token`. The token APIs still work (checked 2026-11-16); keep them with `// ignore: deprecated_member_use` and plan the move server and app together. Source: [Best practices for FCM registration management](https://firebase.google.com/docs/cloud-messaging/manage-tokens).
+
+## 6. Action buttons after the app is swiped away (Xiaomi)
+
+Checked 2026-11-22 on Xiaomi HyperOS 1.0 (Android 13) with flutter_local_notifications 22.3.3.
+
+An action with `showsUserInterface: false` (for example a "Copy" button) goes to the plugin's `ActionBroadcastReceiver`. It cancels the notification natively, then starts a background FlutterEngine to run the `@pragma('vm:entry-point')` callback, without `goAsync()`.
+
+- Verified: with the app swiped away, the notification closed but the Dart callback never ran. Logcat showed the cold-started process frozen by the system's power manager or killed by `lowmemorykiller` before Dart started. The same button worked on Samsung.
+- Verified: a native Kotlin `BroadcastReceiver` that does the work synchronously in `onReceive` (here a clipboard write, which Android allows from the background) works on the same phone with the app swiped away.
+- So for an action that must work then, build that notification natively (a method channel in a local plugin, callable from the FCM background isolate) and point the action's `PendingIntent.getBroadcast` at your own receiver. The plugin gives no way to change its action's intent. `showsUserInterface: true` works but opens the app.
+- Not verified yet: the full native notification on the device. Recheck and update this section.
