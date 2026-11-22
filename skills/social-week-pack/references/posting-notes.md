@@ -1,0 +1,28 @@
+# Posting notes per platform
+
+What an owner needs to post each kind of item without asking. Each line says when it was checked and how. "Unverified" means it comes from third-party guides only, or that the guides disagree.
+
+## TikTok
+
+- **Music:** the video is uploaded with a silent audio track. The sound is chosen in the TikTok app at posting time ("Thêm âm thanh" / Add sound). Checked by the owner, 2026-11.
+- **Scheduling:** TikTok Studio on a computer schedules from 15 minutes to 10 days ahead, Creator or Business account only, and a scheduled post cannot be edited (delete and upload again). Third-party guides, 2026-11-22. The mobile app is said to have no scheduling, guides disagree (unverified).
+- **Comments with links on other people's posts get the account limited.** An account that posted many link comments on strangers' videos had its comments hidden: its replies on its own videos stopped showing to others. Seen 2026-11-22. While limited, keep posting videos, stop commenting, and do not retry the same comment. The account status screen was not found at the path guides give, check the inbox (system notifications) and Settings search instead.
+- **Answer in the pinned comment** formats (quiz posts) depend on comments working. Hold them while comments are limited.
+
+## YouTube Shorts
+
+- **Upload as a Short, not as a video.** In the YouTube app: + > Create a Short > the gallery button at the bottom left > pick the video. Only this path offers Sound (music from the library) in the editor. The "Upload a video" path has no music option. Checked by the owner, 2026-11-22.
+- **Sound cannot be added after posting in the mobile app** (YouTube Help, 2026-11-22). Re-upload, or try YouTube Studio on a computer (unverified for Shorts).
+- **Thumbnail:** the app offers a frame picker. Drag it to the first second when the video opens on a title card. A custom image upload exists too, the owner had it on a new channel (2026-11-22). Guides disagree on who gets it (unverified).
+- **Scheduling:** the app's visibility step has a schedule option, guides disagree on Shorts support and the window (unverified).
+
+## Facebook
+
+- **Groups:** links in the post text are thought to lower reach (unverified, common advice). Put them in the first comment. Read the group rules first, some ban app links. One group per day, never the same text in many groups the same day.
+- **Groups the owner does not run cannot be scheduled.** Groups the owner admins can (unverified).
+- **Page:** Meta Business Suite schedules posts. Guides give 29 days or 75 days ahead (unverified, check in the account).
+- **Personal profile and groups use the owner's own voice;** the page uses the brand voice.
+
+## Zalo
+
+- Personal messages only, to people who already used the app. One message each, no broadcast to strangers.

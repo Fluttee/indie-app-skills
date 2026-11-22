@@ -1,0 +1,79 @@
+---
+name: social-week-pack
+description: Prepare a whole week of social posts for an app in one run and hand them to the owner on one phone page ("what to post today"), so the owner only posts. Builds a week queue (posts, media, captions, first comments, UTM links, per-platform posting steps), uploads the media to a private claude.ai Artifact and publishes a page with copy and save buttons and "posted" ticks that the next run reads back. Use when the user asks for a weekly marketing run, a posting plan for the week, a posting queue or "what do I post today", or when a project skill builds on it.
+---
+
+# Weekly social posting pack
+
+The agent prepares, the owner posts. One run per week makes everything the owner needs for 7 days, so they do not have to ask what is next. Posting stays with the owner: never post, comment or message on their behalf.
+
+A project skill holds the app's own part (channels, UTM sources, copy library, asset generators, voice and rules). This skill holds the process, the queue format, the page and the posting notes.
+
+## Run
+
+1. **Week:** the Monday it starts (`yyyy-mm-dd`). On a Sunday, prepare the week that starts tomorrow.
+2. **Read back last week** before planning:
+   - Posted ticks: `ArtifactData` `list` on the page URL, collection `done`. Each document id is a post id, with `at`, `day` and `channel`. Posts without a tick were not posted: carry the useful ones over, drop the stale ones (a dated schedule, an expired event).
+   - The project's numbers if any (installs per UTM source, views per post). Do more of the formats that brought installs, less of the ones that did not.
+3. **Pick the posts** from the project's plan and copy library. Respect each platform's limits in [references/posting-notes.md](references/posting-notes.md), mostly: one community group per day, links in the first comment in groups, nothing automated-looking on an account that was limited.
+4. **Make the media** with the project's generators. Keep every input next to the output (captures, sources, the command), not in a scratchpad.
+5. **Write the queue** `<queue dir>/<week>/week.json` (format below). Every post is complete: media, post text, first comment, UTM link, steps. The owner should never have to ask how to post it.
+6. **Publish the page** (below). Use the page URL the project skill records. Create a new page only for a new project, then record its URL there.
+7. **Report** in a few lines: the page link, how many posts per channel, what only the owner can do this week, what was carried over.
+
+## Queue format (`week.json`)
+
+```json
+{
+  "app": "<App name>",
+  "week": "2026-11-23",
+  "title": "<Week label shown on the page>",
+  "ui": { "weekdays": ["CN", "T2", "..."], "copyText": "..." },
+  "channels": { "facebook-group": { "label": "Nhóm Facebook" } },
+  "asks": [ { "text": "<Task only the owner can do>", "why": "<What it unlocks>" } ],
+  "posts": [
+    {
+      "id": "2026-11-23-group-<slug>",
+      "day": "2026-11-23",
+      "channel": "facebook-group",
+      "where": "<Which group, page or chat>",
+      "title": "<Short name of the post>",
+      "note": "<Optional: one line on timing or a rule>",
+      "media": [ { "path": "<repo-relative file>", "label": "<button label>" } ],
+      "text": "<Post text, ready to paste>",
+      "comment": "<First comment, ready to paste>",
+      "steps": [ "<Step on the platform>", "..." ]
+    }
+  ]
+}
+```
+
+- `id` is stable and unique across weeks (start it with the day). The ticks are keyed by it.
+- `ui` overrides the page labels (English by default). The keys are the `UI` object at the top of the page script.
+- Media `path` is relative to the project root. `kind` (image or video) comes from the extension.
+
+## Publish the page
+
+The page template is [assets/queue_page.html](assets/queue_page.html), filled by [scripts/build_queue_page.py](scripts/build_queue_page.py). The asset URL map (`assets.json`) sits next to the queue weeks and is committed.
+
+```sh
+S=<this skill dir>/scripts/build_queue_page.py
+python3 $S pending <queue dir>/<week>/week.json <queue dir>/assets.json   # files to upload
+# upload them: Artifact publish with url=<page url>, asset=true, file_paths=[...]
+python3 $S record <queue dir>/assets.json <path> <url>                    # once per uploaded file
+python3 $S build <queue dir>/<week>/week.json <queue dir>/assets.json <scratchpad>/queue.html \
+  --title "<Page name>" --accent "<brand hex>" --accent-dark "<lighter hex>"
+# publish: Artifact publish with url=<page url>, file_path=<scratchpad>/queue.html
+```
+
+- **First page of a project:** publish once with no media to get the URL. Declare `capabilities: {"assets": {}, "db": {}, "downloads": true, "user": {}}` and pass an `icon`. Then upload, build and republish to that URL. Later republishes omit `capabilities` to keep them.
+- Before each republish, `read` the page once in the session (the Artifact tool refuses a publish to a page this session has not read).
+- The page shows the week as a day strip (today first), the owner's asks, then one card per post with copy buttons, media with a save button (the `downloads` capability, or long-press when it is not there), steps, and a "posted" tick stored in the `db` collection `done` (local storage when the store is not reachable).
+- Asset uploads are capped (20 MiB each through the page, check the Artifact tool's limits). Re-encode a longer video smaller before uploading rather than dropping it.
+
+## Do not
+
+- Post, comment, like, follow or message on the owner's accounts, or ask for their passwords.
+- Put the same text in many groups on the same day, or links in comments on other people's posts.
+- Promise reach or installs. Say what was measured and when.
+- Put app names, IDs or project rules in this skill. They go in the project skill.

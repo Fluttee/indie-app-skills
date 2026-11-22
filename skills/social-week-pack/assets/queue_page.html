@@ -1,0 +1,383 @@
+<title>__PAGE_TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+  /* One column, phone first: day strip, the owner's asks, then one card per post. */
+  :root {
+    --bg: #F3F5F9;
+    --surface: #FFFFFF;
+    --ink: #161A21;
+    --muted: #5A6372;
+    --line: #DCE1EA;
+    --accent: __ACCENT__;
+    --accent-ink: #FFFFFF;
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    --done: #1E7F4F;
+    --done-soft: color-mix(in srgb, var(--done) 12%, var(--surface));
+    --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1217; --surface: #181C23; --ink: #E8ECF2; --muted: #9AA4B2; --line: #2A303A;
+      --accent: __ACCENT_DARK__; --accent-ink: #0F1217; --done: #4CC38A; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1217; --surface: #181C23; --ink: #E8ECF2; --muted: #9AA4B2; --line: #2A303A;
+    --accent: __ACCENT_DARK__; --accent-ink: #0F1217; --done: #4CC38A; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 48px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; }
+  header { display: grid; gap: 4px; }
+  header .app { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: 24px; line-height: 1.2; text-wrap: balance; }
+  header .progress { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--done); width: 0; transition: width .3s; }
+
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .day {
+    flex: none; display: grid; justify-items: center; gap: 2px; min-width: 56px; padding: 8px 10px;
+    border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font: inherit; cursor: pointer;
+  }
+  .day b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .day small { font-size: 12px; color: var(--muted); }
+  .day .dots { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .day[aria-pressed="true"] small, .day[aria-pressed="true"] .dots { color: var(--accent-ink); }
+  .day.today:not([aria-pressed="true"]) { border-color: var(--accent); }
+  .day.all-done:not([aria-pressed="true"]) .dots { color: var(--done); font-weight: 600; }
+
+  section h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .asks { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .asks li { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
+  .asks li b { display: block; }
+  .asks li span { color: var(--muted); font-size: 14px; }
+
+  .cards { display: grid; gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+  .card.is-done { border-color: var(--done); background: var(--done-soft); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); }
+  .where { color: var(--muted); font-size: 14px; }
+  .card h3 { margin: 0; font-size: 17px; line-height: 1.3; text-wrap: balance; }
+  .note { margin: 0; font-size: 14px; color: var(--muted); }
+  .media { display: flex; gap: 10px; overflow-x: auto; }
+  .media figure { margin: 0; flex: none; display: grid; gap: 6px; width: 46%; min-width: 140px; max-width: 220px; }
+  .media img, .media video { width: 100%; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); display: block; }
+  .label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .text {
+    margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 14px;
+    background: var(--bg); border-radius: 12px; padding: 10px 12px; max-height: 220px; overflow: auto;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.act {
+    font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  button.act.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.act.done { background: var(--done); border-color: var(--done); color: var(--surface); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  details { font-size: 14px; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  details ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  }
+  .status { font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="app" id="app"></div>
+    <h1 id="title"></h1>
+    <div class="progress" id="progress"></div>
+    <div class="bar"><span id="bar"></span></div>
+  </header>
+  <nav class="days" id="days" aria-label="Days"></nav>
+  <section id="asks-wrap" hidden><h2 id="asks-title"></h2><ul class="asks" id="asks"></ul></section>
+  <section><h2 id="day-title"></h2><div class="cards" id="cards"></div></section>
+  <p class="status" id="status"></p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="application/json" id="week">__WEEK_JSON__</script>
+<script>
+(() => {
+  const week = JSON.parse(document.getElementById('week').textContent);
+  const UI = Object.assign({
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    progress: '{done} of {total} posted',
+    asks: 'Only you can do',
+    dayTitle: '{weekday} {date}',
+    copyText: 'Copy post', copyComment: 'Copy first comment', copied: 'Copied',
+    copyFailed: 'Copy blocked here, select the text and copy it',
+    save: 'Save', saved: 'Saved', saveFailed: 'Could not save, long-press the image or video instead',
+    markDone: 'Mark posted', done: 'Posted',
+    post: 'Post', comment: 'First comment', steps: 'How to post',
+    empty: 'Nothing to post this day',
+    syncLocal: 'Ticks are kept on this device only',
+    syncOffline: 'Ticks could not be loaded yet, they may be out of date',
+  }, week.ui || {});
+  const channels = week.channels || {};
+  const posts = week.posts || [];
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+  const done = new Map();
+  const pending = new Set(); // post ids with a db write in flight
+  const cardRefs = new Map(); // post id -> { el, tick } of the cards on screen
+  let db = null;
+  let synced = false; // true after the first snapshot from the server
+
+  // Local fallback for ticks when the shared store is not available.
+  const LS_KEY = 'social-week-done:' + week.week;
+  const readLocal = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } };
+  const writeLocal = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries(done))); } catch {} };
+  Object.entries(readLocal()).forEach(([k, v]) => v && done.set(k, v));
+
+  const days = [...new Set(posts.map((p) => p.day))].sort();
+  if (!days.length && week.week) days.push(week.week);
+  const isoToday = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  let todayIso = isoToday();
+  let selected = days.includes(todayIso) ? todayIso : (days.find((d) => d > todayIso) || days[days.length - 1]);
+
+  const toastEl = $('toast');
+  let toastTimer;
+  const toast = (msg) => { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200); };
+  const dateParts = (iso) => { const [y, m, d] = iso.split('-').map(Number); return { wd: UI.weekdays[new Date(y, m - 1, d).getDay()], dm: d + '/' + m }; };
+
+  function renderHeader() {
+    $('app').textContent = week.app || '';
+    $('title').textContent = week.title || '';
+    const total = posts.length, n = posts.filter((p) => done.has(p.id)).length;
+    $('progress').textContent = fmt(UI.progress, { done: n, total });
+    $('bar').style.width = total ? (n * 100 / total) + '%' : '0';
+  }
+
+  function renderDays() {
+    const nav = $('days');
+    nav.replaceChildren(...days.map((iso) => {
+      const list = posts.filter((p) => p.day === iso);
+      const n = list.filter((p) => done.has(p.id)).length;
+      const { wd, dm } = dateParts(iso);
+      const b = document.createElement('button');
+      b.className = 'day' + (iso === todayIso ? ' today' : '') + (list.length && n === list.length ? ' all-done' : '');
+      b.setAttribute('aria-pressed', String(iso === selected));
+      b.dataset.day = iso;
+      b.innerHTML = '<small></small><b></b><span class="dots"></span>';
+      b.querySelector('small').textContent = wd;
+      b.querySelector('b').textContent = dm;
+      b.querySelector('.dots').textContent = n + '/' + list.length;
+      b.addEventListener('click', () => { selected = iso; render(); b.blur(); });
+      return b;
+    }));
+  }
+
+  function renderAsks() {
+    const asks = week.asks || [];
+    $('asks-wrap').hidden = !asks.length;
+    $('asks-title').textContent = UI.asks;
+    $('asks').replaceChildren(...asks.map((a) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = a.text;
+      li.append(b);
+      if (a.why) { const s = document.createElement('span'); s.textContent = a.why; li.append(s); }
+      return li;
+    }));
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast(UI.copied); return true; }
+    catch { toast(UI.copyFailed); return false; }
+  }
+
+  function selectPre(pre) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+
+  async function saveMedia(m) {
+    try {
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await (await fetch(m.url)).blob();
+      await downloads.save({ filename: m.name, data: blob });
+      toast(UI.saved);
+    } catch (e) {
+      if (e && e.code === 'declined') return;
+      toast(UI.saveFailed);
+    }
+  }
+
+  const tickData = (p) => ({ at: done.get(p.id), day: p.day, channel: p.channel });
+
+  async function toggleDone(p) {
+    if (pending.has(p.id)) return;
+    const was = done.has(p.id);
+    const before = done.get(p.id);
+    if (was) done.delete(p.id); else done.set(p.id, new Date().toISOString());
+    writeLocal();
+    refresh();
+    if (!db || !synced) return; // pushed after the first server snapshot
+    pending.add(p.id);
+    try {
+      const ref = db.collection('done').doc(p.id);
+      if (was) await ref.delete(); else await ref.set(tickData(p));
+    } catch {
+      if (was) done.set(p.id, before); else done.delete(p.id);
+      writeLocal();
+      refresh();
+      $('status').textContent = UI.syncOffline;
+    } finally {
+      pending.delete(p.id);
+    }
+  }
+
+  function block(label, text) {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'grid'; wrap.style.gap = '6px';
+    const l = document.createElement('div'); l.className = 'label'; l.textContent = label;
+    const pre = document.createElement('pre'); pre.className = 'text'; pre.textContent = text;
+    wrap.append(l, pre);
+    return { wrap, pre };
+  }
+
+  function card(p) {
+    const el = document.createElement('article');
+    el.className = 'card' + (done.has(p.id) ? ' is-done' : '');
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const chip = document.createElement('span'); chip.className = 'chip';
+    chip.textContent = (channels[p.channel] && channels[p.channel].label) || p.channel;
+    meta.append(chip);
+    if (p.where) { const w = document.createElement('span'); w.className = 'where'; w.textContent = p.where; meta.append(w); }
+    const h = document.createElement('h3'); h.textContent = p.title;
+    el.append(meta, h);
+    if (p.note) { const n = document.createElement('p'); n.className = 'note'; n.textContent = p.note; el.append(n); }
+
+    if (p.media && p.media.length) {
+      const box = document.createElement('div'); box.className = 'media';
+      p.media.forEach((m) => {
+        const f = document.createElement('figure');
+        const v = m.kind === 'video' ? document.createElement('video') : document.createElement('img');
+        if (m.kind === 'video') { v.controls = true; v.playsInline = true; v.preload = 'metadata'; } else { v.alt = m.name; v.loading = 'lazy'; }
+        v.src = m.url;
+        const b = document.createElement('button'); b.className = 'act'; b.textContent = UI.save + ' ' + (m.label || '');
+        b.addEventListener('click', () => saveMedia(m));
+        f.append(v, b); box.append(f);
+      });
+      el.append(box);
+    }
+
+    const actions = document.createElement('div'); actions.className = 'actions';
+    if (p.text) {
+      const { wrap, pre } = block(UI.post, p.text); el.append(wrap);
+      const b = document.createElement('button'); b.className = 'act primary'; b.textContent = UI.copyText;
+      b.addEventListener('click', async () => { if (!(await copy(p.text))) selectPre(pre); });
+      actions.append(b);
+    }
+    if (p.comment) {
+      const { wrap, pre } = block(UI.comment, p.comment); el.append(wrap);
+      const b = document.createElement('button'); b.className = 'act'; b.textContent = UI.copyComment;
+      b.addEventListener('click', async () => { if (!(await copy(p.comment))) selectPre(pre); });
+      actions.append(b);
+    }
+    if (p.steps && p.steps.length) {
+      const d = document.createElement('details');
+      const s = document.createElement('summary'); s.textContent = UI.steps;
+      const ol = document.createElement('ol');
+      p.steps.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ol.append(li); });
+      d.append(s, ol); el.append(d);
+    }
+    const tick = document.createElement('button');
+    tick.addEventListener('click', () => toggleDone(p));
+    actions.append(tick);
+    el.append(actions);
+    cardRefs.set(p.id, { el, tick });
+    paintCard(p.id);
+    return el;
+  }
+
+  // Done state of one card, changed in place so videos, open steps and focus stay.
+  function paintCard(id) {
+    const ref = cardRefs.get(id);
+    if (!ref) return;
+    const on = done.has(id);
+    ref.el.classList.toggle('is-done', on);
+    ref.tick.className = 'act' + (on ? ' done' : '');
+    ref.tick.textContent = on ? '✓ ' + UI.done : UI.markDone;
+    ref.tick.setAttribute('aria-pressed', String(on));
+  }
+
+  // Header, day strip and ticks only. The day strip keeps the focused day button.
+  function refresh() {
+    const focusedDay = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.day : null;
+    renderHeader(); renderDays();
+    if (focusedDay) { const b = $('days').querySelector('[data-day="' + focusedDay + '"]'); if (b) b.focus(); }
+    cardRefs.forEach((_, id) => paintCard(id));
+  }
+
+  function render() {
+    renderHeader(); renderDays(); renderAsks();
+    cardRefs.clear();
+    const { wd, dm } = dateParts(selected);
+    $('day-title').textContent = fmt(UI.dayTitle, { weekday: wd, date: dm });
+    const list = posts.filter((p) => p.day === selected);
+    if (!list.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = UI.empty; $('cards').replaceChildren(e); }
+    else $('cards').replaceChildren(...list.map(card));
+  }
+
+  render();
+
+  // A page left open past midnight moves on to the new day.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || isoToday() === todayIso) return;
+    const old = todayIso;
+    todayIso = isoToday();
+    if (selected === old && days.includes(todayIso)) selected = todayIso;
+    render();
+  });
+
+  // Shared ticks: the agent reads them back next week to see what was posted.
+  (async () => {
+    try {
+      db = window.claude ? await claude.use('db') : null;
+    } catch { db = null; }
+    if (!db) { $('status').textContent = UI.syncLocal; return; }
+    const timer = setTimeout(() => { $('status').textContent = UI.syncOffline; }, 10000);
+    const ids = new Set(posts.map((p) => p.id));
+    db.collection('done').onSnapshot((snap) => {
+      const server = new Map();
+      snap.docs.forEach((d) => { if (ids.has(d.id)) server.set(d.id, (d.data() || {}).at || true); });
+      if (!snap.metadata.fromCache && !synced) {
+        // First server answer: ticks made on this device before it are pushed, not dropped.
+        clearTimeout(timer); $('status').textContent = '';
+        synced = true;
+        posts.forEach((p) => {
+          if (done.has(p.id) && !server.has(p.id)) {
+            server.set(p.id, done.get(p.id));
+            db.collection('done').doc(p.id).set(tickData(p)).catch(() => { $('status').textContent = UI.syncOffline; });
+          }
+        });
+      }
+      if (!synced) return; // a cached answer may be older than this device's ticks
+      [...done.keys()].forEach((k) => { if (ids.has(k) && !pending.has(k) && !server.has(k)) done.delete(k); });
+      server.forEach((at, k) => { if (!pending.has(k)) done.set(k, at); });
+      writeLocal();
+      refresh();
+    }, () => { clearTimeout(timer); $('status').textContent = UI.syncOffline; });
+  })();
+})();
+</script>
