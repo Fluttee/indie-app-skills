@@ -37,11 +37,17 @@ Checked 2026-11-22: macOS 26 (Darwin 25), Samsung Galaxy A22 on Android 13 / One
 - Side by side on a 1920x1080 `color=` canvas with `overlay`, captions with `drawtext` and `enable='between(t,a,b)'`. Use H.264 with `-pix_fmt yuv420p -movflags +faststart -an` for the web.
 - GIF: `fps=12,scale=960:-2,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`. A 17 s UI clip came out under 1 MB, and the MP4 under 700 KB.
 - Keep the raw takes, the cut script and a README with the commands in the repo next to the output.
+- **Make the phone readable before anything else.** A full-height phone (about 2400 px) shrunk to a 1080 canvas makes its text unreadable, worse in the README GIF at 960 wide. Crop the take to the part that matters (the notification, the list, the sheet), drop the keyboard and the bottom system toast, and give the phone most of the canvas height. Crop the desktop window to its toolbar and first rows the same way. This fixes most legibility complaints without a new take.
+- **A loud wallpaper:** `hue=s=0.3:enable='lt(t,<s>)'` desaturates the phone only while the home screen shows, so the app's own colors stay.
+- Pick the poster at the moment the phone shows the result (the notification), not frame 0.
+- Center the caption over the desktop side, `x=(margin+W_mac/2-text_w/2)`, so it never sits on the phone.
 
 ## Landing page
 
 - A CSP with `default-src 'none'` blocks `<video>` until `media-src 'self'` is added. The poster falls under `img-src`.
 - Use `<video muted loop playsinline controls poster preload="metadata">` with no `autoplay` attribute. A small deferred script plays it with an `IntersectionObserver` when `prefers-reduced-motion: no-preference` matches, and pauses it off screen. With no script, visitors get the poster and controls.
 - In a CSS grid, give the column `minmax(0, 1fr)` so a `<video width="1920">` cannot widen the track.
+- Put the video right under the hero text. A decorative animation of the same idea above it pushes the real demo below the first screen; drop the animation.
+- Make the whole download chip the link (`<a>` wrapping icon, name and action), not only the small text. At phone width lay the chips out as a two-column grid with `minmax(0, 1fr)`, so they do not stack raggedly.
 
 Not verified yet: the iOS side (a simulator or `xcrun devicectl` capture), Windows window capture, and Xiaomi or Pixel pop-up settings.
