@@ -1,0 +1,93 @@
+---
+name: app-revenue-data-apis
+description: Pull mobile app growth and revenue numbers server-side from Google Play, App Store Connect, AdMob, GA4, RevenueCat and ad mediation networks, read-only, for one developer or many (multi-tenant). Covers how each source authenticates, what each report can and cannot give, how far back data goes, quotas, the shared service account tenant-binding trap, currency conversion and a tenant-safe storage schema. Use when the user asks to "build a revenue dashboard", "pull AdMob / App Store / Play / RevenueCat numbers", "aggregate app metrics", "connect a customer's store account", "backfill sales reports", or designs a SaaS that reads other developers' app data.
+---
+
+# App revenue and growth data APIs
+
+Checked 2026-11-22 against official docs (pages fetched that day). Items marked **not verified** were not confirmed in an official source. No code from this skill has run against the live APIs yet.
+
+## Activation triggers
+
+- A backend that reads app installs, users, ad revenue or IAP revenue from the store and ad consoles.
+- A multi-tenant product where customers connect their own developer accounts.
+
+## 1. Connect each source read-only
+
+| Source | How a server connects | Secret held |
+| --- | --- | --- |
+| Google Play | Customer invites a service account email in Play Console (View app information + download bulk reports, Global). Read the `pubsite_prod_rev_*` Cloud Storage bucket | Service account credentials (yours) |
+| GA4 | Customer adds the same service account as Viewer of the property. GA4 Data API | Same |
+| AdMob | OAuth with `admob.readonly`. AdMob API does not accept service accounts | Refresh token |
+| App Store Connect | **Team key** (Individual keys cannot call Sales and Finance) with role Sales, plus key ID, issuer ID and **vendor number** | `.p8` |
+| RevenueCat | API v2 secret key, read-only, `charts_metrics:overview:read` + `charts_metrics:charts:read` | Key |
+
+Details, quotas and limits per source: [references/sources.md](references/sources.md).
+
+## 2. The shared service account trap (multi-tenant)
+
+If every customer invites **one** service account email, the server cannot tell whether a bucket ID or GA4 property ID typed by a customer belongs to them: customer B can type A's ID and read A's numbers. One leaked key also exposes every customer.
+
+- Fix: one service account per customer, without keys. A root service account with `roles/iam.serviceAccountTokenCreator` on each one mints short-lived tokens (`iamcredentials generateAccessToken`). Each customer invites their own email, so only what they granted is readable.
+- The service account count per Google Cloud project varies per project: check "Service Account Count" in the console quotas. Spread over several projects if needed.
+
+## 3. Rules that cause wrong numbers
+
+- **AdMob mediation:** `networkReport` has only the AdMob network. Other networks served through mediation are in `mediationReport` (dimension `AD_SOURCE`, same scope). Both give only `ESTIMATED_EARNINGS`, no finalized figure.
+- **Non-additive metrics:** 7-day and 28-day active users and retention cannot be summed from daily rows. Fetch them as their own metrics (GA4 `active7DayUsers`, `active28DayUsers`).
+- **Installs:** Play installs, App Store units and GA4 `first_open` are different definitions. Show side by side.
+- **IAP:** RevenueCat revenue is gross. Store reports are net proceeds. Pick one as the source of truth.
+- **Timezones differ per source** (AdMob account or Los Angeles, GA4 property, RevenueCat UTC, Play vitals daily = Los Angeles). Store the timezone with each daily row.
+- **Re-fetch the last 7 to 30 days** on every run: AdMob and stores revise recent days. Upsert on a unique key.
+
+## 4. Fetching daily rows correctly
+
+Built and tested against documented response shapes on 2026-11-23; **not yet run against the live APIs**.
+
+- **Zero-fill only up to the newest day the source reported, and only additive metrics.** A day the source has not processed yet is missing, not zero. Drop days that have not ended in the source's timezone.
+- Mark rows final only after a settle period (used: GA4 and AdMob 2 days, RevenueCat 3) and re-fetch the unsettled window every run. Look further back when a source is behind.
+- Each figure ends at its own source's newest day. A total over several sources ends at the oldest of them; label it ("to Nov 20") instead of drawing a drop.
+- GA4 `runReport`: leave `keepEmptyRows` off, paginate with `limit`/`offset`, read the property `timeZone` and `currencyCode` from property metadata. Filter by `streamId` for one app of a multi-app property; a stream with no rows simply does not appear. IAP: `grossPurchaseRevenue` (before refunds); ads: `totalAdRevenue`.
+- A 403 from GA4 for a shared service account usually means the property was not shared with it: show "add the service account as Viewer", not "reconnect".
+- RevenueCat: one request per UTC day, paced about 2.6 s apart (≈25/min). On 429 wait the body's `backoff_ms`, else `Retry-After`, capped, at most a few retries.
+- AdMob: exchange the refresh token, read the account's `reportingTimeZone` and `currencyCode` (`GET accounts/pub-…`), then `networkReport:generate` with dimensions `DATE`, `APP`, a `matchesAny` APP filter, metric `ESTIMATED_EARNINGS` (`microsValue / 1e6`). The publisher ID is the part of `ca-app-pub-X~Y` before `~`.
+- OAuth errors `invalid_grant`, `invalid_client`, `unauthorized_client` mean reconnect. Keep provider error text short and secret-free before storing it.
+- Getting a refresh token from a CLI: OAuth client type "Desktop app", loopback redirect on `127.0.0.1` with PKCE, `access_type=offline` and `prompt=consent` (else no refresh token on a repeat consent), check `state`, time out, and **check the granted `scope`**: the consent screen lets the user untick it.
+
+### Self-serve connect in a web app
+
+Decided and tested against documented shapes on 2026-11-23, **not yet against the live APIs**.
+
+- **A refresh token works only with the OAuth client that issued it.** Moving from a CLI "Desktop app" client to a "Web application" client means every existing AdMob connection must reconnect once. One Web client can serve both "Sign in with Google" and AdMob with one redirect URI; tell the two flows apart with a purpose stored next to `state` and the PKCE verifier (a short-lived HttpOnly cookie is enough, no table).
+- AdMob: ask for `admob.readonly` only, with `access_type=offline` and `prompt=consent select_account` (AdMob may sit on another Google account than the one signed in). Check the granted scope and that a refresh token came back.
+- `admob.readonly` is listed as a **non-sensitive** scope (Google Auth Platform, Data Access, checked 2026-11-23): no scope review and no CASA. Keep the consent screen "In production" (Testing refresh tokens expire after 7 days). Without "Verify branding" the consent screen shows the domain instead of the app name.
+- If the web tier can only seal secrets (public key) and never open them, read everything the setup needs **during the callback**, with the short-lived access token: `GET /v1/accounts` (list field is `account`, at most one publisher, has `publisherId`) and `GET /v1/accounts/{pub}/apps` (list field `apps`, default page 10,000 apps; each app has `appId`, `platform` `IOS` or `ANDROID`, `linkedAppInfo.displayName` once linked to a store, else `manualAppInfo.displayName`). Read the list **before** storing the token, so a failure stores nothing. Then show a checklist of apps.
+- Match a reconnect to the existing connection **by publisher** (its label, or the publisher part of the app IDs it feeds), never "any AdMob connection": a token of another publisher would break the old apps.
+- Take the publisher for the checklist POST from the stored connection, never from the form, and accept only app IDs of that publisher.
+- RevenueCat v2 secret key, pasted: `GET /v2/projects` (needs `project_configuration:projects:read`) finds the project, then one `metrics/revenue` call for a single day proves the key can read revenue before anything is saved (401/403 there = missing `charts_metrics:overview:read`). `GET /v2/projects/{id}/apps` (`project_configuration:apps:read`, optional) gives store types for the platform: `app_store`, `mac_app_store` = iOS; `play_store`, `amazon` = Android. **Not verified:** whether a secret key always sees exactly one project.
+- Double submits: make the insert of the provider mapping the unique point (`UNIQUE (account, source, platform, external_id)`), insert with `ON CONFLICT DO NOTHING` or catch the unique error, and delete the unused connection or app the losing request created.
+
+## 5. Currency
+
+- Store the source currency on each money row. Convert to one display currency **before** summing (ad + IAP), and show the rate and its date.
+- Frankfurter API **v2** covers VND and allows commercial use, no SLA (cache daily). API v1 and the ECB reference rates have only ~30 currencies, **no VND**.
+- Frankfurter v2 `GET /v2/rates?base=USD` returns a JSON array of `{date, base, quote, rate}` with about 200 quotes, **including crypto codes longer than 3 letters** (AAVE, USDC...). Pass `quotes=` with the currencies in use, and skip non-ISO codes instead of failing the whole fetch (checked 2026-11-22).
+- Store USD-based rates and convert X to Y as `amount / rate(X) * rate(Y)`; use the latest rate on or before the day, with a maximum age, and show the rate date.
+
+## 6. Storage (Cloudflare D1 / SQLite)
+
+- D1 enforces foreign keys by default; max 10 GB per database, not raisable.
+- Tenant isolation without row-level security: child tables reference parents with a composite key `(account_id, id)`, so the database refuses a row that points at another tenant's app or connection. Test it with cross-tenant inserts that must fail with `FOREIGN KEY constraint failed`.
+- Narrow daily metrics table, `WITHOUT ROWID`, primary key `(account_id, <source mapping id>, date, metric, dimension)` doubles as the upsert key.
+- Query the date range with `mapping_id IN (SELECT ...)`, not a JOIN: on SQLite 3.45 the JOIN form scanned every metric of the account first (checked with `EXPLAIN QUERY PLAN`, no `ANALYZE` stats).
+- Delete a tenant in steps (revoke tokens, delete secrets, delete metrics in batches, then the account row) with a `deleting` status to resume. One huge cascading DELETE may hit D1 limits (exact limit **not verified**).
+- Bind each encrypted secret to its tenant and row with AES-GCM associated data; see the encrypted-row-binding skill.
+
+## Not verified yet
+
+- RevenueCat revenue: before or after refunds.
+- AdMob `networkReport`: whether days with no earnings come back as rows, and the exact `DATE` value format.
+- GA4 `active7DayUsers` with a `date` dimension: whether each row is the 7 days ending on that date.
+
+- Whether `GET /v1/users` returns 403 for a non-Admin App Store Connect key (a possible way to reject Admin keys; no endpoint returns a key's role).
+- How far back Google Play bulk report files go.
