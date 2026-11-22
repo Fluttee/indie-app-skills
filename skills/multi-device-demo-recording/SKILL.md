@@ -46,6 +46,10 @@ Checked 2026-11-22: macOS 26 (Darwin 25), Samsung Galaxy A22 on Android 13 / One
 
 - A CSP with `default-src 'none'` blocks `<video>` until `media-src 'self'` is added. The poster falls under `img-src`.
 - Use `<video muted loop playsinline controls poster preload="metadata">` with no `autoplay` attribute. A small deferred script plays it with an `IntersectionObserver` when `prefers-reduced-motion: no-preference` matches, and pauses it off screen. With no script, visitors get the poster and controls.
+- A silent demo needs only play/pause: the script removes `controls` and shows one `<button>` (hidden in the HTML) with an `aria-label` that follows the state. Clicking the video toggles too. Autoplay over 5 s needs a way to pause it (WCAG 2.2.2), so do not drop the button.
+- In the observer, test `entries.at(-1).intersectionRatio >= threshold`, not `isIntersecting`: that is true at the first visible pixel, so the video would start at 1% on screen.
+- Make a visitor's pause stick: flag the pauses the observer makes, and treat every other `pause` event (the button, media keys, the OS) as "do not resume on scroll".
+- A focus ring over a video: white outline plus a dark halo (`box-shadow`), not the theme accent, which can match the dark frame.
 - In a CSS grid, give the column `minmax(0, 1fr)` so a `<video width="1920">` cannot widen the track.
 - Put the video right under the hero text. A decorative animation of the same idea above it pushes the real demo below the first screen; drop the animation.
 - Make the whole download chip the link (`<a>` wrapping icon, name and action), not only the small text. At phone width lay the chips out as a two-column grid with `minmax(0, 1fr)`, so they do not stack raggedly.
