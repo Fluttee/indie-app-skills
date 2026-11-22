@@ -1,6 +1,6 @@
 ---
 name: flutter-fast-encrypted-unlock
-description: Opening a Flutter app with client-side encryption (PIN or password derived key, data on a backend such as Supabase) without waiting for the network at launch. Covers the local-first unlock with a background server check, single-flight reads keyed by user, a 2x faster pure-Dart PBKDF2-HMAC-SHA256, and why cryptography_flutter was not a drop-in. Use when launch or the first screen after sign-in waits on key checks, when PBKDF2 is slow, or when reviewing such code.
+description: Opening a Flutter app with client-side encryption (PIN or password derived key, data on a backend such as Supabase) without waiting for the network at launch. Covers the local-first unlock with a background server check, single-flight reads keyed by user, a 2x faster pure-Dart PBKDF2-HMAC-SHA256, why cryptography_flutter was not a drop-in, starting auth behind the splash with a minimum set by its animations, and read-only checks alongside the reconnect pull. Use when launch or the first screen after sign-in waits on key checks, when PBKDF2 is slow, or when reviewing such code.
 ---
 
 # Fast unlock for client-side encrypted apps
@@ -66,6 +66,20 @@ Pin it with vectors made by another implementation, e.g. Python `hashlib.pbkdf2_
 - The native call runs on the platform main thread.
 - Its `dartPluginClass` replaces `Cryptography.instance` for the whole app on registration, so other code using `package:cryptography` (AES-GCM, for example) silently switches backend too. Test that before adopting it.
 
-## Splash minimum
+## Splash minimum and the first screen
 
-Once the unlock no longer waits, the launch time is set by the splash's minimum time plus its fade. Lowering it is a product choice, not a bug fix: measure first, then ask.
+Once the unlock no longer waits, the splash sets the launch time. Measure before changing it: log the time since the splash appeared when startup is done, when the first screen is ready, and after its first frame (temporary `print`, which shows in logcat in a release build).
+
+Measured 2026-11-22 on a mid-range Android phone (release build): startup was done at about 170 ms, but the first screen began only after the 1 s minimum and was ready about 150 ms later.
+
+- **Start the auth state behind the splash.** In the bootstrap, read the auth provider (`container.read(authProvider)`) when a session exists, so its async init runs during the minimum. The first screen is then ready as soon as the splash may go. Skip it without a session, so a signed-out start makes no server calls. Keep the provider non-autoDispose, or it is disposed with no listener.
+- **Set the minimum to the end of the splash's own animations** (here a 250 ms delay plus a 500 ms fade gives 750 ms), not to a round number. A recording should show the text fully visible before the fade.
+- Together, the first screen was ready at about 820 ms instead of about 1150 ms.
+
+## Run read-only checks alongside the catch-up pull
+
+After a reconnect, checks that run one after another after the pull (is this session still accepted, is the PIN still current) delay the rows and the "live again" cue. Measured: 110 to 380 ms each, sometimes 2 s.
+
+- Start a read-only check together with the pull and await its result where it ran before. Make the started future swallow its own errors (return null for "can't tell"), or a pull that throws leaves an unhandled async error.
+- Keep any check with side effects after the pull. A PIN check that drops the key and clears local data must not race the pull's writes.
+- Test it by holding the pull on a `Completer` and verifying the check was already called. That test fails on the sequential code.
