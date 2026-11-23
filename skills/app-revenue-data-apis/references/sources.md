@@ -35,6 +35,7 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
 ## RevenueCat API v2
 
 - `GET /v2/projects/{id}/metrics/overview` (MRR, 28-day revenue, active subscriptions, new customers) has no daily series. Use the charts endpoint (`charts_metrics:charts:read`, resolutions day to year, no documented max range).
+- Charts need a plan that includes them; on a plan that locks Charts the metrics/revenue and charts endpoints answer 404 (see SKILL.md section 4).
 - About 25 requests per minute. The last day can be partial. Revenue is gross (before store fees and taxes).
 - Scheduled Data Exports (S3, GCS, Azure, email) are per transaction with customer-level data. Avoid them if you must store only aggregates.
 

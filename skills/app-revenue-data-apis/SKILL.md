@@ -65,6 +65,7 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 - Match a reconnect to the existing connection **by publisher** (its label, or the publisher part of the app IDs it feeds), never "any AdMob connection": a token of another publisher would break the old apps.
 - Take the publisher for the checklist POST from the stored connection, never from the form, and accept only app IDs of that publisher.
 - RevenueCat v2 secret key, pasted: `GET /v2/projects` (needs `project_configuration:projects:read`) finds the project, then one `metrics/revenue` call for a single day proves the key can read revenue before anything is saved (401/403 there = missing `charts_metrics:overview:read`). `GET /v2/projects/{id}/apps` (`project_configuration:apps:read`, optional) gives store types for the platform: `app_store`, `mac_app_store` = iOS; `play_store`, `amazon` = Android. **Not verified:** whether a secret key always sees exactly one project.
+- RevenueCat plan without Charts (seen 2026-11-23 on a legacy Free plan whose dashboard shows "Unlock Revenue chart"): `metrics/revenue` and `charts/revenue` answer `404 resource_missing` "App not found or not accessible", even with every chart scope, while `/projects`, `/apps`, `metrics/overview` and `charts/{name}/options` answer 200. So a 404 there is not a missing project: probe `metrics/overview` and, if it works, tell the user to check their plan has Charts. Do not show "did not respond, try again". Inferred from the locked chart and the docs, not confirmed by RevenueCat.
 - Double submits: make the insert of the provider mapping the unique point (`UNIQUE (account, source, platform, external_id)`), insert with `ON CONFLICT DO NOTHING` or catch the unique error, and delete the unused connection or app the losing request created.
 
 ## 5. Currency
@@ -86,6 +87,7 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 ## Not verified yet
 
 - RevenueCat revenue: before or after refunds.
+- GA4 `grossPurchaseRevenue` and store sandbox purchases: one app (2026-11-23) showed $2.50 IAP in GA4 over 28 days while RevenueCat showed $0 live and $12 sandbox. GA4 may count sandbox or test purchases; check before using GA4 as the IAP fallback.
 - AdMob `networkReport`: whether days with no earnings come back as rows, and the exact `DATE` value format.
 - GA4 `active7DayUsers` with a `date` dimension: whether each row is the 7 days ending on that date.
 
