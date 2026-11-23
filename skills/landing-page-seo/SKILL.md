@@ -103,7 +103,11 @@ Details and commands: [references/performance.md](references/performance.md).
 - Tag store links from the website so installs from the site can be measured: Google Play `&referrer=utm_source%3D<site>` (write `&amp;` in HTML), App Store a campaign link with `pt` and `ct` (create it in App Store Connect App Analytics or check current Apple docs). Leave `downloadUrl` in JSON-LD untagged. A share or deep-link page that redirects to the store keeps no fixed tag: the app puts `?utm_source=<channel>` on the link it shares (for example one value for the copied link, another for the QR code), and the page passes it on as the Play `referrer`, after checking it against a short pattern such as `^[a-z0-9_]{1,32}$`. Android App Links (`android:path`) and an AASA component without a `?` key match on the path only, so the query does not stop the link from opening the installed app (read from the config rules, 11/2026; check on a real device before relying on it). App Store links get no attribution this way.
 - When store screenshots are redone (store-listing-aso), refresh the site's in-app gallery from the same raw captures, not from the captioned store images. Update captions and `alt` text that quote numbers on screen. If assets are cached long under the same file names, plan a cache purge or a renamed file.
 
-### 8. Verify
+### 8. AI search and agents
+
+Content signals in `robots.txt`, a generated `llms.txt` with an explicit UTF-8 charset, `Link` headers to `llms.txt` and the sitemap, and what to leave to the Cloudflare dashboard or skip (Markdown for Agents on Free, API Catalog on a content site). Google says none of this is needed for AI Overviews, so keep it cheap. Details and how to measure: [references/ai-agents.md](references/ai-agents.md).
+
+### 9. Verify
 
 Run the acceptance checks below, take screenshots, and send the diff to an independent reviewer before reporting.
 
