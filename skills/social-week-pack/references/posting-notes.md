@@ -12,6 +12,7 @@ What an owner needs to post each kind of item without asking. Each line says whe
 ## YouTube Shorts
 
 - **Upload as a Short, not as a video.** In the YouTube app: + > Create a Short > the gallery button at the bottom left > pick the video. Only this path offers Sound (music from the library) in the editor. The "Upload a video" path has no music option. Checked by the owner, 2026-11-22.
+- **Length and shape:** up to 3 minutes, vertical or square (YouTube Help answer 15424877, checked 2026-11-24).
 - **Sound cannot be added after posting in the mobile app** (YouTube Help, 2026-11-22). Re-upload, or try YouTube Studio on a computer (unverified for Shorts).
 - **Thumbnail:** the app offers a frame picker. Drag it to the first second when the video opens on a title card. A custom image upload exists too, the owner had it on a new channel (2026-11-22). Guides disagree on who gets it (unverified).
 - **Scheduling:** the app's visibility step has a schedule option, guides disagree on Shorts support and the window (unverified).

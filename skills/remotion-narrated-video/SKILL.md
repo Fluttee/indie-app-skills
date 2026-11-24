@@ -1,6 +1,6 @@
 ---
 name: remotion-narrated-video
-description: Build a narrated explainer video in code with Remotion, a local TTS model and ffmpeg. Covers syncing scenes to narration, loudness normalization to -14 LUFS and automatic QA (black frames, frozen picture, true peak). Use when generating YouTube-style videos from a script without manual editing.
+description: Build a narrated explainer video in code with Remotion, a local TTS model and ffmpeg. Covers syncing scenes to narration, loudness normalization to -14 LUFS and automatic QA (black frames, frozen picture, true peak), Remotion package versions and lesser-known APIs, sound effects under narration, map math for true-size comparisons, and YouTube limits. Use when generating YouTube-style videos from a script without manual editing.
 ---
 
 # Narrated video with Remotion + local TTS + ffmpeg
@@ -23,6 +23,7 @@ Verified 2026-11-21 on Apple M1 16 GB, macOS, Remotion 4.0.545, kokoro-onnx 0.6.
 - **Fonts**: `@remotion/google-fonts/<Family>` with `loadFont('normal', {weights, subsets})` works in renders. Fonts are OFL.
 - **US map**: the `us-atlas` package `states-albers-10m.json` is pre-projected (975x610). Draw it with `geoPath()` and no projection.
 - **Ambience bed**: synthesized brown noise from ffmpeg (`anoisesrc=color=brown`, lowpass about 500 Hz, slow tremolo) needs no license. Set `loop` on the `<Audio>` so a longer script never goes silent.
+- **ffmpeg `bandpass` width is a Q factor by default** (`width_type` defaults to `q`, checked 2026-11-24 on ffmpeg 8.0.1). `bandpass=f=1500:w=2500` without `t=h` is a band so narrow that pink noise turns into a whistle at 1500 Hz, and a viewer heard every transition whoosh as a flute. Pass `t=h` whenever `w` is meant in Hz. Check each synthesized effect with `showspectrumpic`: one bright horizontal line means a tone, not noise.
 - **zsh loops**: `for p in "a 1" "b 2"; do set -- $p` does not split in zsh. Use `for id f in a 1 b 2; do ...; done`.
 - **Speed (M1)**: Kokoro took about 35 to 100 s for 62 s of speech. Remotion took about 2.5 min for 62 s of 1080p30 with SVG scenes. An 8.5-minute video took about 6 min (checked 2026-11-22), so long videos scale better than linear.
 - **Checking scenes fast**: `npx remotion still <entry>` re-bundles on every call. Bundle once with `npx remotion bundle <entry> --public-dir=<dir> --out-dir=<bundle>`, then call `npx remotion still <bundle> <CompId> out.jpg --frame=N` per scene. Tile the stills with `ffmpeg -framerate 1 -i %02d.jpg -vf "scale=960:-1,tile=2x4" sheet.jpg` to review many scenes in one image. Re-bundle after every code change.
@@ -49,3 +50,54 @@ Verified 2026-11-21 on Apple M1 16 GB, macOS, Remotion 4.0.545, kokoro-onnx 0.6.
 - Remotion is free for individuals and companies of up to 3 people. Larger teams need a company license.
 - Kokoro-82M weights are Apache-2.0 and kokoro-onnx code is MIT, so commercial use is allowed.
 - Not verified: the provenance of individual Kokoro voices.
+
+## Measuring edit pace against reference videos (checked 2026-11-24)
+- **Tool**: PySceneDetect 0.7.3 (`uv run --no-project --with scenedetect==0.7.3`). It pulls in `opencv-python`, so do not add `opencv-python-headless` too.
+  - `detect(path, ContentDetector(threshold=27), stats_file_path=..., end_time=120.0)`: an int `end_time` counts frames, a float counts seconds. `end_time=120` analysed only 4 s at 30 fps.
+  - Use `FrameTimecode.seconds`; `get_seconds()` is deprecated.
+  - The stats CSV has `Timecode` (`HH:MM:SS.mmm`) and `content_val` per frame. Pass a temp path for `stats_file_path`, or the CSV lands wherever you point it, for example next to the source video.
+- **Cuts alone mislead**: animated explainers with a moving camera showed 0.4 cuts per minute while feeling busy. Add "still seconds": a second counts as still when its mean `content_val` is under 0.3 (picked by hand on a few videos, not calibrated). Count per minute and report the longest still run.
+- **Contact sheets**: one frame per shot misses everything in long shots. Take one frame per shot, plus one every 10 s inside shots longer than 10 s.
+- **Downloading a reference (yt-dlp Python API)**: `download_ranges=download_range_func(None, [(0, until)])` fetches only the start. Format `bv*[height<=720][vcodec^=avc1]/bv*[height<=720]/b[height<=720]` gives H.264 that every OpenCV build decodes. Fetch captions (`writeautomaticsub`, `subtitlesformat: json3`) in a separate call inside try/except: YouTube often answers HTTP 429 for subtitle files, and that should not kill the analysis. Analysis only, never reuse the footage.
+
+## More final-file checks (checked 2026-11-24, ffmpeg 8.0.1)
+- **Silent gaps**: add `silencedetect=noise=-45dB:d=2` to the QA audio chain. Count only the silent part outside the first second and the last 3 s, so a long silent lead-in still warns. A gap means narration and music both stopped: warn, do not fail, since it can be on purpose.
+- **Review images**: `fps=30/<duration>,scale=320:-2,tile=6x5` gives one 30-frame sheet of the whole video. `-t 30` with `fps=8/30,scale=480:-2,tile=4x2` gives a phone-width strip of the first 30 s. Small overlay text that is hard to read on that strip is too small for phones.
+- **Thumbnail check**: paste your thumbnail among 10 or so rival thumbnails at 320x180 (home feed) and 168x94 (side list and phone search), with rounded corners on a dark page. Dedupe rivals by file hash, since a channel page and a search often return the same image.
+
+## Narration text lint before TTS (decided 2026-11-24, not tested against a TTS model)
+Flag as errors: digits, symbols (% $ & / + = °), parentheses, semicolons and dashes used as pauses. Flag as warnings: sentences over about 25 words (join segments that end with a comma before counting), all-caps words (check how the voice says them), uncontracted pairs such as "it is" or "do not" that sound stiff, and three sentences in a row with the same first word. Compare a new script with earlier ones (opening words similarity, shared 5-word phrases, repeated sentences) to catch a reused template.
+
+AI-writing tells as warnings, never errors (added 2026-11-24, tested only on made-up samples): contrast reveals ("not just X, it's Y"), short staged questions ("The result?"), era openers ("In today's"), "Imagine" openers, throat-clearing ("Here's the thing", "Let's dive in"), self-narration ("This is where it gets"), recap words ("Ultimately", "At the end of the day"), unnamed authority ("experts say"), filler links ("Moreover"), stock AI words (delve, crucial, pivotal, testament, showcase), runs of 3 short fragments. Treat abbreviations such as "St." and "Dr." as non-final dots, or they create fake one-word sentences. Count "not X but Y", "rather than" and "instead of" together across the script (cap about 2, a starting value), since banning one form breeds the others ("without the" is too often literal to count); a real correction ("not a tornado but a funnel cloud") stays fine. Leave "landscape" and "highlight" out: nature and map narration uses them literally. proselint 0.16 (checked 2026-11-24) catches clichés such as "at the end of the day" but none of the other tells, so it does not replace this check.
+
+## Audience questions from YouTube comments (checked 2026-11-24, yt-dlp 2026.11.23)
+`yt-dlp <url> --skip-download --write-comments --extractor-args "youtube:comment_sort=top;max_comments=40,40,0" -o "<dir>/%(id)s.%(ext)s"` writes the top 40 comments into `<id>.info.json` (`comments` list with `text` and `like_count`). Quote comments verbatim with their like counts; if fewer than about 3 real questions turn up, write "nothing solid" instead of inventing what viewers think.
+
+## MapLibre maps in Remotion (not verified, read in the Remotion maps skill 2026-11-24)
+Set `interactive: false`, `fadeDuration: 0`, `preserveDrawingBuffer: true`, render with `--gl=angle`, hold `delayRender` until the first camera is set and the map fires `idle`, and never call `map.remove()` in a cleanup. Moving the live camera every frame makes tiles shimmer: render one fixed oversized plate (each side at most about 4096 px) at the highest zoom the shot needs and move it with a CSS translate and scale of at most 1, applying the same transform to overlays. Plain SVG maps with d3-geo avoid all of this when no tile look is needed.
+
+## Remotion packages and APIs (checked 2026-11-24 on the installed 4.0.545 types and CLI help)
+- **Three tiers of `@remotion/*` packages.** A package can sit in `node_modules` only because another package depends on it (on that install: `@remotion/media`, `media-utils`, `paths`, `effects`, `captions`). Importing it works today and breaks on the next upgrade. Add it to `package.json` at the exact same version as `remotion` first. Every Remotion package uses one exact version, no `^`.
+- **Easing wrappers work.** `Easing.inOut(Easing.cubic)` and `Easing.bezier(...)` both exist and render. A public skill claiming the wrapper form crashes is wrong for plain Remotion.
+- **`interpolate` has a `posterize` option**: the value changes only every N frames, for a stop-motion or hand-drawn feel (not tried in a video yet).
+- **`Sequence` has `premountFor` and `postmountFor`**: mount a scene's media early so a scene that opens on video does not stall.
+- **`@remotion/media` `Video` and `Audio`** take `trimBefore`, `playbackRate`, `loop`, `volume`, `muted`, `objectFit`, `toneFrequency` and `disallowFallbackToOffthreadVideo` (fail loudly on an unsupported file instead of silently switching path). Not compared with `OffthreadVideo` for speed or accuracy.
+- **`@remotion/effects`** exports outline, roughen-edges, color-correction, levels, lut, vignette and light-leak. The `--preferred-effect-backend` flag picks the backend (installed help text: `auto` tries WebGPU, then WebGL2, then 2D, and the render fails if an effect has no supported implementation). `--gl=angle` also exists; whether effects need it was not verified. Render cost not measured.
+- **Text measured in a component** with `getBoundingClientRect()` is scaled by the preview; divide by `useCurrentScale()`.
+- **Render flags for quick checks**: `--frames=A-B` (one scene), `--muted`, `--scale=0.5`, `--props`, `still --frame=N`. Always pass the composition id; the interactive picker hangs in a script.
+- **Transitions overlap scenes**, so total length is the sum of scenes minus the transition lengths. Timing built for hard cuts drifts from the narration if transitions are added without changing the duration math.
+
+## Sound effects under narration (measured 2026-11-24, synthetic samples)
+- At a quiet level (a whoosh normalized to -20 LUFS played at volume 0.06, about 22 dB under the voice), a cue placed under continuous speech changed the RMS of a 0.4 s window by 0.01 dB: effectively inaudible. Such cues are heard only in voice gaps.
+- Place a cue that must be heard on a cut that falls in a pause, or add a short pause before it, instead of raising its gain.
+- Check a cue by comparing the same short window (0.3 to 0.4 s) in the voice-only file and the mix: `ffmpeg -ss <t> -t 0.4 -i <file> -af astats=measure_overall=RMS_level:measure_perchannel=none -f null - 2>&1 | rg 'RMS level'`. Long windows hide short hits.
+
+## Map math (d3-geo 3.1.2, exports checked 2026-11-24; method is standard, not yet used in a video)
+- To show a country's true size at another latitude on a Mercator map, rotate its coordinates on the globe (`geoRotation`) and project again. Adding a constant to the latitudes or moving the drawn path keeps the wrong size. Drawn size scales by roughly cos(old latitude) / cos(new latitude).
+- Compute every area or distance said on screen from the data (`geoArea` in steradians times the Earth radius squared, `geoDistance`), and keep "looks N times bigger on this map" (projected screen area) separate from the real ratio.
+- Categorical map colors: a color-blind-safe palette, and never color alone (labels or patterns too).
+
+## YouTube limits (YouTube Help, checked 2026-11-24)
+- Shorts can be up to 3 minutes and must be vertical or square (answer 15424877).
+- Hashtags: more than 60 on one video and YouTube ignores all of them; up to 3 show by the title (answer 6390658). Guides that say 15 are wrong.
+- Description: up to 5,000 characters. A 100-character title limit is widely quoted but was not found on a Help page in this check (unverified).
