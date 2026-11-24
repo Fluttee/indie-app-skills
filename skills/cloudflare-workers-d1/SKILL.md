@@ -1,6 +1,6 @@
 ---
 name: cloudflare-workers-d1
-description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", or hits vitest-pool-workers deprecation or D1 limit errors.
+description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", "sessions expire while in use", "renew a session cookie", or hits vitest-pool-workers deprecation or D1 limit errors.
 ---
 
 # Cloudflare Workers + D1
@@ -101,3 +101,15 @@ Checked 2026-11-23 with wrangler 4.166.0.
 - With any `env` block in `wrangler.jsonc`, pass `--env=""` for the top level, and keep it empty: a value typed there is read as an environment name, the command fails, and the value lands in the wrangler log under `~/Library/Preferences/.wrangler/logs/` (macOS). Delete that log and rotate the secret.
 - Safest: run `npx wrangler secret put NAME --env=""` in a real terminal and paste at the hidden prompt. `pbpaste | wrangler secret put` works too, but copying the command itself replaces the clipboard, and wrangler then stores the command text and still prints Success. A later `invalid_client` from Google is the sign.
 - Google OAuth client secrets are shown only at creation; later you can only "Add secret" and disable or delete the old one, so rotating costs no downtime.
+
+## 9. Own sessions in D1 that renew while in use
+
+Checked 2026-11-24 with Hono 4 and wrangler 4.166.0: tests on Miniflare, deployed to production (renewal itself not yet seen on the edge, sessions there were too new).
+
+- Store only a hash of the session token (`sessions.id`), with `expires_at` as an ISO string. ISO strings from `toISOString()` sort in time order, so `expires_at > ?now` works as text.
+- Fixed expiry signs out someone who uses the site every week. Renew instead: when fewer than N days are left (N = half the session length), set `expires_at` to now + full length. That is at most one write per session every N days, not one per request.
+- Put the old value in the UPDATE (`WHERE id = ?1 AND expires_at = ?old`) and treat `meta.changes > 0` as "renewed": two requests at once renew once.
+- Send the cookie again with the new `Max-Age` only when renewed. Without it the browser drops the cookie at the old date while D1 says the session is valid.
+- The UPDATE now runs on every page view's read path: `.catch()` it and keep the session valid on failure, or a busy D1 turns a signed-in page into a 500.
+- Remove any helper that renews without returning the "renewed" flag, so no caller extends the row without resending the cookie.
+- A lost renewal response leaves the cookie on the old date while the row was extended; the next renewal window starts later, so that viewer signs in again once. Rare, accepted.
