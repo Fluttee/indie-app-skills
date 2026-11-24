@@ -24,6 +24,8 @@ Checked 2026-11-22 against official docs (pages fetched that day). Items marked 
 
 Details, quotas and limits per source: [references/sources.md](references/sources.md).
 
+New access is not instant. A Play Console invite for a service account answered HTTP 403 on the bucket for hours after it was sent (seen 2026-11-24). Google gives 24 to 36 hours for Play permissions to apply (not timed here). So a new connection that has never synced and fails should not alarm the user at once: show "waiting for access" for a grace period (48 hours from creation works for Play), then report it as failing. A credentials refusal (needs reconnect) still shows at once.
+
 ## 2. The shared service account trap (multi-tenant)
 
 If every customer invites **one** service account email, the server cannot tell whether a bucket ID or GA4 property ID typed by a customer belongs to them: customer B can type A's ID and read A's numbers. One leaked key also exposes every customer.
