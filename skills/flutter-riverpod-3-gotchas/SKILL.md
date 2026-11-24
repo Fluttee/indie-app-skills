@@ -135,6 +135,15 @@ ref.listenManual(detailProvider(id), (_, next) {
 - `fireImmediately` covers a provider that already has data (still cached from a list), where no change would come.
 - The post-frame step is there because `_markRead` invalidates other providers. Not verified that invalidating inside the listener itself would fail.
 
+## 12. A cached list goes stale when a push says it changed
+
+A keep-alive `FutureProvider` list (no realtime) keeps the value it read at start. When the server changes that data and sends a push, the screen still shows the old state, and a detail page that picks its item from the list says the item does not exist. Seen on a phone and fixed on flutter_riverpod 3.5.0 (2026-11-24), checked with widget tests and on the phone.
+
+- In the provider that receives pushes, invalidate the lists the push is about: on a push while the app is open (by the push's kind), and on every tapped push before navigating (a tap payload often has only an id and a route, and the push may have come while the app was in the background).
+- Share the list of providers between widgets and providers with one helper: `void _reload(void Function(ProviderOrFamily) invalidate)`, called with `ref.invalidate` from a `WidgetRef` or a `Ref` (`ProviderOrFamily` comes from `package:flutter_riverpod/misc.dart`). An autoDispose family in that list only reloads where a screen still watches it.
+- Invalidate before `router.push`: the new page's autoDispose provider then awaits `.future` of the rebuilt list, not the cached one.
+- Test: load the list, add an item to the fake repository, then send the push or the tap, and check the new item shows. Check the test fails without the fix.
+
 ## 4. Related mocktail trap: a new named parameter with a default
 
 Not Riverpod, but it bites in the same change. When a repository method gains `{bool flag = false}`, mocktail records each call with the default filled in. So:

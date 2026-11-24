@@ -37,6 +37,7 @@ Supabase Auth rotates refresh tokens: each refresh returns a new refresh token a
 - Cancel both unique works on sign-out. Checked on the phone: no job left after sign-out, and signing in again set a new secret and scheduled the job again.
 - Give the job's client a request timeout, `postgrestOptions: const PostgrestClientOptions(requestTimeout: Duration(seconds: 10))` (postgrest 2.9.1). It aborts the request for real; GET and HEAD are tried 3 times, then throw `TimeoutException`, and RPC calls (POST) are not retried. Treat the timeout as a retry (`false`). `Supabase.initialize(postgrestOptions: ...)` takes the same option for the app, and `functions.invoke(abortSignal: Future.delayed(...))` covers Edge Functions (throws `RequestAbortedException`).
 - Testing: `adb shell cmd jobscheduler run -f <package> <job id>` does **not** run it early. WorkManager logs "Delaying execution ... because it is being executed before schedule" and reschedules. Wait for the one-off run instead, and find the job ids with `adb shell dumpsys jobscheduler | grep <package>`.
+- Testing: `adb shell am force-stop <package>` removes the app's scheduled jobs (seen 2026-11-24, Samsung, Android 13). To test the job with the app closed, open the app so it schedules the work, then press Home. Do not force-stop.
 - `debugPrint` in the job shows in logcat (`I/flutter`) under the app's process.
 
 ## 4. Sharing the credential between app and job
