@@ -82,6 +82,13 @@ Use it when the brand:
 
 Do not add competitor names or generic category phrases that other apps use as their names.
 
+## Server-rendered JSON-LD (checked 2026-11)
+
+When a server or template builds the block from data instead of a hand-written file:
+- Serialize with `JSON.stringify`, then replace every `<` with `\u003c`. A value holding `</script>` or `<!--` can then not close or break the tag, and the JSON still parses to the same value. Inject it raw (for example `dangerouslySetInnerHTML`), not as escaped text, or the HTML entities end up in the JSON.
+- Test it with a hostile value: the output has no `<` and `JSON.parse` returns the input.
+- A strict CSP (`default-src 'none'`, no `script-src`) does not block `type="application/ld+json"`: it is a data block that never runs, and the browser logs no violation (verified in Chrome).
+
 ## Do not
 
 - Invent `aggregateRating`, `review`, download counts or awards.
