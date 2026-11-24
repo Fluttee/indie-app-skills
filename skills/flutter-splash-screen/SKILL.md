@@ -24,7 +24,7 @@ Not for: launcher icons (separate task), onboarding screens, or a web-only app.
 
 These make the three screens look like one. Keep them whatever the splash shows:
 
-1. **The logo does not move.** Same center, same size, same corner radius on the native screen and the first Flutter frame. It is already drawn on that frame and does not animate in. (If the user wants a logo animation, start it after the hand-off from the same position and size.)
+1. **The logo does not move.** Same center, same size, same corner radius on the native screen and the first Flutter frame. It is already drawn on that frame and does not animate in. (If the user wants a logo animation, put it on the first screen after the splash, not on the splash. See "Animated logo" in step 4.)
 2. **Same background** in light and dark on all three screens, including the Android window behind Flutter.
 3. **Text hangs under the logo** without taking part in centering, so adding or removing a line never shifts the logo.
 4. **No text on the native screens.** It cannot be localized or scaled and would jump when Flutter draws real text.
@@ -98,6 +98,16 @@ Choose with the user when the project does not already decide it:
 - Precache at the size it is drawn (`ResizeImage` at `size * devicePixelRatio`) with the same `ImageConfiguration` the `Image` widget builds, or the cache misses and the logo still decodes a frame late.
 - Cap the wait (about 500 ms) and swallow every error: the first frame waits on this future.
 - SVG logo: pre-load it with the SVG package's cache API instead, or ship a PNG for the splash.
+
+#### Animated logo (checked 2026-11-21, Flutter 3.50, iOS simulator debug build)
+
+- A raster logo can only fade, scale or turn as a whole. To move parts of it (draw a ring, grow strokes, turn an inner mark while the tile stays still), paint it with a `CustomPainter` built from the icon's source vector: same view box, same transform order, same corner ratio, same colors.
+- The painted rest pose must equal the native logo pixel for pixel. Check it once by rendering the widget to PNG in a test (`RenderRepaintBoundary.toImage`) and diffing it against the launcher PNG at the same size. Only the anti-aliased corner edge may differ.
+- Keep the splash logo still. The splash covers the busiest part of startup: SDK init, the first app frame and plugin calls all land there. Tickers run on wall-clock time, so a motion there skips most of its frames and looks like a jump. A short motion on the splash (a 650 ms turn and back) was barely visible in a debug build, and the fade-out shrank to about 2 frames.
+- Play the motion on the first screen after the splash, such as a first-run welcome. That screen builds under the splash, so start its entrance only once the splash is gone. Have the overlay expose a "still covered" `ValueListenable<bool>` through an `InheritedWidget` above the app, and set it to false when the fade-out ends. The screen starts its controller then, or right away when there is no splash, as when the screen opens later. Return a cancel function and call it in `dispose`. A fixed delay, or an empty lead pose as long as the fade, does not work: the stall is longer and differs per device.
+- Drive the logo and the screen's staggered entrance from one controller, so they stay in step and start together.
+- Wrap the `CustomPaint` in a `RepaintBoundary` so each tick does not repaint the text around it. When reduce motion is on, jump the controller to its end.
+- Not verified yet: the Android 12+ hand-off with a painted logo, and smoothness in a profile build on a real device.
 
 ### 5. Startup work behind the splash
 
