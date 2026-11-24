@@ -15,6 +15,8 @@ Checked 2026-11-22 and 2026-11-23 with wrangler 4.166.0, `@cloudflare/vitest-plu
 - Storage is **shared between tests in one file**: rows from earlier tests are still there. Seed fresh ids per test and filter assertions to them, rather than assuming an empty table.
 - npm 10.9 failed (`Cannot read properties of null (reading 'edgesOut')`) installing vitest 4.1.x with the plugin, while resolving an optional `@vitest/browser-playwright` peer; vitest 5.1.1 installed cleanly.
 - Workers WebCrypto types differ from DOM: no `RsaHashedKeyAlgorithm`, `generateKey` returns `CryptoKey | CryptoKeyPair` (cast), `TextDecoder` options need `ignoreBOM`.
+- `vi.mock` of a module did not take effect inside the Worker's module graph when the test called `worker.fetch` (checked 2026-11-24). Reach side effects through a dev branch or an injected binding instead.
+- `waitUntil` imported from `cloudflare:workers` (no `ctx` needed) works in tests; the work finishes after `fetch` returns, so poll with `vi.waitFor` (checked 2026-11-24).
 - **The plugin loads `.dev.vars` into the test `env`** (checked 2026-11-23). A dev-only variable (a dev login bypass, a dev key) is set in every test. Override it per request: `worker.fetch(req, { ...env, DEV_X: undefined })`, and give tests that need operator settings explicit values instead of relying on the file.
 
 ## 2. D1 limits that shape code
@@ -115,3 +117,14 @@ Checked 2026-11-24 with Hono 4 and wrangler 4.166.0: tests on Miniflare, deploye
 - The UPDATE now runs on every page view's read path: `.catch()` it and keep the session valid on failure, or a busy D1 turns a signed-in page into a 500.
 - Remove any helper that renews without returning the "renewed" flag, so no caller extends the row without resending the cookie.
 - A lost renewal response leaves the cookie on the old date while the row was extended; the next renewal window starts later, so that viewer signs in again once. Rare, accepted.
+
+## 10. Try limits (rate limits) in D1
+
+Checked 2026-11-24 on Miniflare (production D1 **not verified**).
+
+- Table `limits(key PRIMARY KEY, count, reset_at)`. One `batch()`: first `DELETE ... WHERE reset_at <= ?now`, then one statement that counts every key or none:
+  `INSERT INTO limits (key, count, reset_at) SELECT column1, 1, column2 FROM (VALUES (?, ?), (?, ?)) WHERE NOT EXISTS (SELECT 1 FROM limits WHERE (key = ? AND count >= ?) OR (key = ? AND count >= ?)) ON CONFLICT (key) DO UPDATE SET count = count + 1 RETURNING key`. Allowed when the returned rows equal the number of keys.
+- Why one statement: SQLite reads the whole SELECT before writing when it reads the target table, so the check and the writes are one step. Separate per-key upserts let a blocked try still raise the other keys (a looser per-email key reaches its cap through a tighter per-email+network one, locking the owner out).
+- A blocked try writes nothing, so a flood costs reads, not the daily written-rows quota.
+- Better Auth's or other libraries' limiters only run behind their routers; see the better-auth-workers-d1 skill.
+
