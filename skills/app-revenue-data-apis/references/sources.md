@@ -4,8 +4,15 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
 
 ## Google Play
 
-- Monthly CSV files in `pubsite_prod_rev_*`, updated daily, **UTF-16** (convert to UTF-8). Financial reports need "View financial data". Data lags 1 to 2 days.
-- How far back the files go: not verified.
+- Monthly CSV files in the bucket `pubsite_prod_<developer id>` (checked 2026-11-24: no `rev` in the name, despite older guides). Copy the exact bucket URI from Play Console (Download reports > Statistics). Updated about daily. Financial reports need "View financial data".
+- Checked on real files 2026-11-24:
+  - Encoding is **UTF-16LE with a BOM** (`FF FE`). Decode by BOM; fall back to UTF-8.
+  - Installs: `stats/installs/installs_<package>_<YYYYMM>_overview.csv`, one row per day. Columns: Date, Package name, Daily Device Installs, Daily Device Uninstalls, Daily Device Upgrades, Total User Installs (was always 0), Daily User Installs, Daily User Uninstalls, Active Device Installs, Install events, Update events, Uninstall events. "Daily User Installs" matches the console's user acquisitions; "Active Device Installs" is a snapshot (do not sum over days).
+  - Store listing: `stats/store_performance/store_performance_<package>_<YYYYMM>_country.csv`, **no overview file**. Columns: Date, Package name, Country / region, Store listing acquisitions, Store listing visitors, Store listing conversion rate. Sum countries per day; small countries come as "Other". An app with few visitors may have no store file at all: treat a 404 as no data.
+  - Lag: installs ran 6 days behind, store listing 8 (more than the 1 to 2 days often quoted, and near the 3 to 7 days in Google's help). A dashboard that hides sources more than a week behind needs a separate window for Play.
+  - Files exist from the first month the app has data.
+- Reading with a service account: invite it in Play Console (Users and permissions) with "View app information and download bulk reports", Global. Scope `devstorage.read_only`, `GET storage/v1/b/<bucket>/o/<url-encoded path>?alt=media`. 403 = not invited, wrong bucket, or the grant has not reached the bucket yet: a service account invited minutes earlier still got 403 (seen 2026-11-24). RevenueCat's docs say Play permissions take 24 to 36 hours to apply; how long it takes for the bucket is not verified. Keep retrying on the normal schedule and do not tell the user to reconnect.
+- Not verified: the timezone of the Date column (the Statistics help page says installs are in Pacific Time), and whether Play rewrites past days in a month file.
 - `reviews.list` (Android Publisher API) returns only reviews created or modified in the **last week**. Older reviews: CSV from the console.
 - Play Developer Reporting API: `crashRateMetricSet`, `anrRateMetricSet`, scope `playdeveloperreporting`, works with a service account invited in Play Console (no Cloud project link needed). DAILY aggregation uses America/Los_Angeles only, HOURLY uses UTC only. Permission "View app quality information": not verified.
 

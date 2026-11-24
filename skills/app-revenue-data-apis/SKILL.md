@@ -16,7 +16,7 @@ Checked 2026-11-22 against official docs (pages fetched that day). Items marked 
 
 | Source | How a server connects | Secret held |
 | --- | --- | --- |
-| Google Play | Customer invites a service account email in Play Console (View app information + download bulk reports, Global). Read the `pubsite_prod_rev_*` Cloud Storage bucket | Service account credentials (yours) |
+| Google Play | Customer invites a service account email in Play Console (View app information + download bulk reports, Global). Read the `pubsite_prod_<developer id>` Cloud Storage bucket (UTF-16 CSV, about a week behind; see references) | Service account credentials (yours) |
 | GA4 | Customer adds the same service account as Viewer of the property. GA4 Data API | Same |
 | AdMob | OAuth with `admob.readonly`. AdMob API does not accept service accounts | Refresh token |
 | App Store Connect | **Team key** (Individual keys cannot call Sales and Finance) with role Sales, plus key ID, issuer ID and **vendor number** | `.p8` |
@@ -42,15 +42,17 @@ If every customer invites **one** service account email, the server cannot tell 
 
 ## 4. Fetching daily rows correctly
 
-Built and tested against documented response shapes on 2026-11-23; **not yet run against the live APIs**.
+Built and tested against documented response shapes on 2026-11-23. AdMob and GA4 then ran live the same day and matched their consoles to the cent (one day and 7 days); RevenueCat **not run live** (see the Charts note below).
 
 - **Zero-fill only up to the newest day the source reported, and only additive metrics.** A day the source has not processed yet is missing, not zero. Drop days that have not ended in the source's timezone.
 - Mark rows final only after a settle period (used: GA4 and AdMob 2 days, RevenueCat 3) and re-fetch the unsettled window every run. Look further back when a source is behind.
 - Each figure ends at its own source's newest day. A total over several sources ends at the oldest of them; label it ("to Nov 20") instead of drawing a drop.
 - GA4 `runReport`: leave `keepEmptyRows` off, paginate with `limit`/`offset`, read the property `timeZone` and `currencyCode` from property metadata. Filter by `streamId` for one app of a multi-app property; a stream with no rows simply does not appear. IAP: `grossPurchaseRevenue` (before refunds); ads: `totalAdRevenue`.
+- GA4 engagement in the same `runReport` (ran live 2026-11-23, Data API v1beta): `sessions`, `userEngagementDuration` (seconds, foreground) and `crashAffectedUsers` worked beside `activeUsers`, `newUsers`, `active7DayUsers`, `active28DayUsers` and the two revenue metrics (9 metrics) with `date` and `streamId` dimensions. Divide them by summed daily active users (user-days). `crashAffectedUsers` counts users with an `app_exception` event on the row's day, so it is 0 for an app without Crashlytics: show "no crash data", not 100% crash-free, when the whole span is 0. Max metrics per request not checked in the docs (10 is the usual limit, not verified).
 - A 403 from GA4 for a shared service account usually means the property was not shared with it: show "add the service account as Viewer", not "reconnect".
 - RevenueCat: one request per UTC day, paced about 2.6 s apart (≈25/min). On 429 wait the body's `backoff_ms`, else `Retry-After`, capped, at most a few retries.
 - AdMob: exchange the refresh token, read the account's `reportingTimeZone` and `currencyCode` (`GET accounts/pub-…`), then `networkReport:generate` with dimensions `DATE`, `APP`, a `matchesAny` APP filter, metric `ESTIMATED_EARNINGS` (`microsValue / 1e6`). The publisher ID is the part of `ca-app-pub-X~Y` before `~`.
+- AdMob funnel counts: add `AD_REQUESTS`, `MATCHED_REQUESTS`, `IMPRESSIONS`, `CLICKS` to the same report (no extra request). They come back as `integerValue`, a decimal string (checked live 2026-11-23, totals matched the console). Read each `MetricValue` by whichever field is set (`microsValue`, `integerValue`, `doubleValue`) and fail loudly on anything else, so a format change is not stored as 0. A metric left out of a row is 0 for that row; an empty value `{}` is handled the same way (defensive, **not seen live**). Store the counts, derive rates (match rate, show rate, eCPM) from the sums: rates cannot be added across days or apps.
 - OAuth errors `invalid_grant`, `invalid_client`, `unauthorized_client` mean reconnect. Keep provider error text short and secret-free before storing it.
 - Getting a refresh token from a CLI: OAuth client type "Desktop app", loopback redirect on `127.0.0.1` with PKCE, `access_type=offline` and `prompt=consent` (else no refresh token on a repeat consent), check `state`, time out, and **check the granted `scope`**: the consent screen lets the user untick it.
 
@@ -92,4 +94,4 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 - GA4 `active7DayUsers` with a `date` dimension: whether each row is the 7 days ending on that date.
 
 - Whether `GET /v1/users` returns 403 for a non-Admin App Store Connect key (a possible way to reject Admin keys; no endpoint returns a key's role).
-- How far back Google Play bulk report files go.
+- Google Play bulk reports: timezone of the Date column, and whether past days get rewritten.
