@@ -24,6 +24,9 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
   - Otherwise through the app's config for the capture build, restoring the file when done. Do not hot reload a build that should keep the capture config.
   - Leaving a screen that shows an interstitial on exit: hot restart instead of tapping the exit button.
 - Status bar: `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; clear it after (`... status_bar <udid> clear`). Android emulator: demo mode (`adb shell settings put global sysui_demo_allowed 1` then the `com.android.systemui.demo` broadcasts).
+- Physical Android phone without demo mode (it is a system setting; leave it to the user): crop the status bar and the navigation bar off instead, and frame the rest with a rounded card. Find the status bar edge by sampling pixel rows; the navigation bar is 48 dp. Checked Nov 2026, 1080x2408 at 450 dpi, Android 13: top 68 px, bottom 135 px. With the 3-button bar in the page color, no edge is visible, so use the dp value.
+- Flutter debug banner: capture a profile build (`flutter build apk --profile`, no banner) or set `debugShowCheckedModeBanner: false`. When the profile build type has no release signing it is signed with the debug key, so `adb install -r` over the debug build keeps the signed-in session (checked Nov 2026).
+- Caption font = the app font. With google_fonts the app caches the files at runtime: on a debuggable build, `adb shell run-as <package> ls files` lists `<Family>_<weight>_<hash>.ttf`, and `adb exec-out run-as <package> cat files/<name> > <dst>.ttf` copies one (checked Nov 2026 on a debug build). Check the license in the font's name table (ID 13 and 14) and that it covers the caption languages before committing it.
 - Screenshot: `xcrun simctl io <udid> screenshot <file>.png` or `adb exec-out screencap -p > <file>.png`.
 - Drive the app by script where possible, so captures are repeatable. Flutter: the flutter-vm-drive skill (tap by text, jump lists, type, push a route through the router with `eval`, screenshot). Other stacks: the platform UI test tools. Find tap targets by visible text and confirm they are hit-testable before tapping.
 - To reach a screen deep in the app, push its route through the router (`eval` on the widget that holds `routerConfig`) instead of tapping through many screens.
@@ -35,6 +38,7 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
 ## 2. Lineup and captions
 
 - First 3 images: the core action, the main screen with progress, the outcome. Then supporting features. At most 2 images of the same screen type.
+- A headline on 2 lines: pick the split with the most even line widths, not a greedy wrap, so one word does not sit alone on the second line (common in Vietnamese and other long translations).
 - Headline: 1 to 4 words, benefit, not feature name. Subtitle: one line with a concrete fact ("Syncs between phone and tablet").
 - Keep a `shots.json` with `id`, `title`, `subtitle` and optional `stores` (to put an extra image only in the store that allows more).
 
