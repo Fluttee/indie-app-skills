@@ -1,6 +1,6 @@
 ---
 name: flutter-gen-l10n
-description: Localize a Flutter app with the standard gen-l10n (ARB files) and a Language setting that follows the device by default and falls back to English. Covers l10n.yaml, reading the saved language before the first frame, testable system locales, strings for code without a BuildContext (view models, tray, notifications, background handlers), keeping core free of UI text, ICU plural and apostrophe traps, splitting the work across parallel agents, right-to-left, tests that catch missing keys and overflow in every language, and native Android and iOS text (per-app language, widgets, keyboard, notifications, string catalogs). Use when adding languages to a Flutter app or moving its hard-coded strings to ARB files.
+description: Localize a Flutter app with the standard gen-l10n (ARB files) and a Language setting that follows the device by default and falls back to English. Covers l10n.yaml, reading the saved language before the first frame, testable system locales, strings for code without a BuildContext (view models, tray, notifications, background handlers), keeping core free of UI text, ICU plural and apostrophe traps, splitting the work across parallel agents, right-to-left, tests that catch missing keys and overflow in every language, native Android and iOS text (per-app language, widgets, keyboard, notifications, string catalogs), and moving off the discontinued intl_utils / Flutter Intl plugin. Use when adding languages to a Flutter app, moving its hard-coded strings to ARB files, or replacing intl_utils.
 ---
 
 # Flutter gen-l10n with a Language setting
@@ -22,13 +22,14 @@ untranslated-messages-file: build/l10n_untranslated.json
 ```
 
 - Generated code can be gitignored; `flutter test`, `flutter analyze` and builds run gen-l10n first. CI that runs `dart analyze` alone needs `flutter gen-l10n` before it.
-- Put `en` first in the supported list: Flutter's default locale resolution falls back to the first supported locale.
+- Put `en` first in the supported list (`preferred-supported-locales: [en]` in `l10n.yaml`): Flutter's default locale resolution falls back to the first supported locale, and gen-l10n sorts the list alphabetically.
 - Default resolution matches by language when the country does not match: pt-PT gets the `pt` file, zh-TW gets `zh`. Name the file's variant in the language list (Português (Brasil), 简体中文) if that matters.
 - `build/l10n_untranslated.json` lists keys a language lacks; empty means complete.
 
 ## 2. The Language setting
 
 - Store `null` for System, else a language code. `MaterialApp(locale: null)` follows the device; any other value forces it.
+- Save the code with its case (`zh_TW`). Country matching is case-sensitive: `Locale('zh', 'tw')` resolves to `zh`, so a lowercased saved code shows the base language after a restart, with no error (checked 2026-11-23, Flutter 3.50.1, `basicLocaleListResolution`).
 - Read the saved language **before `runApp`** (await a `loaded` future on the view model through a `ProviderContainer`, then `UncontrolledProviderScope`). Otherwise the first frame is English and then switches.
 - Name each language in itself in the list (Deutsch, 日本語, العربية), so a user lost in the wrong language finds their own.
 
@@ -81,7 +82,11 @@ The template ARB is one big shared file, so parallel edits clash. Give each agen
   - the test font (Ahem) has one width per character, so this catches long strings, not real glyph widths
 - Existing tests that find English text keep passing when the English stays exactly the same.
 
-## 10. Not covered by gen-l10n
+## 10. Moving from intl_utils
+
+`intl_utils` and the Flutter Intl plugins are discontinued (October 2026). The migration keeps the `intl_*.arb` files. Read [references/migrate-from-intl-utils.md](references/migrate-from-intl-utils.md) before switching. It covers placeholders sorted alphabetically (silent swapped arguments), translated placeholder names that gen-l10n rejects, the base-language file rule, keeping `S.current` and runtime overrides, and widget tests with deferred loading.
+
+## 11. Not covered by gen-l10n
 
 - Native texts: Android `res/values-<code>/strings.xml` with the per-app language (Android 13), iOS string catalogs in the app and each extension. Services, widgets and a keyboard do not get the per-app language on their own: see [references/native-text.md](references/native-text.md)
 - Server auth errors: map the error's code to ARB keys, then the plain message for older servers that send no code, and keep the server's words for anything unknown. For Supabase Auth (`AuthException.code`, `gotrue` 2.18): `invalid_credentials`, `otp_expired`, `over_email_send_rate_limit`, `over_request_rate_limit`, `weak_password`, `same_password`, `email_address_invalid`, `signup_disabled`, `user_banned`, `reauthentication_needed`, `session_expired` / `session_not_found` / `refresh_token_not_found`. Old-server messages: "Invalid login credentials", "Token has expired or is invalid", "Signups not allowed…". Checked by unit tests 2026-11-09; not every code checked against a live server. Callers that branch on the raw message (a resend wait, an hourly email limit) must still see the exception, not the mapped text
