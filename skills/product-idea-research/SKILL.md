@@ -98,5 +98,7 @@ Verdict first, then: the decision table (scorecard), competitors and prices tabl
 - Web search tools often return no Reddit or Facebook group threads. Note it as a gap and ask the user to read the communities directly; do not treat "not found" as "no demand".
 - Marketplace features are often reported only by seller blogs. Look for the official announcement before resting a verdict on it, and mark it unverified if none is found.
 - Revenue figures for apps are almost always third-party estimates or founder claims. Use them as order of magnitude only.
+- A research subagent's "competitor X does not have feature Y" is often wrong when it read only a third-party listing. Before an absence claim decides a scorecard row (especially Edge), open the competitor's own integrations, pricing and docs pages, or its `llms.txt` and `sitemap.xml`, and confirm it yourself (seen 2026-11: a listing site omitted an integration the vendor's own site showed).
+- Check an existing design doc's "market" section against fresh research before building: such sections go stale within months as small competitors launch.
 - AI price tables list output cost only. Real cost per use is often 1.5 to 2 times higher after input, reasoning tokens and retries [inference].
 - A consumer utility that a free OS or super-app feature covers rarely earns enough to cover per-use AI costs. B2B or workflow-embedded versions of the same tech usually have better odds [inference].
