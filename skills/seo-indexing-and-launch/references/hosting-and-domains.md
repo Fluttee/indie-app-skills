@@ -80,7 +80,12 @@ Safe cutover order:
 
 Workers Builds notes:
 - Node version: the build read `.nvmrc` in the root directory (`22` gave Node 22.x).
-- Build watch paths: on a monorepo with root directory `/landing`, write the include path from the repo root (`landing/*`), as in the Cloudflare examples. With it, a docs-only push did not build. Not verified yet: the first push under `landing/` after setting it (check that it builds). Default is `*`, which rebuilds on every push.
+- Build watch paths: on a monorepo with root directory `/landing`, write the include path from the repo root (`landing/*`), as in the Cloudflare examples. With it, a docs-only push did not build and a push that changed files under `landing/` did (checked 25/11/2026). Default is `*`, which rebuilds on every push.
+
+Renaming a Worker (checked 25/11/2026): changing `name` in `wrangler.jsonc` and deploying creates a second Worker with no secrets, cron or custom domain. Rename the existing one first, then change `name` and deploy:
+- `PATCH /accounts/<id>/workers/workers/<worker id>` with `{"name": "<new name>"}` (ids from `GET /accounts/<id>/workers/workers`) worked with the Wrangler OAuth token. Secrets, the custom domain, cron triggers and bindings stayed on the renamed Worker.
+- Check after: `GET /accounts/<id>/workers/domains` names the new service, `wrangler secret list --name <new name>`, the schedules, and a health URL.
+- The `workers.dev` hostname follows the name, so a client that calls it directly breaks.
 
 Differences seen after the move:
 - Redirects for `.html` and trailing slash are 307, Pages sent 308. Not configurable in `html_handling`.
