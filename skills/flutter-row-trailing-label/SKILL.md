@@ -54,3 +54,11 @@ tester.platformDispatcher.textScaleFactorTestValue = 2;
 addTearDown(tester.view.reset);
 addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 ```
+
+## A shared button used in rows and alone
+
+The same cap works for a small outlined button at the end of a row ("Install", "Read"). Checked on Flutter 3.50 stable (2026-11-24) in widget tests at text scale 2 and on an Android phone.
+
+- Cap it only when it sits next to text. If the shared button always caps itself at 40%, a full-width use (a sheet action, an empty state) wraps for no reason. Give the widget a flag such as `inRow` and apply the `ConstrainedBox` only then.
+- Let the label wrap: no `maxLines` and no ellipsis. A cut label ("Instal…") at large text is worse than a taller button.
+- Keep `minimumSize` (for example 48x40) so the tap target stays the same at small text.
