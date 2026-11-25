@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider".
 ---
 
 # Riverpod 3 gotchas
@@ -143,6 +143,13 @@ A keep-alive `FutureProvider` list (no realtime) keeps the value it read at star
 - Share the list of providers between widgets and providers with one helper: `void _reload(void Function(ProviderOrFamily) invalidate)`, called with `ref.invalidate` from a `WidgetRef` or a `Ref` (`ProviderOrFamily` comes from `package:flutter_riverpod/misc.dart`). An autoDispose family in that list only reloads where a screen still watches it.
 - Invalidate before `router.push`: the new page's autoDispose provider then awaits `.future` of the rebuilt list, not the cached one.
 - Test: load the list, add an item to the fake repository, then send the push or the tap, and check the new item shows. Check the test fails without the fix.
+
+## 13. An autoDispose notifier override that hands back one instance
+
+A widget test overrides an autoDispose `NotifierProvider` with a fake it keeps in a variable: `myViewModelProvider.overrideWith(() => fake)`. A sheet or dialog then calls `ref.read(myViewModelProvider.notifier)` in `initState` (to load data), and nothing watches the provider yet. The provider is disposed after that read, built again on the next watch, and the factory returns the same `fake`: Riverpod throws "Notifier instance already associated with another provider". Seen with flutter_riverpod 3.5.0 (2026-11-25), in widget tests.
+
+- In the test, keep the provider alive as the app does: make the test's home a `Consumer` that watches the provider (the screen that opens the sheet watches it in the app).
+- Or return a new fake from the factory each time, and reach it through `container.read(provider.notifier)` (not tried yet).
 
 ## 4. Related mocktail trap: a new named parameter with a default
 
