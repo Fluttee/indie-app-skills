@@ -91,7 +91,7 @@ When a server or template builds the block from data instead of a hand-written f
 
 ## VideoObject (for a self-hosted intro video)
 
-Add it to the same `@graph` when the page shows the video itself. Google lists `name`, `thumbnailUrl` and `uploadDate` as required; `contentUrl` (the MP4), `description` and `duration` help. Written 2026-11-25, not yet checked in the Rich Results Test.
+Add it to the same `@graph` when the page shows the video itself. Google lists `name`, `thumbnailUrl` and `uploadDate` as required; `contentUrl` (the MP4), `description` and `duration` help. Checked 2026-11-25 in the Rich Results Test on a live page: the fields below gave a valid "Videos" item with no issues.
 
 ```json
 {
