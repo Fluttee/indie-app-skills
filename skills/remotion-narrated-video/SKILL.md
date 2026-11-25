@@ -1,6 +1,6 @@
 ---
 name: remotion-narrated-video
-description: Build a narrated explainer video in code with Remotion, a local TTS model and ffmpeg. Covers syncing scenes to narration, loudness normalization to -14 LUFS and automatic QA (black frames, frozen picture, true peak), Remotion package versions and lesser-known APIs, sound effects under narration, map math for true-size comparisons, and YouTube limits. Use when generating YouTube-style videos from a script without manual editing.
+description: Build a narrated explainer video, or a silent multi-format UI demo, in code with Remotion, a local TTS model and ffmpeg. Covers silent product demos in 16:9, 9:16 and 1:1 from one scene tree (PNG frames, seamless cuts, SVG key symbols), syncing scenes to narration, loudness normalization to -14 LUFS and automatic QA (black frames, frozen picture, true peak), Remotion package versions and lesser-known APIs, sound effects under narration, map math for true-size comparisons, and YouTube limits. Use when generating YouTube-style videos from a script, or a product demo video, without manual editing.
 ---
 
 # Narrated video with Remotion + local TTS + ffmpeg
@@ -96,6 +96,26 @@ Set `interactive: false`, `fadeDuration: 0`, `preserveDrawingBuffer: true`, rend
 - To show a country's true size at another latitude on a Mercator map, rotate its coordinates on the globe (`geoRotation`) and project again. Adding a constant to the latitudes or moving the drawn path keeps the wrong size. Drawn size scales by roughly cos(old latitude) / cos(new latitude).
 - Compute every area or distance said on screen from the data (`geoArea` in steradians times the Earth radius squared, `geoDistance`), and keep "looks N times bigger on this map" (projected screen area) separate from the real ratio.
 - Categorical map colors: a color-blind-safe palette, and never color alone (labels or patterns too).
+
+## Silent UI demo in several aspect ratios (checked 2026-11-25, Remotion 4.0.542)
+A product demo with drawn app screens, no audio, rendered as 16:9, 9:16 and 1:1 from one scene tree.
+- **One tree, three compositions**: register one `<Composition>` per size and compute every box (open panel, text, picture) from `useVideoConfig()` in one layout helper. Scenes never branch on a format name outside that helper.
+- **Render from Node, not the CLI**: bundle once with `bundle()`, then `selectComposition` and `renderMedia` per format. All three formats of a 37 s video took about 1 minute on an M-series Mac.
+- **`renderMedia` ignores `remotion.config.ts`**. Its `imageFormat` defaults to JPEG, which smears flat UI edges and thin text. Pass `imageFormat: 'png'` (plus `codec: 'h264'`, `crf`, `pixelFormat: 'yuv420p'`, `muted: true`) in the call itself.
+- **Inside `Series.Sequence`, `useVideoConfig().durationInFrames` is the sequence's own length**, not the whole video. Handy for "close at the end" timing in a scene.
+- **Fonts from `@fontsource`**: wait for them with `delayRender`, then `.catch(console.error).finally(() => continueRender(handle))`, so a failed load cannot hang the render until timeout.
+- **Key symbols ⌘ (U+2318), ↵ (U+21B5) and ⇥ (U+21E5) are not in the `latin` `unicode-range`** of fontsource Inter and JetBrains Mono (↑ and ↓ are), so they fall back to a system font that differs per machine. Draw them as small SVG icons. Check a symbol with `rg -o "unicode-range:[^;]*" node_modules/@fontsource/<font>/400.css`.
+- **Deterministic noise** (scrambled cipher text, flicker): Remotion `random(seed)` with a frame bucket such as `Math.floor(frame / 3)` in the seed. `Math.random` and CSS transitions break renders.
+- **Expanding a card out of a grid**: animate a `clip-path: inset(...)` from the card's box to the full panel, with the panel content laid out at full size from frame 0. Content never reflows while it grows. Draw the card's grid face on top at opacity `1 - open` so the cut into and out of the scene shows no blank card.
+- **Seamless hard cuts**: end each scene in exactly the state the next scene starts in (same highlight, same box). Check every cut on the rendered MP4: extract the last frame of one scene and the first of the next (`ffmpeg -ss <t> -frames:v 2`) and compare them side by side.
+- **Entrances that start at 0**: gate selection highlights and sweeps on `progress > 0` and grow cards from size 0, or frame 0 of a scene shows a sliver or a half-drawn card.
+- **Learning from a reference video**: take principles (pace, one idea per scene, text revealed in step with the picture), not its layout, color or scene order. Put your contact sheet next to the reference's before finishing: a shared layout (device placement, title position, background glow) reads as a copy even when every element was redrawn.
+- **Claims in drawn screens**: every button, label and flow drawn must match the app's source. Note the file each claim was checked in, in the video's README.
+- **Renders stay out of git**: git-ignore the whole `out/` folder and keep the original MP4s in a cloud folder (for example Google Drive). The README links that folder and gives the exact render command. Only a web copy that the site serves from the repo goes into git.
+- **Web copy for a landing page**: re-encode the wide render with `-c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an` and take the poster from a frame that shows the main idea (`-ss <t> -frames:v 1 -q:v 4 poster.jpg`). A 37 s render went from 3.0 MB at crf 18 to 1.5 MB with no visible loss on flat UI. Put both commands in a script next to the project.
+- **Phone width**: scaled to 360 px wide, a 16:9 UI video makes body text about 6 px high and hard to read. The 1:1 render read much better at the same width. Consider the square file for phones, or keep the 16:9 file's text larger.
+- **One output path, one script**: when a new video replaces an old one on a site, change the old build script so it no longer writes to that path. Otherwise rerunning it silently brings the old video back.
+- **Uploading to Google Drive from a browser agent** (checked 2026-11-25, Claude in Chrome): the Drive folder page has no `input[type=file]` in the DOM. "New, File upload" creates one and opens the native picker, which the agent cannot drive. Ask the user to drag the files in from Finder (`open -R <file>` reveals them), or use the Drive API or `rclone` if one is set up.
 
 ## YouTube limits (YouTube Help, checked 2026-11-24)
 - Shorts can be up to 3 minutes and must be vertical or square (answer 15424877).
