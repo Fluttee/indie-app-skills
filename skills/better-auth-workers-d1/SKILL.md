@@ -1,6 +1,6 @@
 ---
 name: better-auth-workers-d1
-description: Add email and password sign-in (password set or reset with an emailed 6-digit code) to a Cloudflare Worker on D1 with Better Auth, called only through auth.api from the app's own forms while the app keeps its own users and sessions. Covers D1 wiring and table renames, PBKDF2 instead of scrypt for the Workers CPU limit, hashed codes, not telling which emails can sign in, try limits, and SMTP mail after the response. Use when the user asks to "add password login to a Worker", "Better Auth on Cloudflare Workers / D1", "email OTP sign-in", "login without Google", "send sign-in codes by SMTP from a Worker", or "stop account enumeration on a login form".
+description: Add email and password sign-in (password set or reset with an emailed 6-digit code) to a Cloudflare Worker on D1 with Better Auth, called only through auth.api from the app's own forms while the app keeps its own users and sessions. Covers D1 wiring and table renames, PBKDF2 instead of scrypt for the Workers CPU limit, hashed codes, not telling which emails can sign in, try limits, and SMTP mail after the response, and Google sign-in by ID token (signInSocial) next to your own OAuth code. Use when the user asks to "add password login to a Worker", "Better Auth on Cloudflare Workers / D1", "email OTP sign-in", "login without Google", "send sign-in codes by SMTP from a Worker", "stop account enumeration on a login form", or "move Google login to Better Auth".
 ---
 
 # Better Auth on Workers + D1 (email, password, codes)
@@ -64,6 +64,20 @@ Checked 2026-11-24 with better-auth 1.7.27, zod 4.6.6 (its dependency), worker-m
 - Keep email addresses out of error logs (replace `x@y` before logging), and cut the message to a few hundred characters **before** running the replace regex, which backtracks.
 - With no SMTP configured, print the code to the console only on localhost, and show "codes not set up" elsewhere.
 - Setting the auth secret before SMTP shows a password form nobody can use yet (no one can set a password). Set both together.
+
+## Google (or any OIDC provider) with your own OAuth code
+
+Checked 2026-11-25 with better-auth 1.7.27, tests on Miniflare only (not yet deployed).
+
+- Keep your own redirect, PKCE and code exchange (e.g. `arctic`), then hand the ID token to `auth.api.signInSocial({ body: { provider: 'google', idToken: { token } } })`. It returns `{ token, user }`; delete that session as above. Useful when the callback URL is shared with another OAuth flow.
+- Provider options `verifyIdToken` and `getUserInfo` replace Better Auth's JWKS check and profile reading. Reasonable when the token came straight from the provider's token endpoint over TLS and `auth.handler` is not mounted (nobody else can submit a token). `getUserInfo` must not return `user.id` (typed `never`). `redirectURI` must match your own redirect.
+- `account.accountLinking.requireLocalEmailVerified` defaults to true: a Google sign-in then cannot join an auth user whose email is not verified, e.g. one made by a code request. Set it false only when such users hold no password.
+- After linking, the returned `user.emailVerified` can be stale (false) although the row was updated. Do not gate on it for a provider that only lets verified emails through.
+- Tokens are stored by default: `account.updateAccountOnSignIn: false` plus `databaseHooks.account.create.before` returning `{ data: { ...account, accessToken: null, refreshToken: null, idToken: null } }` keeps none. The hook runs for both `createAccount` and `linkAccount`; returning `false` makes the sign-in fail with message `unable to link account`.
+- Nothing stops a second provider account with the same email from joining the user (an email that changed owner). Refuse it in the same hook: return `false` when the user already has an account of that provider with another `account_id`.
+- Refusals are thrown as `APIError` 401 with `code: 'OAUTH_LINK_ERROR'` and `body.message` one of `unable to link account`, `unable to create user` (also when `databaseHooks.user.create.before` returned `false`), `account not linked`, `signup disabled`.
+- Double click on a first sign-in: one request loses the race (`UNIQUE constraint failed`, logged by Better Auth, then `unable to create user`). Retrying `signInSocial` once fixes it. Your own "link app user by email" step needs the same care: reread when a guarded `UPDATE ... WHERE link IS NULL` changes nothing, and treat a link that already equals this ID as found.
+- Users linked by a provider subject column before the move: backfill auth users and `provider_id = '<provider>'` account rows with that subject in a migration, so an email change at the provider still signs in. Skip an auth user another app row already links (a unique link index would stop the migration).
 
 ## Tests
 
