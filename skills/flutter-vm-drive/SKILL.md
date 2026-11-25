@@ -46,11 +46,17 @@ python3 flutter_vm_drive.py eval "<dart expression>"
 Objects created in `main()` (a router, a service) are not names in scope. Walk the element tree and read the field with `dynamic`, catching widgets that do not have it (verified 2026-11-18, go_router):
 
 ```bash
-# Open a deep screen through the router instead of tapping through the app
-python3 flutter_vm_drive.py eval '(() { dynamic r; void v(Element e) { if (r != null) return; try { final c = (e.widget as dynamic).routerConfig; if (c != null) r = c; } catch (_) {} e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); if (r == null) return "none"; r.push("<route path>"); return "pushed"; })()'
+# Open a deep screen through the router instead of tapping through the app (deferred, see Gotchas)
+python3 flutter_vm_drive.py eval '(() { dynamic r; void v(Element e) { if (r != null) return; try { final c = (e.widget as dynamic).routerConfig; if (c != null) r = c; } catch (_) {} e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); if (r == null) return "none"; Future.delayed(Duration.zero, () => r.push("<route path>")); return "pushed"; })()'
 ```
 
 The same pattern reaches a service passed to widgets (for example `.<serviceField>.policy.update(...)` to turn ads off for captures). Use the app's own switch, and never turn a paid tier on to change what the screen shows.
+
+A Bloc or Cubit is reached the same way: the provider's element has the bloc type in its widget type name, and `(e as dynamic).value` returns the instance, so its public methods can be called (verified 2026-11-25, flutter_bloc, Flutter 3.50):
+
+```dart
+(() { dynamic c; void v(Element e) { if (c == null && e.widget.runtimeType.toString().contains("<Name>Cubit") && ModalRoute.of(e)?.isCurrent == true) { try { c = (e as dynamic).value; } catch (_) {} } e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); return "${c.runtimeType}"; })()
+```
 
 ## 3. Gotchas (verified)
 
@@ -59,8 +65,13 @@ The same pattern reaches a service passed to widgets (for example `.<serviceFiel
 - **The end of a lazy list:** a `ListView` only estimates `maxScrollExtent` until its last children are built, so one `jumpTo(maxScrollExtent)` can stop short of the end. Repeat the jump until the pixels equal the extent (verified 2026-11-18, Flutter 3.47, iOS simulator).
 - **Stuck button:** a tap whose pointer up never arrives (the command was interrupted) leaves that button's recognizer waiting. Later taps on it do nothing until the page is rebuilt.
 - **Taps that await:** the script sends taps from a `Timer` so the evaluate call returns before the handler runs.
+- **Defer every call that changes the UI, not only taps.** An evaluate can run in the middle of a frame (during build or the semantics pass). A direct `router.go(...)`, `position.animateTo(...)` or `Scrollable.ensureVisible(...)` then throws debug assertions such as `owner!._debugCurrentBuildTarget != null` or `!owner!._debugDoingSemantics`. After the router assertion, later `push` calls did nothing until `flutter run` was started again. Wrap the call: `Future.delayed(Duration.zero, () => <call>)` and return at once (verified 2026-11-25, Flutter 3.50, go_router, iOS simulator; it happened on some calls only). Reading the tree and calling a repository is safe without it.
+- **A `TabBar` label tap did not switch tabs** once while the same synthetic tap worked on buttons (cause not confirmed, 2026-11-25). Switching through the controller works: find the `TabBar` element, then `((e.widget as TabBar).controller ?? DefaultTabController.of(e)).animateTo(i)`, deferred as above.
 - **Native UI cannot be closed from Dart:** consent forms, ATT, interstitial ads, share sheets, system permission dialogs. Ask the user to tap them. An in-app Safari view closes with url_launcher `closeInAppWebView()`.
 - **Rotation on the iOS simulator:** send Cmd+Left or Cmd+Right to Simulator (`osascript`, key codes 123 and 124). `SystemChrome.setPreferredOrientations` is ignored on iPad.
+- **A `PageView` keeps the next and previous pages built beside the screen,** with the same keys and texts. Find targets only where the centre is on screen (`0 < dx < width`), or a tap lands off screen (verified 2026-11-25).
+- **Apps that save progress replay it on the next take:** a reopened session can show the answer picked in the last take. Reset that saved state through the app's own repository (reached as above) before each take.
+- **Hot restart with SIGUSR2** sent to `flutter run` once ended `flutter run` and left the iOS simulator hanging (`simctl terminate` timed out) until `xcrun simctl shutdown` and a boot of the same simulator (seen once 2026-11-25, Xcode 27.1, Flutter 3.50; cause not confirmed). Prefer hot reload (SIGUSR1) during captures.
 - Do not install AXe, idb or similar to tap the simulator when this works.
 
 ## 4. Screenshots
@@ -83,6 +94,9 @@ The same pattern reaches a service passed to widgets (for example `.<serviceFiel
 - An image viewer that only dims the background (no zoom) looks like nothing happened on video. Scroll slowly over the image and zoom in the editor instead.
 - **Close a dropdown menu or other popup:** it is a `PopupRoute` on top. Find an element whose `ModalRoute.of(e)` is a `PopupRoute` and `isCurrent`, then `Navigator.of(e).pop()`. Its list is the current route's scrollable while it is open.
 - **For a 9:16 social video,** scale the phone recording to the frame width and crop the height. This drops the status bar and the home bar, so no status bar override is needed and there are no side bars. Padding the narrower phone screen to 9:16 looks like a broken frame.
+- **Scroll a widget into view smoothly:** `Scrollable.ensureVisible(element, alignment: 1.0, duration: ..., curve: Curves.easeInOut)` picks the right scrollable by itself (verified 2026-11-25).
+- **Recordings include the Dynamic Island** as a black pill at the top, unlike `simctl io screenshot` (verified 2026-11-25, Xcode 27.1). The 9:16 crop drops it with the status bar.
+- **A layout the app draws sideways** (a `RotatedBox` inside a portrait app, such as a landscape exam screen) records sideways. Turn it upright in the editor (`transpose=2` for counter-clockwise), crop off the Dynamic Island stripe and keep the part that matters, scale it to the frame width and lay it on a blurred, dimmed copy of itself: `transpose=2,crop=iw*<k>:ih:iw*<left>:0,split[bg][fg];[bg]scale=-2:1920,crop=1080:1920,gblur=sigma=30,colorchannelmixer=rr=0.45:gg=0.45:bb=0.45[back];[fg]scale=1080:-2[front];[back][front]overlay=0:(H-h)*0.3` (verified 2026-11-25, ffmpeg 8.0.1). At full width such a screen is only about 500 px tall in a 1080x1920 frame: keep about half of its width so the text is readable.
 - An evaluate sent in the first seconds after `flutter run` finishes can fail inside Flutter's error reporting. Wait until the first screen is up, then retry.
 
 ## Do not

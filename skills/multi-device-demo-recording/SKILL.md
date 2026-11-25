@@ -54,4 +54,23 @@ Checked 2026-11-22: macOS 26 (Darwin 25), Samsung Galaxy A22 on Android 13 / One
 - Put the video right under the hero text. A decorative animation of the same idea above it pushes the real demo below the first screen; drop the animation.
 - Make the whole download chip the link (`<a>` wrapping icon, name and action), not only the small text. At phone width lay the chips out as a two-column grid with `minmax(0, 1fr)`, so they do not stack raggedly.
 
+## Recording a web page for a 9:16 video (verified 2026-11-25, Playwright 1.65 with the system Chrome)
+
+- `uv run --with playwright <script>.py` with `chromium.launch(channel='chrome')` uses the installed Chrome, no browser download.
+- Viewport 432x768 CSS px at `device_scale_factor=2.5` gives 1080x1920 frames.
+- Set the scroll yourself for each frame (`window.scrollTo` with an ease curve), take a screenshot, and give each frame 1/30 s in an ffmpeg concat list (`file`, `duration` lines, the last file repeated). The scroll is smooth however slow the screenshots are.
+- For a real-time part (a tap and its feedback animation), take screenshots in a loop and give each one its measured time.
+- Add `html { scroll-behavior: auto !important; }` first, or `scrollTo` animates by itself. Scroll down and back once before the first frame so lazy images are loaded.
+- Serve the built site from a local port (Python `http.server` on port 0 in a thread) rather than the live site, so analytics and ads do not load.
+- Place the page so the caption band of the video does not cover what the take shows (for example scroll the form to the top of the frame).
+
 Not verified yet: the iOS side (a simulator or `xcrun devicectl` capture), Windows window capture, and Xiaomi or Pixel pop-up settings.
+
+## App screen in a card on a light page (verified 2026-11-25, ffmpeg 8.0.1, headless Chrome)
+
+A layout for a 9:16 feature video that does not look like the usual full-bleed screen with text on top: a light page, the title at the top, the app screen in a rounded card under it.
+
+- Render the page as a PNG with a see-through hole where the screen goes. In HTML, one absolutely placed box with `border-radius` and `box-shadow: 0 0 0 10px #fff, 0 34px 80px 10px rgba(0,0,0,.25), 0 0 0 4000px <page colour>` paints the white rim, the drop shadow and the whole page around it, and the hole stays transparent. Screenshot with `--default-background-color=00000000`.
+- Render the title as a second transparent PNG so it can slide in on its own.
+- In ffmpeg: scale and crop the screen to the hole size, `pad=1080:1920:<x>:<y>:color=<page colour>`, overlay the page PNG, then the title PNG. The rounded corners come from the page PNG, no mask needed.
+- An upright phone screen: 900 px wide, running past the bottom edge so its lower corners are out of the frame, and crop off the status bar. A screen the app draws sideways: show it whole, about 1000 px wide (only about 490 px tall), so nothing is cut.
