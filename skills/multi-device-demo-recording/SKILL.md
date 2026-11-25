@@ -49,6 +49,20 @@ Checked 2026-11-22: macOS 26 (Darwin 25), Samsung Galaxy A22 on Android 13 / One
 - A silent demo needs only play/pause: the script removes `controls` and shows one `<button>` (hidden in the HTML) with an `aria-label` that follows the state. Clicking the video toggles too. Autoplay over 5 s needs a way to pause it (WCAG 2.2.2), so do not drop the button.
 - In the observer, test `entries.at(-1).intersectionRatio >= threshold`, not `isIntersecting`: that is true at the first visible pixel, so the video would start at 1% on screen.
 - Make a visitor's pause stick: flag the pauses the observer makes, and treat every other `pause` event (the button, media keys, the OS) as "do not resume on scroll".
+- Show the button only on hover with a mouse: under `@media (hover: hover)` give it `opacity: 0` and `opacity: 1` on `<player>:hover` and `:focus-visible`, so a keyboard user still sees it. Under `@media (hover: none)` (touch screens) keep it, faded (`opacity: 0.6`), since there is no hover to bring it back. Checked 2026-11-25 in Chrome through Playwright, mouse, Tab and touch emulation.
+- Cloudflare Workers static assets answered a `Range: bytes=0-99` request with `200` and the whole file, both on a custom domain and in `wrangler dev` (2026-11-25). Safari in the iOS Simulator still played a 2 MB `-movflags +faststart` MP4 from it. Not checked on a real iPhone or with a large file.
+
+### Video in a PhotoSwipe lightbox (PhotoSwipe 5.4.4, checked 2026-11-25 in Chrome)
+
+For a tap on the video (and the screenshots next to it) that opens them big, one slide per card.
+
+- The video is an `html` slide. Build it with attributes, not properties: `muted` as a property is not written into `outerHTML`, so the copy would not autoplay. `setAttribute` for `muted`, `loop`, `playsinline` and `controls`.
+- Do not call `play()` in `contentActivate`: PhotoSwipe moves the element while opening and the move pauses it. Play the current slide's video on `openingAnimationEnd` and on `change`, and pause the one you left.
+- Start it where the inline video was: set `currentTime` once, after `loadedmetadata` if `readyState` is 0.
+- Native controls inside the slide: a drag on the seek bar swipes to the next slide. Cancel PhotoSwipe's gesture there with `pswp.on('pointerDown', e => ...)` and `e.preventDefault()` when the pointer is in the bottom 64 px of the video. The rest of the video still swipes. A click on an html slide fires no `bgClickAction`, so it does not close.
+- Pause the inline video while the lightbox is open (as an observer pause, so it is not taken as the visitor's) and resume on `destroy` only if it was wanted and is on screen. PhotoSwipe scrolls the page back on close.
+- Load PhotoSwipe on the first tap, guard against a second tap while it loads (two lightboxes stack), and let Ctrl, Cmd and Shift clicks through for a new tab. Wrap each screenshot in `<a href="<image>">` so it opens with no script and by keyboard.
+- Respect `prefers-reduced-motion` in the lightbox too: show the video with its controls but do not start it.
 - A focus ring over a video: white outline plus a dark halo (`box-shadow`), not the theme accent, which can match the dark frame.
 - In a CSS grid, give the column `minmax(0, 1fr)` so a `<video width="1920">` cannot widen the track.
 - Put the video right under the hero text. A decorative animation of the same idea above it pushes the real demo below the first screen; drop the animation.

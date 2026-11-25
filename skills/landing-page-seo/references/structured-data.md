@@ -89,6 +89,25 @@ When a server or template builds the block from data instead of a hand-written f
 - Test it with a hostile value: the output has no `<` and `JSON.parse` returns the input.
 - A strict CSP (`default-src 'none'`, no `script-src`) does not block `type="application/ld+json"`: it is a data block that never runs, and the browser logs no violation (verified in Chrome).
 
+## VideoObject (for a self-hosted intro video)
+
+Add it to the same `@graph` when the page shows the video itself. Google lists `name`, `thumbnailUrl` and `uploadDate` as required; `contentUrl` (the MP4), `description` and `duration` help. Written 2026-11-25, not yet checked in the Rich Results Test.
+
+```json
+{
+  "@type": "VideoObject",
+  "name": "<App> intro",
+  "description": "<one sentence on what the video shows>",
+  "thumbnailUrl": "https://<domain>/assets/video/<name>-v1.webp",
+  "contentUrl": "https://<domain>/assets/video/<name>-v1.mp4",
+  "uploadDate": "2026-11-25T00:00:00+07:00",
+  "duration": "PT53S",
+  "inLanguage": "<lang>"
+}
+```
+
+Use the poster as `thumbnailUrl`, and a versioned file name for both, since assets are usually cached for days.
+
 ## Do not
 
 - Invent `aggregateRating`, `review`, download counts or awards.
