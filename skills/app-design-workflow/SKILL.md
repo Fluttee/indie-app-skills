@@ -29,7 +29,7 @@ Decided by the owner on 2026-11-25, after a redesign where mockup decisions were
 
 ## Keep the designs in the repo
 
-- Mockups made in an online tool (a design canvas, Figma, an AI design artifact) must also live in the repo, so they stay readable if the tool is gone: the source files (HTML or exports), one PNG per screen, an index page, and a script with the exact command to rebuild the PNGs.
+- Mockups made in an online tool (a design canvas, Figma, an AI design artifact) must also live in the repo, so they stay readable if the tool is gone: the source files (HTML or exports) and an index page that previews them (live iframes of the HTML files, loaded lazily), plus a script with the exact command to rebuild the index. Skip PNG renders when the HTML is in the repo: they add megabytes to git history and repeat what the HTML shows. If images were committed by mistake on an unmerged branch, rewrite those commits (`git push --force-with-lease`) so they never reach main.
 - Link the offline copy from the design spec.
 
 ## Checks before writing UI code
