@@ -88,3 +88,15 @@ A layout for a 9:16 feature video that does not look like the usual full-bleed s
 - Render the title as a second transparent PNG so it can slide in on its own.
 - In ffmpeg: scale and crop the screen to the hole size, `pad=1080:1920:<x>:<y>:color=<page colour>`, overlay the page PNG, then the title PNG. The rounded corners come from the page PNG, no mask needed.
 - An upright phone screen: 900 px wide, running past the bottom edge so its lower corners are out of the frame, and crop off the status bar. A screen the app draws sideways: show it whole, about 1000 px wide (only about 490 px tall), so nothing is cut.
+
+### A 16:9 copy for a normal YouTube upload (verified 2026-11-25)
+
+YouTube files a vertical or square video of 3 minutes or less as a Short (its rule since October 2024, from YouTube's help pages, not tested here). For a regular video, rebuild the same scenes at 1920x1080 rather than padding the 9:16 file with bars.
+
+- Make the frame size a setting of the build, not a constant: the screenshot window size, the `pad` canvas and the hole maths all read it. Rebuild the 9:16 plan to a new file name afterwards and compare frames (`psnr` on a few PNGs gives `inf` when identical), so the portrait video does not change.
+- Upright screen: a card about 680 px wide on the right, from about 90 px down past the bottom edge. Title and subtitle in the left column, vertically centred, with a gap of about 100 px to the card.
+- A sideways screen does not fit beside a side title (about 900x440 px): put a one-line title on top and the screen about 1460 px wide under it (about 710 px tall). Move the brand to the top right for those scenes.
+- The CSS that sizes the page for 9:16 usually fixes `width` too: override both `width` and `height`, or the rim and shadow are cut at the old width.
+- Check decorations from the 9:16 layout: a corner circle that sat above the screen in 9:16 overlapped the card in 16:9 (move it to a free corner).
+- End page: logo, title and site on the left, the QR on the right.
+- The silent audio track stays. Music is added in YouTube Studio (Editor, Audio) from the Audio Library, filtered by "Attribution not required". Not checked yet: whether a track added there passes Content ID with no claim.
