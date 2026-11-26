@@ -35,6 +35,17 @@ Checked 2026-11-16 with Flutter 3.50 (`cryptography` 2.9, pure-Dart AES-GCM), Sw
 - Swift writer: never pass the milliseconds through a `Double` into a formatter (`.123` may print as `.122`). Format whole seconds with the formatter and append `.%03d` from the integer.
 - A missing time on a timed version means the row does not open (fail closed).
 
+## 3b. Binding a list (recipients, tags)
+
+Checked 2026-11-26 (Dart and Swift unit tests with shared vectors; not yet on devices).
+
+- Bind the list as a nested JSON array at the end of the AAD, **sorted and with each value kept once**, so the order or repeats the server returns do not matter. Give the format its own context version.
+- Sort and de-duplicate by **UTF-16 code unit** when the first language does (Dart's `String.compareTo`, JS's default sort). In Swift, sort with `$0.utf16.lexicographicallyPrecedes($1.utf16)`. Swift's own `<` compares by Unicode scalar, so an emoji (surrogate `D83D`) and `U+FF21` come out in the other order.
+- Do not de-duplicate with Swift's `Set` or `==`: they use canonical equivalence, so `"é"` (U+00E9) and `"e"` + U+0301 count as one string, where Dart keeps both. Compare with `a.utf16.elementsEqual(b.utf16)` after sorting.
+- A row of the list version without its list, or with an empty one, does not open (fail closed). A reader that filters rows by the list (a device skipping rows not for it) still opens with the list as received, so a list cut or widened by the server fails the tag.
+- A push payload that carries the row must carry the list as well (for example comma-joined, if the values never contain a comma).
+- Vectors: include repeated values, an unsorted order, an emoji next to a high BMP character, and both forms of "é".
+
 ## 4. Paths that must re-seal
 
 - Any code that changes a bound field after sealing breaks the row: "send again now" that rewrites the time, a server trigger or cron that touches the time, a migration that rewrites ids. Re-seal on the client (open with the old AAD, seal with the new), keep the content hash.
