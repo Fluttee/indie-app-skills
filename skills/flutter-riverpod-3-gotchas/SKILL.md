@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider".
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider". Also: why `asData` is null during some reloads while `.value` keeps the old value.
 ---
 
 # Riverpod 3 gotchas
@@ -43,6 +43,13 @@ if (value != null) {
 ```
 
 A widget test that overrides the provider with a failing future sees this at once: it expects the error text and finds the loading text.
+
+### `asData` while a provider reloads
+
+Checked in the source of riverpod 3.4.3 (2026-11-26, `element.dart` `asyncTransition`, `async_value.dart` `copyWithPrevious`), not in a test:
+
+- `ref.invalidate(p)` and `ref.refresh(p)` (`asReload: false`, the default) keep the old value as an `AsyncData` with `isLoading` true. `asData?.value` still has it, so a row shown from it (for example re-read on app resume) does not blink.
+- A rebuild because a watched provider changed, or `ref.invalidate(p, asReload: true)`, gives an `AsyncLoading` that carries the old value. `asData` is null there, while `.value` still has it. Use `.value` when the widget must keep showing the old value through that kind of reload.
 
 ## 3. Tests
 
