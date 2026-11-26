@@ -12,9 +12,16 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
   - Lag: installs ran 6 days behind, store listing 8 (more than the 1 to 2 days often quoted, and near the 3 to 7 days in Google's help). A dashboard that hides sources more than a week behind needs a separate window for Play.
   - Files exist from the first month the app has data.
 - Reading with a service account: invite it in Play Console (Users and permissions) with "View app information and download bulk reports", Global. Scope `devstorage.read_only`, `GET storage/v1/b/<bucket>/o/<url-encoded path>?alt=media`. 403 = not invited, wrong bucket, or the grant has not reached the bucket yet: a service account invited minutes earlier still got 403 (seen 2026-11-24). RevenueCat's docs say Play permissions take 24 to 36 hours to apply; how long it takes for the bucket is not verified. Keep retrying on the normal schedule and do not tell the user to reconnect.
+- Listing the apps in a bucket (no package typing): `GET storage/v1/b/<bucket>/o?prefix=stats/installs/installs_&matchGlob=stats/installs/installs_*_<YYYYMM>_overview.csv&fields=items(name)`, for this month and last month (early in a month the new file may not exist yet), then take the package from the name. `matchGlob` filtering checked 2026-11-26 on a public bucket; on a Play bucket with a service account: not verified yet. 403 = no access yet, 404 = no such bucket.
 - Not verified: the timezone of the Date column (the Statistics help page says installs are in Pacific Time), and whether Play rewrites past days in a month file.
 - `reviews.list` (Android Publisher API) returns only reviews created or modified in the **last week**. Older reviews: CSV from the console.
-- Play Developer Reporting API: `crashRateMetricSet`, `anrRateMetricSet`, scope `playdeveloperreporting`, works with a service account invited in Play Console (no Cloud project link needed). DAILY aggregation uses America/Los_Angeles only, HOURLY uses UTC only. Permission "View app quality information": not verified.
+- Play Developer Reporting API: `crashRateMetricSet`, `anrRateMetricSet`, scope `playdeveloperreporting`, works with a service account invited in Play Console (no Cloud project link needed). DAILY aggregation uses America/Los_Angeles only, HOURLY uses UTC only. Checked with a service account on 2026-11-26:
+  - "View app quality information" comes with "View app information and download bulk reports" (shown ticked and greyed). The Cloud project that owns the service account must enable the Play Developer Reporting API. One token asked for both `devstorage.read_only` and `playdeveloperreporting` works for both.
+  - `GET v1beta1/apps:search` lists the apps the caller can read. An app it cannot read answers 404.
+  - `GET apps/<package>/<metricSet>` gives `freshnessInfo`. DAILY `latestEndTime` was 2 to 3 days back. `endTime` in `:query` is exclusive, and an `endTime` after the freshness answers 400: read the freshness first.
+  - History goes back exactly 3 years; an earlier `startTime` answers 400. Every day in range has a row.
+  - One `:query` returns the daily rate, the 28-day user-weighted rate and `distinctUsers`.
+  - Apps with few users get `0.0000` and `distinctUsers` `10` on every day, even a draft app nobody installed and days before the app existed, while Play Console shows "Data unavailable". Treat `distinctUsers` at 10 or less as no data. Where the threshold sits: not verified.
 
 ## GA4 Data API
 
@@ -35,8 +42,10 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
 
 - `GET /v1/salesReports`: required `filter[frequency]`, `filter[reportType]`, `filter[reportSubType]`, `filter[vendorNumber]`; response is gzip. Team key only.
 - Retention: daily, weekly and monthly Sales and Trends reports are kept **1 year**, yearly 10 years, and are not regenerated after that. Store what you fetch. A new connection can backfill about 365 days.
-- Roles allowed to call it: no official list; by the role descriptions Admin, Finance and Sales (inferred).
-- No endpoint returns the calling key's role.
+- Roles allowed to call it: no official list. A key with App Manager + Finance reads it (2026-11-26). Admin and Sales alone: not verified.
+- No endpoint returns the calling key's role. `GET /v1/users` answers 200 to a non-Admin key too (App Manager + Finance, 2026-11-26): it cannot tell an Admin key apart.
+- Listing the team's apps: `GET /v1/apps?limit=200&fields[apps]=name` with the same JWT (no scope claim) returns every app of the team, apps with no downloads too (App Manager + Finance key, 63 apps, 2026-11-26). One page holds up to 200; follow `links.next` for more. A Sales-only key: not verified, so fall back to the Apple IDs seen in the daily sales reports.
+- A stored key cannot be reopened by a web handler that only seals secrets: read the app list while the uploaded key is at hand and store it (IDs and names only).
 - Customer Reviews exist in the API index; required role not verified.
 - Summary Sales report, checked in Apple's docs on 2026-11-25:
   - The API table lists version `1_0` for `SALES` / `SUMMARY` / `DAILY` (also WEEKLY, MONTHLY, YEARLY). The help page describes the columns of version `1_3`, but the API refuses `1_3` with a 400 saying the latest is `1_1` (real key, 2026-11-25). `1_0` has 28 columns; `1_1` adds `Contingent App Name`. Read columns by header name.

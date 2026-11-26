@@ -32,6 +32,13 @@ If every customer invites **one** service account email, the server cannot tell 
 
 - Fix: one service account per customer, without keys. A root service account with `roles/iam.serviceAccountTokenCreator` on each one mints short-lived tokens (`iamcredentials generateAccessToken`). Each customer invites their own email, so only what they granted is readable.
 - The service account count per Google Cloud project varies per project: check "Service Account Count" in the console quotas. Spread over several projects if needed.
+- Verified 2026-11-26 with real calls:
+  - The root needs, at project level, `roles/iam.serviceAccountCreator`, `roles/iam.serviceAccountDeleter` and `roles/iam.serviceAccountTokenCreator`. It needs no key per customer.
+  - IAM `projects/<p>/serviceAccounts` create answers 409 when the ID exists, and delete answers 404 when it is gone. Treat both as success so retries are safe.
+  - `generateAccessToken` (`projects/-/serviceAccounts/<email>:generateAccessToken`, body `{scope, lifetime: "900s"}`) works right after create. The root can mint for itself too.
+  - Only delete emails matching your own customer ID pattern (for example `<prefix>-<hex>@`), never the root.
+- With isolation in place, listing is safe and beats typing IDs: GA4 Admin API `accountSummaries` then `properties/<id>/dataStreams` (the stream ID there equals the Data API `streamId` dimension, verified 2026-11-26). Play: list the bucket's installs reports (see sources.md). Enable the Analytics Admin API on the project first.
+- Not verified yet: whether a GA4 grant at property level (not account level) shows in `accountSummaries`.
 
 ## 3. Rules that cause wrong numbers
 
@@ -103,5 +110,4 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 - AdMob `networkReport`: whether days with no earnings come back as rows, and the exact `DATE` value format.
 - GA4 `active7DayUsers` with a `date` dimension: whether each row is the 7 days ending on that date.
 
-- Whether `GET /v1/users` returns 403 for a non-Admin App Store Connect key (a possible way to reject Admin keys; no endpoint returns a key's role).
 - Google Play bulk reports: timezone of the Date column, and whether past days get rewritten.
