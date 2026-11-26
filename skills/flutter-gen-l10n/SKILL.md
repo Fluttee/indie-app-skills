@@ -81,6 +81,10 @@ The template ARB is one big shared file, so parallel edits clash. Give each agen
   - pump `const SizedBox()` between languages, so a new `ProviderScope` reads the saved language again
   - the test font (Ahem) has one width per character, so this catches long strings, not real glyph widths
 - Existing tests that find English text keep passing when the English stays exactly the same.
+- **Sweep the whole suite per language** after adding languages (checked 2026-11-26, Flutter 3.50.1): change the default `locale` of the shared pump helper to `de`, then `ru`, `fr`, `hi`, run all tests, and search the output for `overflowed by` with the `Row:file:///...` line under it. Tests that find English text fail and can be ignored. Overflows still show up, mostly in the existing "fits at 320dp / 2x text" tests. Restore the helper afterwards. Typical fixes:
+  - a button beside an `Expanded` text: cap it at a share of the row (`LayoutBuilder`, `maxWidth: constraints.maxWidth * 0.45`) with a one-line ellipsized label
+  - `Text + Spacer + Text` (dates such as `DateFormat.MMMd` give "26. Nov." in de): two `Flexible` ellipsized texts with `spaceBetween`
+- A test that catches its own overflow with `expect(tester.takeException(), isNull)` prints no widget path. Comment that line out for one run to get the `Row:file:` location.
 
 ## 10. Moving from intl_utils
 
