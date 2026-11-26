@@ -58,6 +58,25 @@ A Bloc or Cubit is reached the same way: the provider's element has the bloc typ
 (() { dynamic c; void v(Element e) { if (c == null && e.widget.runtimeType.toString().contains("<Name>Cubit") && ModalRoute.of(e)?.isCurrent == true) { try { c = (e as dynamic).value; } catch (_) {} } e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); return "${c.runtimeType}"; })()
 ```
 
+### Call a method without expression evaluation
+
+When `evaluate` is not available (an app already running, started without `flutter run`, so only its own VM service from the device log is reachable), `invoke` still works: it calls a method on a live object and compiles nothing. Plain HTTP GET calls to the VM service URL are enough (verified 2026-11-27, Android 13 debug APK started from the launcher):
+
+```bash
+adb forward tcp:<port> tcp:<port>          # the port from "Dart VM service is listening on ..." in logcat
+B="http://127.0.0.1:<port>/<token>=/"
+curl -s "${B}getVM"                                                    # isolates: take the "main" one
+curl -s "${B}getIsolate?isolateId=<isolate>"                           # libraries: find the package's library id
+curl -s "${B}getObject?isolateId=<isolate>&objectId=<library id>"      # classes: the class id
+curl -s "${B}getInstances?isolateId=<isolate>&objectId=<class id>&limit=1"   # a live instance
+curl -s "${B}invoke?isolateId=<isolate>&targetId=<instance id>&selector=<method>&argumentIds=%5B%5D"
+curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # field _resultOrListeners holds the value once _state is 8
+```
+
+- A method that returns a `Future` (a platform channel call) returns the `_Future` object. Read it again after a moment: `_resultOrListeners` is the result.
+- `getInstances` finds an instance only if one is alive (a service the app holds, a `const` object it uses).
+- Good for asking a native plugin about device state that adb cannot show, such as a clipboard flag.
+
 ## 3. Gotchas (verified)
 
 - **Fling:** a drag that lifts while moving flings the list. The script holds still about 300 ms before the pointer up.

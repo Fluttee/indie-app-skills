@@ -20,6 +20,7 @@ clipboard.setPrimaryClip(clip)
 - The system copy preview hides the text.
 - Gboard's clipboard strip and the Xiaomi keyboard's paste suggestion show `****`.
 - A paste still inserts the full text. Users read the stars as "the copy failed" or "something is wrong".
+- Not every keyboard honors it. Samsung Keyboard on One UI with Android 13 (Galaxy A22, checked 2026-11-27) shows the full text in its paste suggestion and keeps it in its clipboard panel, though `primaryClipDescription.extras` had the flag. Samsung also shows a "copied" toast, not the system preview. So a keyboard showing the text does not prove the flag is missing: read the extras from the app to check.
 
 ## When to set it
 

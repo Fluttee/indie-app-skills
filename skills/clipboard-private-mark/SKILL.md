@@ -20,6 +20,13 @@ Written 2026-11-27. "Verified" means checked in code that built and ran on that 
 - Android: the constant is named only from API 33, but extras exist from API 24. Use the string literal: code running below API 33 cannot name the constant, and apps set the mark on older versions too. Verified in Robolectric at SDK 24 and 33.
 - In the background Android hides the clip: `primaryClipDescription` is null, so the mark reads as false, not "unknown".
 - iOS: reading types should not show the "Allow Paste" prompt (only data reads do). Not verified on a device. Read the mark right before the text, so the worst case is no extra prompt.
+- The mark is a hint, not a lock: Samsung Keyboard (One UI, Android 13) ignores the Android one and keeps the text in its clipboard history (checked 2026-11-27).
+
+## Checking it on devices (2026-11-27)
+
+- macOS: write a text with the concealed type from a script (`declareTypes` as below) and see the app pick it up as private.
+- iOS simulator: `xcrun simctl pbinfo <udid>` lists the types of the simulator's pasteboard. The Simulator can also copy the Mac's pasteboard over, so before reading anything into the result, close the app on the simulator, copy on the Mac, and check the simulator's pasteboard stays the same (in the run checked it did, Xcode 27.1).
+- Android: no adb command shows clip extras (`dumpsys clipboard` prints nothing on Samsung). Ask the app itself, for example by calling its "is private" method through the Dart VM service (`flutter-vm-drive`, "Call a method without expression evaluation"), and compare with a plain copy.
 
 ## Read order
 
@@ -29,9 +36,9 @@ Read the mark first, then the text, then the change count again. If the count mo
 
 One write, never "text first, mark after": a clipboard manager may grab the text in between.
 
-- Android (verified, Robolectric): `ClipData.newPlainText(label, text)` and set `clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }` before `setPrimaryClip`.
+- Android (verified, Robolectric, and on a Galaxy A22 with Android 13): `ClipData.newPlainText(label, text)` and set `clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }` before `setPrimaryClip`.
 - macOS (verified on macOS 26 with a named pasteboard): `declareTypes([.string, concealed], owner: nil)`, `setString(text, forType: .string)`, `setData(Data(), forType: concealed)`. Empty data returns true and keeps the type; a later plain write (`declareTypes([.string])`) drops it.
-- iOS (compiles, not checked on a device): `UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text, concealed: Data()]])`. Consider `options: [.localOnly: true]` to keep it off Universal Clipboard. Not verified: that a later `UIPasteboard.string = plain` drops the type.
+- iOS (checked on the simulator, Xcode 27.1: both types show in `simctl pbinfo`; not on a device): `UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text, concealed: Data()]])`. Consider `options: [.localOnly: true]` to keep it off Universal Clipboard. Not verified: that a later `UIPasteboard.string = plain` drops the type.
 - Windows (not compiled or run yet): `OpenClipboard(hwnd)` with a real window (with `NULL`, `SetClipboardData` fails after `EmptyClipboard`), `EmptyClipboard`, `CF_UNICODETEXT`, then each marker as a real `GMEM_MOVEABLE` DWORD 0 block (a `NULL` handle means delayed rendering), `CloseClipboard`. Free a block only when `SetClipboardData` fails. Retry `OpenClipboard` a few times; another app may hold it.
 - Linux GTK3 (not compiled or run yet): `gtk_clipboard_set_with_data` with `gtk_target_list_add_text_targets` plus the hint atom; the get callback serves `secret` (8-bit, typed with the hint atom) for the hint and `gtk_selection_data_set_text` for the rest; free the text in the clear callback, or yourself when `set_with_data` returns false.
 
