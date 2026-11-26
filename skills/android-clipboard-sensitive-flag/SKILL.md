@@ -42,3 +42,5 @@ fun copyIsNotSensitive() {
 ```
 
 See `flutter-plugin-kotlin-unit-tests` for the Robolectric setup.
+
+To read the flag other apps set, and the marks on other platforms, see `clipboard-private-mark`.
