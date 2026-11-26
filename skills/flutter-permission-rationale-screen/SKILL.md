@@ -1,6 +1,6 @@
 ---
 name: flutter-permission-rationale-screen
-description: An in-app screen that says why before the system's permission prompt (notifications, camera, location) in a Flutter app. Ask the system while the screen is still up and close it after the answer, so the prompt shows over the app's screen and not over the page under it. Covers holding the buttons and Back while the system asks, and not popping the wrong route when the page under it closes the screen meanwhile (ModalRoute.isCurrent). Use when the system prompt shows only after the rationale screen closes, the page under it flashes before the prompt, or a rationale screen can be answered twice.
+description: An in-app screen that says why before the system's permission prompt (notifications, camera, location) in a Flutter app. Ask the system while the screen is still up and close it after the answer, so the prompt shows over the app's screen and not over the page under it. Covers holding the buttons and Back while the system asks, and not popping the wrong route when the page under it closes the screen meanwhile (ModalRoute.isCurrent). Use when the system prompt shows only after the rationale screen closes, the page under it flashes before the prompt, or a rationale screen can be answered twice. Also covers opening it once per install right after sign-in (offered and asked flags, setting the flag only right before the push).
 ---
 
 # A rationale screen before a system permission prompt
@@ -75,3 +75,15 @@ await vm.answer(allow: false); // Not Now, or Back (null)
 - Fake the answer with a `Completer`: tap Allow, `pumpAndSettle`, expect the answer called and the screen still shown; complete it, expect the screen gone. Fails on the pop-first code
 - Tap Not Now and `tester.binding.handlePopRoute()` while asking: the screen stays, one answer only
 - Close the page under it while asking (swap it out so its `dispose` runs `popUntil`), pump twice, complete the answer: the page that took its place is still there. Fails without the `isCurrent` check
+
+## Showing it once after sign-in, from app state (not from a tap)
+
+Added 2026-11-26 from an Android notification permission screen opened right after sign-in. Widget tests only; not yet run on a device.
+
+- Do not call the system request straight after sign-in. Open the rationale screen instead, and let only its main button call the system. "Not now" then keeps the system prompt unused for a later moment that needs it (a reminders screen, a settings row)
+- Keep two flags per install: `offered` (the rationale screen was opened) and `asked` (the system prompt was shown). Offer only when the permission is off and both are unset. Keep reading the `asked` flag an older build wrote, so users already asked are not shown the screen again
+- When the trigger is async app state (a provider that runs after sign-in), set `offered` only right before `router.push`, after the last `await` and `mounted` check. Set it earlier and a sign-out in between spends the offer while the screen never opens
+- After a yes, refresh whatever reads the permission (for example invalidate the provider that registers the push token or pays a reward), instead of copying that logic into the screen
+- On a platform with no runtime prompt (the Android plugin resolves to null off Android), answer "no offer" so the screen never shows there
+
+Not verified here: the exact number of denials after which Android stops showing the prompt. Check the current Android docs before you rely on it.
