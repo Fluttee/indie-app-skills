@@ -138,6 +138,7 @@ Widget tests that pin the hand-off, placed next to the project's other app-level
 - `flutter_native_splash` regenerates and overwrites hand edits. Pick one owner.
 - Flavors: each flavor's native resources need the same change.
 - Debug builds on a simulator stutter at the hand-off. Judge smoothness in a profile build on a real device.
+- **Logo jumps up on Android 14 and lower with 3-button navigation** (measured 2026-11-26, Flutter 3.50, Android 13 phone, 1080x2408): the Android 12+ system splash centers the logo on the full screen, but below Android 15 the Flutter view stops above the navigation bar, so a logo centered in Flutter sits half the bar higher (68 px here, about 26 dp). Seen the same in three apps with this skill's layout; Android 15+ (edge-to-edge forced) and gesture navigation hide it. Flutter cannot read the bar height when it does not draw under it, so an offset is not possible. Likely fix, not verified yet: `SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)` before `runApp`, then check every bottom bar and pinned button keeps its `SafeArea`. To measure: record a cold start with `adb shell screenrecord`, split it with `ffmpeg -vf fps=10`, and compare the logo's center row on the native and the first Flutter frames.
 
 ## Approval points
 
