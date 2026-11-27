@@ -11,8 +11,12 @@ Most scanner code stops at `MobileScanner(onDetect: ...)`. Users then do not kno
 
 ## Feedback when a code is read
 
-- Vibrate once, the moment the code is accepted: `HapticFeedback.successNotification()` (Flutter SDK). On Android it is `HapticFeedbackConstants.CONFIRM` (API 30+, falls back to `KEYBOARD_TAP`); on iOS the success notification haptic. It reads as "got it", unlike `lightImpact`/`mediumImpact` (a key tap) or `selectionClick` (a tick). Not verified yet: how strong it feels on each phone.
+- Vibrate once, the moment the code is accepted, picked per platform:
+  - Android: `HapticFeedback.vibrate()` (`LONG_PRESS`). Verified 2026-11-27 on a Galaxy A22 (Android 13), sound mode on, touch vibration on: `successNotification` (`CONFIRM`), `mediumImpact` (`KEYBOARD_TAP`) and `heavyImpact` (`CONTEXT_CLICK`) played nothing at all; only `vibrate` did. Other makers may drop the same constants, so use the one every phone plays.
+  - iOS: `HapticFeedback.successNotification()`, the success notification haptic. Not `vibrate()`, which is the long system buzz there. Not run on an iPhone yet.
+  - Switch on `Theme.of(context).platform`, so a widget test can set `debugDefaultTargetPlatformOverride` and check the `HapticFeedback.vibrate` call on `SystemChannels.platform` (args null for `vibrate`, `'HapticFeedbackType.successNotification'` for success).
 - Android plays it through `View.performHapticFeedback`, so a user who turned off touch vibration in system settings feels nothing. That is the user's choice; do not add the `vibration` package and the VIBRATE permission to get around it.
+- To see whether the phone played it, not guess: `adb shell dumpsys vibrator_manager` lists recent vibrations by usage with the package (`Usage=TOUCH ... opPkg: <app id>`). A haptic the device drops leaves no entry. Fire each kind from the running debug app (VM service `evaluate` in a library that imports `flutter/services.dart`) and compare. Do not blame Mute mode before this check: on the phone above, the entries were missing in Sound mode too.
 - Fire it right before closing the page, not on every detection.
 
 ## Close once
