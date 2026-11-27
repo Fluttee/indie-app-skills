@@ -34,6 +34,7 @@ Checked on Flutter 3.50.1, flutter_riverpod 3.4.3, sqflite_common_ffi 2.4.5 (202
      - `AbsorbPointer` + `ExcludeFocus` + `ExcludeSemantics` for the child,
      - and one `Semantics(button: true, label: ..., onTap: gate)` + `GestureDetector(onTap: gate)` around it.
    - Without `ExcludeSemantics`, a screen reader still reaches the controls under the absorber.
+   - A row that only explains (what encryption means, a help dialog) can stay open in a gated section (done 2026-11-27, Flutter 3.50.1, checked on an Android phone). Let the section gate its own rows instead of being wrapped whole: the open row as it is, and the account rows in one gated `Column` with dividers drawn between them, so a screen reader still finds one sign-in button, not one per row.
 6. **A note on Home** says it is a demo and nothing is saved or synced, with Sign In.
 7. **A kill switch.** Combine a build constant with a remote config value that can only turn it off. Show the entry only on platforms where the demo is supported (desktop tray and hotkey code usually belongs to the real container).
 8. **Analytics.** Log "demo started" and "demo ended for sign-in" from the real container. The demo container's analytics are no-ops.
@@ -71,7 +72,7 @@ Future<void> settle(Finder shown) async {
 - **A `Completer` created in `setUp` does not complete inside `testWidgets`' `pump`.** It belongs to a different zone than the test's fake async. Create the fake that owns it inside the test or inside the override closure.
 - **The clipboard in a widget test:** mock `SystemChannels.platform` and answer `Clipboard.getData` with `{'text': ...}`. Reset it in `addTearDown`.
 - **Plugins with no test side** (for example a connectivity event channel) throw `MissingPluginException`. Mock the stream handler with `MockStreamHandler.inline(onListen: (_, _) {})`.
-- **Tapping a gated section:** tap its gate ancestor (`find.ancestor(of: find.byType(Section), matching: find.byType(Gate))`), not the absorbed child. The absorbed child gives a "would not hit test" warning.
+- **Tapping a gated section:** tap its gate ancestor (`find.ancestor(of: find.byType(Section), matching: find.byType(Gate))`), not the absorbed child. The absorbed child gives a "would not hit test" warning. When the section gates its own rows, find the gate as a descendant of the section instead.
 
 ## Not verified
 

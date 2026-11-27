@@ -1,6 +1,6 @@
 ---
 name: flutter-snackbar-actions
-description: SnackBar actions that navigate in Flutter, and how to widget test them. Covers the stale context when the SnackBar outlives the screen that showed it, how many frames to pump before a SnackBar action can be tapped, and why one `pump(duration)` does not finish a route animation. Use when a SnackBar has an action like "Retry", "Undo" or "Open settings", when a widget test cannot tap a SnackBar action, or when a test does not find a pushed screen. Also covers a persistent SnackBar (an offline bar) that must not block or eat other messages.
+description: SnackBar actions that navigate in Flutter, and how to widget test them. Covers the stale context when the SnackBar outlives the screen that showed it, how many frames to pump before a SnackBar action can be tapped, and why one `pump(duration)` does not finish a route animation. Use when a SnackBar has an action like "Retry", "Undo" or "Open settings", when a widget test cannot tap a SnackBar action, or when a test does not find a pushed screen. Also covers a persistent SnackBar (an offline bar) that must not block or eat other messages, and SnackBars shown from inside a modal bottom sheet or dialog.
 ---
 
 # Flutter SnackBar actions
@@ -52,3 +52,40 @@ A SnackBar with a long `duration` used as a status bar (for example "Offline") s
 - Show it after the first frame (post-frame callback), because `ref.listenManual(..., fireImmediately: true)` in `initState` fires before the widget is built.
 - Give it an explicit `backgroundColor`. A theme SnackBar background of "ink" flips to a light color in dark mode, while fixed light text stays light.
 
+## 5. A message from inside a modal sheet or dialog
+
+Checked 2026-11-26 with Flutter 3.50.1 in widget tests and on an Android phone.
+
+The app's `ScaffoldMessenger` shows its SnackBar on the page's `Scaffold`, under the modal barrier: a message from a bottom sheet or dialog ("Saved", "Couldn't share") is hidden behind it. Give the sheet its own messenger:
+
+```dart
+// Inside the sheet: shows the messages of [messengerKey] over [child].
+ScaffoldMessenger(
+  key: messengerKey,
+  child: Stack(
+    children: [
+      child,
+      Positioned.fill(
+        // A Scaffold takes every tap, even where it shows nothing.
+        child: IgnorePointer(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true, removeBottom: true, removeLeft: true, removeRight: true,
+            child: const Scaffold(
+              backgroundColor: Colors.transparent,
+              primary: false,
+              resizeToAvoidBottomInset: false,
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+)
+```
+
+Then pick the messenger when the message is ready, not when the action starts:
+
+- Sheet closing (an action that pops it, a drag, Back): `ModalRoute.of(context)?.animation?.status.isForwardOrCompleted` is false. Use the page's messenger (taken before the await), or the message leaves with the sheet.
+- Sheet too short (a phone in landscape): a floating SnackBar taller than its `Scaffold` asserts "Floating SnackBar presented off screen". Check `messengerKey.currentContext?.size?.height` and fall back to the page's messenger below a minimum (120 logical px worked for a few lines).
+- `IgnorePointer` also blocks a `SnackBarAction` in the sheet's messages (follows from `IgnorePointer`, not tested). Keep messages with actions on the page's messenger.

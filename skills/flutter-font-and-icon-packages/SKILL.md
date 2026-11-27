@@ -50,3 +50,25 @@ The Flutter template puts `android.permission.INTERNET` only in `src/debug` and 
 - [ ] `flutter build apk --release`, install, open with no cached fonts: text loads (needs INTERNET) or uses bundled files.
 - [ ] Unzip the APK and list `assets/flutter_assets/` and the `fonts/` entries of each package to spot fonts you did not expect.
 - [ ] Widget tests run without google_fonts errors in the log.
+
+## Brand icons the icon font does not have
+
+Checked 2026-11-26 with Flutter 3.50.1 and `lucide_icons_flutter` 4.0.1 on Android and macOS.
+
+Lucide 4.x ships no brand icons (GitHub, X, Discord). Options:
+
+| Option | Trade-off |
+|---|---|
+| Monochrome PNG + `ImageIcon` | No new dependency; tints like an icon; three files per icon |
+| `flutter_svg` + the SVG | Sharp at any size; one more dependency; tint with `colorFilter` |
+| A brand icon package (Font Awesome, Simple Icons) | Many brands; adds a font and its size to the app |
+
+The PNG route, when only one or two marks are needed:
+
+1. Take the official SVG (for GitHub: Octicons `mark-github`, MIT) and keep it in the repo with a README that names the source, version and license.
+2. Render it at 1x, 2x and 3x with headless Chrome, transparent background:
+   `"<chrome>" --headless=new --screenshot=out.png --force-device-scale-factor=<N> --default-background-color=00000000 --window-size=24,24 icon.svg`
+3. Put the files at `assets/<name>.png`, `assets/2.0x/<name>.png`, `assets/3.0x/<name>.png` and list `assets/<name>.png` in `pubspec.yaml`.
+4. `leading: const ImageIcon(AssetImage('assets/<name>.png'))`. `ImageIcon` uses only the alpha channel and paints the `IconTheme` color, so it follows the theme like the other icons.
+
+Test it with `find.byWidgetPredicate((w) => w is ImageIcon && w.image == const AssetImage('assets/<name>.png'))`.

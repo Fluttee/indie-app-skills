@@ -62,3 +62,32 @@ The same cap works for a small outlined button at the end of a row ("Install", "
 - Cap it only when it sits next to text. If the shared button always caps itself at 40%, a full-width use (a sheet action, an empty state) wraps for no reason. Give the widget a flag such as `inRow` and apply the `ConstrainedBox` only then.
 - Let the label wrap: no `maxLines` and no ellipsis. A cut label ("Instal…") at large text is worse than a taller button.
 - Keep `minimumSize` (for example 48x40) so the tap target stays the same at small text.
+
+## An action button beside the row, under it at large text
+
+Checked 2026-11-27 with Flutter 3.50.1 in widget tests and on macOS. A check list row with a fix button ("Check Now", "Allow"):
+
+- Under the subtitle by default, the button makes each row tall and reads like a separate item. On a wide screen put it in `trailing`.
+- At large text or on a narrow phone a trailing button squeezes the title. Move it under the subtitle there:
+
+```dart
+final beside =
+    MediaQuery.textScalerOf(context).scale(14) < 14 * 1.3 &&
+    MediaQuery.sizeOf(context).width >= 360;
+ListTile(
+  title: Text(title),
+  subtitle: button == null || beside
+      ? Text(result)
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(result),
+            Padding(padding: const EdgeInsets.only(top: 8), child: button),
+          ],
+        ),
+  trailing: beside ? button : null,
+)
+```
+
+- Use `textScalerOf(context).scale(size)`, not the deprecated `textScaleFactor`: a nonlinear scaler grows small text more than large text.
+- Test both: one test at the default scale expects the button in `trailing`, one at `textScaleFactorTestValue = 1.5` expects it under the subtitle.
