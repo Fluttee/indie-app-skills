@@ -1,6 +1,6 @@
 ---
 name: flutter-font-and-icon-packages
-description: Pick and wire brand fonts and an icon package in a Flutter app without surprises in tests, release builds or app size. Covers checking a family for Vietnamese and tabular digits, google_fonts loading order (bundled asset, device cache, network), how its errors behave in widget tests, the INTERNET permission that release Android builds need, and icon packages that ship extra font files the tree shaker cannot remove (lucide_icons_flutter variable fonts). Use when a user asks "use Google Fonts", "fonts missing in release", "google_fonts errors in tests", "why is the APK so big after adding icons", or "bundle fonts instead of downloading".
+description: Pick and wire brand fonts and an icon package in a Flutter app without surprises in tests, release builds or app size. Covers the Material 3 letter spacing a custom TextTheme inherits, checking a family for Vietnamese and tabular digits, google_fonts loading order (bundled asset, device cache, network), how its errors behave in widget tests, the INTERNET permission that release Android builds need, and icon packages that ship extra font files the tree shaker cannot remove (lucide_icons_flutter variable fonts). Use when a user asks "use Google Fonts", "fonts missing in release", "google_fonts errors in tests", "why is the APK so big after adding icons", or "bundle fonts instead of downloading".
 ---
 
 # Flutter font and icon packages
@@ -44,6 +44,15 @@ The Flutter template puts `android.permission.INTERNET` only in `src/debug` and 
 - `lucide_icons_flutter` 4.0.2 declares `Lucide` (tree-shaken to about 3KB in a test build) plus six variable fonts `Lucide100` to `Lucide600` (`assets/build_font/LucideVariable-w*.ttf`). They added about 3.1MB to the release APK even though only `LucideIcons` (the default font) was used.
 - Options: accept the size, find a package without the extra fonts (read its `pubspec.yaml` `flutter: fonts:` first), or build a font with only the icons you use (maintenance cost).
 - Not verified yet: how much of `libapp.so` the `google_fonts` family table takes. Measure with `flutter build apk --release --analyze-size --target-platform android-arm64` before deciding.
+
+## Custom TextTheme and Material 3 letter spacing
+
+Checked 2026-11-27 with Flutter 3.50.1 by reading `material/typography.dart` and `material/theme_data.dart`, then comparing screenshots on an iOS simulator.
+
+- `ThemeData` merges a custom `textTheme` over the Material 3 defaults (`defaultTextTheme.merge(textTheme)`, defaults from `Typography.englishLike2021`). A style that leaves `letterSpacing` null keeps the default value.
+- M3 defaults: bodyLarge 0.5, bodyMedium 0.25, bodySmall 0.4, labelLarge 0.1, labelMedium and labelSmall 0.5, titleMedium 0.15, titleSmall 0.1, titleLarge and headlines 0.
+- Symptom: with a brand font, body and label text look spaced out next to titles, most visible in Vietnamese with many diacritics.
+- Fix: set `letterSpacing` explicitly (usually `0`) on every style of the custom `TextTheme`, not only on the ones that look wrong. Widgets that copy a theme style with `copyWith` then inherit `0` too.
 
 ## Checks
 
