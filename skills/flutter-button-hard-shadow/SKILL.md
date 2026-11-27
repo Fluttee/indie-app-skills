@@ -1,6 +1,6 @@
 ---
 name: flutter-button-hard-shadow
-description: A flat "hard" offset shadow (like CSS `box-shadow: 0 4px 0 #000`) on Material 3 buttons through the theme in Flutter. Covers why a `BoxShadow` in `ButtonStyle.backgroundBuilder` turns the whole button dark, why a square strip along the bottom looks like an underline, and the rounded crescent painted inside the button that works. Use when a design asks for chunky buttons with a solid offset shadow, or when a themed button suddenly paints in the shadow color.
+description: A flat "hard" offset shadow (like CSS `box-shadow: 0 4px 0 #000`) on Material 3 buttons through the theme in Flutter. Covers why a `BoxShadow` in `ButtonStyle.backgroundBuilder` turns the whole button dark, why a square strip along the bottom looks like an underline, why a plain offset crescent shows an Ink wedge at the sides, and the tapered crescent painted inside the button that works. Use when a design asks for chunky buttons with a solid offset shadow, or when a themed button suddenly paints in the shadow color.
 ---
 
 # Hard offset shadow on Flutter buttons
@@ -51,8 +51,11 @@ class HardShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final r = Radius.circular(radius);
     final button = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, r));
-    final face = Path()..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height - 4), r));
+    // Bottom corners 4px flatter: see "Third trap" below.
+    final bottom = Radius.elliptical(radius, radius - 4);
+    final face = Path()..addRRect(RRect.fromRectAndCorners(
+        Rect.fromLTWH(0, 0, size.width, size.height - 4),
+        topLeft: r, topRight: r, bottomLeft: bottom, bottomRight: bottom));
     canvas.drawPath(Path.combine(PathOperation.difference, button, face),
         Paint()..color = color);
   }
@@ -69,11 +72,18 @@ class HardShadowPainter extends CustomPainter {
 - The 4px is inside the button height: set `minimumSize` 4px taller than the visible face you want.
 - Make the builder a function of `(color, radius, depth)` so small buttons reuse it. For an outlined button with a 2px border and a 3px shadow, use `depth` 5 (border plus shadow) and a `minimumSize` 3px taller than the face: the bottom then shows 5px of Ink as in CSS. Keep `tapTargetSize: padded`, since the shadow is inside the button and still gets the 48px hit area. Checked with a widget test (height and tap), not yet on a device.
 
+## Third trap: an Ink wedge beside the face
+
+With the face as the same rounded rect 4px shorter (`RRect.fromRectAndRadius`, circular corners), the face starts curving in 4px higher than the button's outer corner. In between, the outer edge still runs straight down, so a wedge of Ink shows at both sides. Users read it as the shadow sticking out sideways, then curving in (seen on an Android phone, 2026-11-27; a 16px radius with a 4px depth, Ink on lime makes it very visible). Reference chunky buttons hide it with a big radius, a small depth and a shadow that is only a darker shade of the face.
+
+Fix: give the face elliptical bottom corners, `Radius.elliptical(radius, radius - depth)`. Its sides then run straight down to exactly where the button's own corners start, and the Ink grows from nothing at the sides to the full depth under the middle. The radius must be larger than the depth (`max(radius - depth, 0)`). Verified 2026-11-28 with a pixel test and on the same phone.
+
 ## Check it
 
 A widget test that pumps the button (say 200x56, radius 16) in a `RepaintBoundary`, calls `toImage()` inside `tester.runAsync`, and reads pixels:
 
 - middle: face color at `y = 40`, shadow color at `y = 54`;
-- the corner: shadow color at `(4, 48)` (inside the button, outside the face's curve), and transparent at `(1, 54)` (outside the button's curve). The square strip fails both corner checks.
+- the corner: shadow color at `(4, 49)` (under the face's flatter corner), and transparent at `(1, 54)` (outside the button's curve). The square strip fails both corner checks.
+- no wedge: face color at `(2, 45)` (beside where the outer corner starts), within about 0.02 per channel for anti-aliasing. The circular-corner face paints Ink there.
 
 Then look at it on a device: zoom into a bottom corner of a screenshot.

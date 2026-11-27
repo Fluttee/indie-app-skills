@@ -93,6 +93,8 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - **A `PageView` keeps the next and previous pages built beside the screen,** with the same keys and texts. Find targets only where the centre is on screen (`0 < dx < width`), or a tap lands off screen (verified 2026-11-25).
 - **Apps that save progress replay it on the next take:** a reopened session can show the answer picked in the last take. Reset that saved state through the app's own repository (reached as above) before each take.
 - **Hot restart with SIGUSR2** sent to `flutter run` once ended `flutter run` and left the iOS simulator hanging (`simctl terminate` timed out) until `xcrun simctl shutdown` and a boot of the same simulator (seen once 2026-11-25, Xcode 27.1, Flutter 3.50; cause not confirmed). Prefer hot reload (SIGUSR1) during captures.
+- **Hot restart on Android lost the `shared_preferences` plugin:** `main` threw `No instance with no name has been registered` (shared_preferences_android, from `Supabase.initialize`), and the app then read no saved session and showed onboarding as if signed out (seen 2026-11-27, Flutter 3.50, Android 13 phone). The session was still on disk: stop `flutter run`, `adb shell am force-stop <package>`, and run again. Prefer hot reload, or a full run, for apps that read prefs at start.
+- **A screenshot right after `flutter run` installs can show the old process.** The previous app process kept drawing until the new one started, so the first capture showed old code (seen 2026-11-27, Android). Wait for the `vmservice-out-file` to be written before judging a capture.
 - Do not install AXe, idb or similar to tap the simulator when this works.
 
 ## 4. Screenshots
