@@ -71,3 +71,10 @@ An UPDATE that RLS filters out affects 0 rows without an error; assert with a co
 ## Mutation checks
 
 A passing suite proves little until it fails on a broken schema. For each important rule, copy the schema, break the rule with `sed` (for example a policy to `using (true)`, a cap from `< 2` to `< 99`, a guard condition to `true`), run the suite on another port, and expect a failure. If a mutant passes, add the missing test.
+
+## Ids and time inside a test transaction
+
+Verified 2026-11-27 on Postgres 17 (local stub):
+
+- Look up ids with `\gset` as the superuser, before `tests.login(...)` or after `reset role`. Under `authenticated`, RLS can hide the row; `\gset` then gets no row, the variable keeps its old value (or stays unset) and the next statement uses the wrong id.
+- `now()` is the transaction start time, the same for every statement in one `begin; ... commit;`. A trigger that acts only when `new.ts is distinct from old.ts` sees no change when the test sets `ts = now()` twice in one block, so the test passes or fails for the wrong reason. Send a later value the way the client does (the app sends its own clock): `ts = now() + interval '1 minute'`, or split the steps into separate transactions.
