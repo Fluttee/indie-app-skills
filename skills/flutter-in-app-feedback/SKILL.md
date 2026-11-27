@@ -1,6 +1,6 @@
 ---
 name: flutter-in-app-feedback
-description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Also covers a Google Form as a serverless endpoint for small reports. Use when the user asks to "add Send Feedback", "report AI output", "send a report to a Google Form", "report a bug from the app", "feedback with screenshot", or "keep feedback offline and send later".
+description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Also covers a Google Form as a serverless endpoint for small reports, and opening it prefilled in the browser as a support link that needs no account. Use when the user asks to "add Send Feedback", "add a Google Form to Contact Support", "report AI output", "send a report to a Google Form", "report a bug from the app", "feedback with screenshot", or "keep feedback offline and send later".
 ---
 
 # Flutter in-app feedback
@@ -107,6 +107,19 @@ For a small report (a reason and a note, no image), such as reporting AI output,
 - The form id and entry ids are public by design. Anyone can post to the form, so keep it for low-stakes data and expect some spam.
 - Treat any exception (timeout, offline, other) as "couldn't send": catch `Object`, so the sheet never stays stuck in sending.
 - Say in the Privacy Policy what goes to the form, and that the image is not sent.
+
+### Open the form prefilled in the browser (a support link)
+
+For a Contact Support row, opening the form is simpler than posting to it: the user writes in the browser and Google checks the required questions. Checked 2026-11-27 with a real form in Chrome.
+
+- Why: a GitHub issue form needs a GitHub account; many testers have none. A form open to anyone with the link needs no sign in. Offer the form first, then email and GitHub.
+- The link: `https://docs.google.com/forms/d/e/<public id>/viewform?usp=pp_url&entry.<n>=<value>`. The public id (after `/d/e/`) is not the edit id (after `/d/` in the editor URL). **Get pre-filled link** in the editor gives both the public id and the `entry.<n>` ids.
+- Encode each value with `Uri.encodeComponent`: a space becomes `%20` and a `+` becomes `%2B`. Checked live: a paragraph question kept `%0A` as new lines and `+` as a plus.
+- Prefill only text questions (version, device, app state). Leave the kind of report and the description to the user, and they can be required here, as the browser shows Google's own error.
+- Renaming a question keeps its `entry.<n>`. Deleting it and adding it again gives a new one, and builds already out keep sending the old one. Keep the ids in one config file with that note.
+- Settings to check: anyone with the link, no sign in, emails not collected or "responder input", no one-response limit.
+- An email way beside it: `mailto:<address>?subject=...&body=...` built with `Uri.encodeComponent` as well. `Uri(queryParameters: ...)` writes a space as `+` (form encoding), which a mail app can show as is (from the Dart `Uri` docs, not checked in a mail app). Put the details under a line in the body and leave room above it for the message.
+- Not verified: how long a prefilled `viewform` URL can be before Google refuses it. Keep the prefill to a few lines.
 
 ## Not verified yet
 
