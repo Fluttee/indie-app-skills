@@ -88,6 +88,12 @@ Future<bool> add(FeedbackPayload p, {Uint8List? screenshot, int? ifClears});
 - **Result messages.**
   - Sent or saved offline: close the screen and say which one.
   - Rate limited or failed: stay on the screen with the text kept and an inline error. Wrap the error in `Semantics(liveRegion: true)` so screen readers announce it.
+- **A Send that does nothing.** With several rules (a type, a rating, a minimum length), a Send button greyed out until all are met gives no reason. Users tap it and nothing happens. Keep it enabled, disabled only while sending. When it is tapped too early, set a flag and show the first missing rule above it, in the order the form asks for them ("Pick a type.", "Write 35 more characters.", "Pick a star rating."). Recompute that line on every change, so it moves to the next rule and disappears when the form is ready. Checked 2026-11-28 on an Android phone.
+  - When the flag is set, clear any older inline error (an oversized image, a failed send). Otherwise the old text sits in the same spot and hides what is missing.
+  - If a field already shows its own length warning, hide it once the line above Send is up, so the same sentence is not shown twice.
+- **One length counter.** When the rule is a total across fields (for example 80 characters), the per-field `maxLength` counters ("0/2000") compete with it. Pass `buildCounter` that returns `null` until a field is near its cap; `maxLength` still enforces it. Put the total bar right under the fields, not below unrelated controls.
+- **Field labels that repeat the type chips.** If the type chips are "Bug / UX / Idea", do not label the fields "Bugs" and "Ideas" too. A field then looks tied to one type, and "UX" seems to have no field. Use labels that fit every type, such as "Problems" and "Suggestions".
+- **Example hints.** A placeholder like "Added a note, then synced it." only fits one kind of app, and translators may turn it into an instruction. Mark it as an example ("E.g. signed in, opened a few screens, changed a setting.") and keep it general.
 - **Visibility.** Hide the entry when no endpoint is configured (an empty or non-https URL), and add a remote switch that can only turn it off. The same switch also stops flushing saved feedback.
 
 ## 7. Tests

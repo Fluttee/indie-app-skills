@@ -5,7 +5,7 @@ description: Hide the soft keyboard in a Flutter app on Android and iOS when the
 
 # Hide the keyboard on a touch outside the field
 
-Checked on Flutter 3.50.0 stable (2026-11-18): the framework source, and widget tests with `TargetPlatform.android` and `TargetPlatform.iOS`. Not yet checked by hand on a device.
+Checked on Flutter 3.50.0 stable (2026-11-18): the framework source, and widget tests with `TargetPlatform.android` and `TargetPlatform.iOS`. Checked by hand on an Android phone (2026-11-28): `adb shell dumpsys input_method | grep mInputShown` goes from `true` to `false` after a tap outside a multi-line field. Not yet checked by hand on iOS.
 
 ## Why the keyboard stays up
 
@@ -56,6 +56,7 @@ If the app has more than one root (a splash app, an error app, a second engine w
 
 - **The field and its parts:** a tap on the field, its prefix or suffix button, the selection toolbar or the handles is inside the region, so the focus stays. Tested with a suffix `IconButton`.
 - **Your own controls:** to keep focus when a button sits next to the field (a spinner, a format bar), wrap it in `TextFieldTapRegion`. From the framework docs.
+  - **A chat send button needs this.** Without it, every Send closes the keyboard and the user has to tap the field again for the next message. Wrap only Send; an image button that opens a picker can let the keyboard go. Tested: Send fires and the focus stays, a tap outside still drops it.
 - **Opting out:** a field with its own `onTapOutside` never reaches the intent. `onTapOutside: (_) {}` keeps the keyboard up for that field, for example a search box over a list. Tested.
 
 ## Behavior to expect
@@ -102,6 +103,8 @@ for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
 ```
 
 Add a case for the suffix button (focus stays) and one for a field with `onTapOutside: (_) {}` (focus stays).
+
+If the test imports a package that re-exports Material (instead of `package:flutter/material.dart`), `debugDefaultTargetPlatformOverride` may not be visible (it lives in `package:flutter/foundation.dart`). Pass `variant: TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS})` to `testWidgets` instead: it runs the test once per platform and resets the override itself, so no `try`/`finally`.
 
 ## Options not taken
 
