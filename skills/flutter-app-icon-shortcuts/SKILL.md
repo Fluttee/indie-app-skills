@@ -7,7 +7,7 @@ description: Add app icon shortcuts (long press on the app icon, iOS Home Screen
 
 Long press on the app icon shows a few items that open a screen directly. Use the official `quick_actions` package; no native code is needed.
 
-Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Warm start on an iOS simulator was verified by hand. iOS cold start and Android were checked by reading the plugin sources only: **not verified on a device yet**.
+Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Verified by hand: iOS simulator warm start, and Android 13 on a real phone (warm and cold start, three dynamic shortcuts). iOS cold start was checked by reading the plugin source only: **not verified yet**.
 
 ## Setup
 
@@ -44,7 +44,7 @@ Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick
 
 - **UIScene apps**: `quick_actions_ios` 1.2.4+ registers as a `FlutterSceneLifeCycleDelegate`. A `SceneDelegate` subclass of `FlutterSceneDelegate` needs no change, as long as its overrides call `super` (e.g. `sceneDidBecomeActive`). Read from the plugin source, not verified on a device.
 - **iOS cold start**: the plugin stores the launch shortcut in `scene(_:willConnectTo:)` and pushes it to Dart on `sceneDidBecomeActive`. Dart `initialize` only sets the handler, so delivery relies on the platform channel buffering the message until the handler exists. Not verified on a device: test a cold start (kill the app, then tap a shortcut).
-- **Android cold start can deliver the same shortcut twice**: once when the plugin attaches to the activity, and again when `initialize` asks for the launch action. Drop the same type within about 2 seconds.
+- **Android cold start can deliver the same shortcut twice**: once when the plugin attaches to the activity, and again when `initialize` asks for the launch action. Drop the same type within about 2 seconds. With that guard, a cold start on Android 13 opened the page once (Back went to Home).
 - **Android release builds shrink resources**. The plugin looks icons up by name (`getIdentifier`), so the shrinker removes them. Keep them in `res/raw/<name>_keep.xml`:
   ```xml
   <resources xmlns:tools="http://schemas.android.com/tools"
@@ -54,3 +54,13 @@ Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick
 - Android shortcut icon: a 48dp vector with a filled circle and a 24dp stroke mark centred on it (`translateX/Y = 12`) works on all launchers. Check one launcher that masks icons.
 - iOS adds its own items to the menu (Edit Home Screen, Share App, Remove App). Keep to two or three app items that people open directly.
 - Add a unit test that parses `Info.plist` and checks its types and titles match the Android list. Otherwise a renamed type drifts silently and the handler ignores it.
+
+## Testing on Android without the launcher
+
+- Check the shortcuts were added: `adb shell dumpsys shortcut` and look under the app package (ids show as `***`, count the `ShortcutInfo` entries).
+- Fire one the way the launcher does. `quick_actions_android` starts the launch intent with action `RUN` and the extra `some unique action key`:
+  ```sh
+  adb shell "am start -a android.intent.action.RUN -n <package>/.MainActivity --es 'some unique action key' <type> -f 0x30000000"
+  ```
+  App running: warm start. After `adb shell am force-stop <package>`: cold start (add `-W` to see `LaunchState: COLD`).
+- A debug build cannot install over a store install (signature mismatch): `flutter run` uninstalls the store app first, which wipes its data. Ask before testing on a phone that has the store version.
