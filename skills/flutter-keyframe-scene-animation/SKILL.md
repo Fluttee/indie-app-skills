@@ -1,6 +1,6 @@
 ---
 name: flutter-keyframe-scene-animation
-description: Hand-drawn looping scenes in Flutter (onboarding pictures, empty-state animations) built from CSS-like keyframes on one AnimationController. Covers why an object moving through several keyframes stutters, how to move it smoothly along a curved dashed route with PathMetric, how to keep one deliberate stop on the way, and a layout trap that collapses a drawn device to a thin bar. Use when a scene animation looks jerky, when a moving item does not follow its drawn line, or when a drawn laptop or phone renders as a stick.
+description: Hand-drawn looping scenes in Flutter (onboarding pictures, empty-state animations) built from CSS-like keyframes on one AnimationController. Covers why an object moving through several keyframes stutters, how to move it smoothly along a curved dashed route with PathMetric, how to keep one deliberate stop on the way, a layout trap that collapses a drawn device to a thin bar, and how to export a scene as a looping MP4 from a widget test (for docs or a website). Use when a scene animation looks jerky, when a moving item does not follow its drawn line, when a drawn laptop or phone renders as a stick, or when the same scene is needed as a video.
 ---
 
 # Keyframe scenes in Flutter
@@ -69,3 +69,45 @@ Fix: `crossAxisAlignment: CrossAxisAlignment.stretch` on the Column (or a fixed 
 ## 5. Draw what the real UI shows
 
 A scene of a system menu should match the system. For example, Android's text-selection overflow lists other apps' `PROCESS_TEXT` actions as text only, so do not draw an app icon next to that row. Seen on a Samsung phone with One UI on 2026-11-28; other skins not checked.
+
+## 6. Export a scene as a video (docs, website)
+
+Checked 2026-11-28 with Flutter 3.50.1 and ffmpeg on macOS. The scene is drawn by the engine in a widget test, so no device and no screen recording: the frames are exact and the loop closes without a jump.
+
+```dart
+testWidgets('<scene>', (tester) async {
+  await tester.runAsync(loadFonts);           // see below
+  tester.view..physicalSize = size * 2..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final key = GlobalKey();
+  await tester.pumpWidget(MaterialApp(
+    localizationsDelegates: ..., supportedLocales: ...,
+    home: RepaintBoundary(key: key,
+      child: Material(color: <cardColor>, child: const <Scene>())),
+  ));
+  const step = Duration(microseconds: 1000000 ~/ 30);
+  for (var i = 0; i < loop.inMilliseconds * 30 ~/ 1000; i++) {
+    final box = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await box.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      await File('<frames>/${i.toString().padLeft(4, '0')}.png').writeAsBytes(png!.buffer.asUint8List());
+    });
+    await tester.pump(step);
+  }
+});
+```
+
+- **Text shows as black boxes** without real fonts: tests use a placeholder font. Load Roboto with `FontLoader('Roboto')` from `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/Roboto-*.ttf` (the `FLUTTER_ROOT` variable is set inside `flutter test`), and each icon font under its package family, e.g. `FontLoader('packages/<icon_package>/<Family>')..addFont(rootBundle.load('packages/<icon_package>/<font>.ttf'))`.
+- **Symbols as empty boxes** even with Roboto loaded: Roboto has no `⌘` or `⌥` (checked 2026-11-28), and a test has no system fallback font, so a keycap of a Mac shortcut renders as tofu while the app on a Mac looks fine. Draw those keys as icons (Lucide has `command` and `option`) instead of text, so the scene is the same in the app and in the export. Look at a contact sheet of frames before encoding: tofu is easy to miss in a list of file sizes.
+- **Text in the debug style** (monospace, yellow underline) with no `Material` or `Scaffold` above the scene: wrap it in `Material`, as the app's screens do.
+- `toImage` and file writes need `tester.runAsync`; `pump(step)` advances the fake clock, so the controller moves exactly one frame.
+- Frame count = the scene's loop duration times the fps, so the last frame leads into the first.
+- Keep the test outside `test/` (e.g. next to the site), so the normal suite skips it; run it with `flutter test <path>`.
+- Encode: `ffmpeg -framerate 30 -i %04d.png -an -c:v libx264 -pix_fmt yuv420p -crf 30 -preset slow -movflags +faststart out.mp4`. Flat drawn scenes at 684x784 came out at 30 to 55 KB for 5 to 8 s.
+- On the page: `<video muted loop playsinline poster=...>` with `width` and `height` (no layout jump). Start it from a script only when `prefers-reduced-motion: no-preference` and while on screen (IntersectionObserver), and let a click, Enter or Space pause it (`tabindex="0"`): a loop over 5 s with no way to stop it fails WCAG 2.2.2.
+- Before publishing a clip, check the scene against what the app really does on that platform. A scene made for onboarding can show a flow the app does not do the same way everywhere (for example a paste that happens only from a shortcut, not from a tray click). Make the scene take an option for each real variant (opened by an icon or by a shortcut, pasted or only copied) rather than one picture for all platforms.
+- A paste puts the whole text in at once: show it with a step at the paste moment, not a typing animation, or the clip reads as typing.
+- One scene for several kinds of content (a text, then an image): split the loop into beats, `beat = (t * beats).floor().clamp(0, beats - 1)` and `local = t * beats - beat`, and draw each beat with its own `local` from 0 to 1. The old keyframes keep working as they are, flags can pick one beat for a docs clip, and `still` can point at the last beat (`(beats - 1 + 0.8) / beats`). Checked 2026-11-29.
+- Long scenes with several steps: write the keyframes in seconds (`final s = t * seconds`) instead of shares of the loop, so a step keeps its timing when the loop length changes per variant.
