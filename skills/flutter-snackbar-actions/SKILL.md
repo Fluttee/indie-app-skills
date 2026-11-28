@@ -89,3 +89,31 @@ Then pick the messenger when the message is ready, not when the action starts:
 - Sheet closing (an action that pops it, a drag, Back): `ModalRoute.of(context)?.animation?.status.isForwardOrCompleted` is false. Use the page's messenger (taken before the await), or the message leaves with the sheet.
 - Sheet too short (a phone in landscape): a floating SnackBar taller than its `Scaffold` asserts "Floating SnackBar presented off screen". Check `messengerKey.currentContext?.size?.height` and fall back to the page's messenger below a minimum (120 logical px worked for a few lines).
 - `IgnorePointer` also blocks a `SnackBarAction` in the sheet's messages (follows from `IgnorePointer`, not tested). Keep messages with actions on the page's messenger.
+
+## 6. Buttons pinned at the bottom of a full-screen page
+
+Checked 2026-11-28 with Flutter 3.50.1 on an Android phone.
+
+A floating SnackBar sits at the bottom of the `Scaffold`, so it covers buttons that end the body's `Column` (a guide's Next / Finish) for its whole duration. Put those buttons in `Scaffold.bottomNavigationBar` instead: the Scaffold lays a SnackBar out above that slot.
+
+```dart
+Scaffold(
+  body: SafeArea(child: <content>),
+  bottomNavigationBar: SafeArea(
+    top: false,
+    child: Center(
+      heightFactor: 1, // only as tall as the buttons
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: <max width>),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: <buttons>),
+        ),
+      ),
+    ),
+  ),
+)
+```
+
+- The body loses the same height it lost when the buttons ended its `Column`, so a short screen or large text behaves as before. Give the body its own scroll for those.
+- The keyboard covers the slot instead of squeezing the body further (the Scaffold takes the larger of the keyboard and the slot, not both; from the layout, not measured).

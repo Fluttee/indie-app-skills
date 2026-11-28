@@ -34,3 +34,27 @@ See also `flutter-snackbar-actions` (any endless indicator in the tree breaks `p
 ## 4. A `Semantics` label merges up unless it is its own node
 
 `Semantics(label: ..., child: ...)` without `container: true` can be merged into the nearest ancestor node, so a grid of cells (or a group of radio cards under a labelled wrapper) is read as one long label and `find.bySemanticsLabel('<one cell>')` finds nothing. Give each item `Semantics(container: true, label: ..., excludeSemantics: true, child: ...)`; use `excludeSemantics` only when the label already says everything the child texts said. Seen in two screens; the merge itself is documented Flutter behavior, not re-tested in isolation.
+
+## 5. A looping animation never settles: turn on reduced motion in the test
+
+A screen with a repeating `AnimationController` (an onboarding scene, a shimmer) makes `pumpAndSettle` time out. If the widget shows a still frame when `MediaQuery.disableAnimationsOf(context)` is true (it should, for users with reduced motion), the test can turn that on for the whole app:
+
+```dart
+tester.platformDispatcher.accessibilityFeaturesTestValue =
+    const FakeAccessibilityFeatures(disableAnimations: true);
+addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+```
+
+Keep one test without it that pumps fixed durations (`pump(const Duration(seconds: 3))`) and checks `tester.takeException()` is null, so the moving path is still covered.
+
+## 6. A pushed route needs two pumps when you cannot settle
+
+With an endless spinner on the new screen, `pump(const Duration(seconds: 1))` right after the tap that pushes the route finds nothing: the route's first frame only builds it. Pump once with no duration, then once with the transition's length:
+
+```dart
+await tester.tap(find.text('Open'));
+await tester.pump(); // the route's first frame
+await tester.pump(const Duration(seconds: 1)); // its transition
+```
+
+Checked 2026-11-28 with Flutter 3.50.1.
