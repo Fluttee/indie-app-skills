@@ -79,6 +79,8 @@ When an uninstall has a cost (pause, block), do not trust one `isAppInstalled` r
 - An app without a MAIN/LAUNCHER activity reads as not installed, because the plugin's `<queries>` only cover launcher apps.
 - With two phones per user, treat an app as uninstalled only when no phone reported it installed recently, so the state does not flip between phones.
 
+Testing an uninstall with adb (verified 2026-11-28, Samsung Android 13): `pm uninstall -k --user 0 <pkg>` then `cmd package install-existing <pkg>` only restores an app whose APK is still on the system image. A preinstalled app that the vendor store updated lives in `/data/app`: the uninstall deletes that APK, `install-existing` then reports "installed for user 0" but the app has no activities and `pm list packages` does not show it, so the app is still unusable. It had to be reinstalled from the store. To test safely, uninstall an app you can reinstall from a store, or one whose `pm path` points at `/system` or `/product`.
+
 ## Server side
 
 Treat client-reported seconds as a claim: clamp to [0, seconds since the window start], only let the value grow, write only rows the caller owns and that are active today, and do not let a later lower reading undo a verified state. Device attestation (for example Play Integrity) is a separate layer.
