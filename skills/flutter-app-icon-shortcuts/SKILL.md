@@ -7,7 +7,7 @@ description: Add app icon shortcuts (long press on the app icon, iOS Home Screen
 
 Long press on the app icon shows a few items that open a screen directly. Use the official `quick_actions` package; no native code is needed.
 
-Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Verified by hand: iOS simulator (iOS 26, UIScene app) warm and cold start from static `Info.plist` items, and Android 13 on a real phone (warm and cold start, three dynamic shortcuts).
+Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Verified by hand: iOS simulator (iOS 27, UIScene app) warm and cold start from static `Info.plist` items, and Android 13 on a real phone (warm and cold start, three dynamic shortcuts).
 
 ## Setup
 
