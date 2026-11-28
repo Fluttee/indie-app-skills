@@ -71,6 +71,14 @@ Because Android hands you every app's events, filter in memory to the packages y
 
 `LaunchApp.openApp` returns `1` when it opened the app and `0` for both "sent to the store" and "failed" (it catches exceptions and returns a message string internally). To show a failure message, call `isAppInstalled` first and treat `0` as a failure only when the app is installed.
 
+## Acting on "not installed" (decided 2026-11-28, not verified on a device)
+
+When an uninstall has a cost (pause, block), do not trust one `isAppInstalled` reading:
+- Check again after a short wait (30 s chosen) and count an app as uninstalled only when both checks say so. Assumed reason: while the store updates an app, it may read as missing for a moment. Not observed yet: confirm on a phone during a real update and tune the wait.
+- A check that throws is unknown, never "uninstalled": keep the previous state.
+- An app without a MAIN/LAUNCHER activity reads as not installed, because the plugin's `<queries>` only cover launcher apps.
+- With two phones per user, treat an app as uninstalled only when no phone reported it installed recently, so the state does not flip between phones.
+
 ## Server side
 
 Treat client-reported seconds as a claim: clamp to [0, seconds since the window start], only let the value grow, write only rows the caller owns and that are active today, and do not let a later lower reading undo a verified state. Device attestation (for example Play Integrity) is a separate layer.
