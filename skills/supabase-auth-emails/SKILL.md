@@ -22,6 +22,7 @@ Placeholders: `<project-ref>`, `<domain>` (the app's own page host).
 
 - A repeated sign-up sends nothing on purpose: the same answer for a taken and a free email stops anyone checking which emails have accounts. The auth log shows it as `user_repeated_signup`. Checked 2026-11-08.
 - So "I did not get the email" while testing usually means the address already has an account. Test with a new address; a plus alias (`name+test1@gmail.com`) lands in the same inbox.
+- With a custom SMTP (Resend), `signUp` with an `@example.com` address failed with `500 Error sending confirmation email`, while a public Mailinator inbox worked and got the code (checked 2026-11-28). Most likely the provider refuses the reserved domain **(cause not verified)**. Real users are not affected, but the app shows its generic sign-up error. For end-to-end tests use a disposable inbox: Mailinator's public API reads it without an account (`GET https://www.mailinator.com/api/v2/domains/public/inboxes/<name>`, then `.../messages/<id>`).
 - The app cannot tell the two cases apart from the email. With "Confirm email" on, the `signUp` response for an existing confirmed account is a stand-in user with an empty `identities` list and no session, so the app can show "email already has an account" (Supabase docs, **(not verified)** live). Otherwise a short hint on the "check your email" screen, such as "Have an account? Sign in instead.", helps.
 
 ## Code and link in one email

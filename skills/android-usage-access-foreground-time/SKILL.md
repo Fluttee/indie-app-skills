@@ -65,6 +65,7 @@ Because Android hands you every app's events, filter in memory to the packages y
 
 1. A prominent disclosure screen before sending the user to Settings: what is read (time in specific apps), what is not (screen content), how to turn it off. Required by Play's User Data policy for sensitive access.
 2. Open `ACTION_USAGE_ACCESS_SETTINGS` with `package:<your id>`: on the test phone it opens your app's own toggle (`usage_stats` falls back to the list page if that fails).
+   - Back from that page can land in an old Settings screen instead of your app. Seen 2026-11-28 on a Samsung phone (Android 13) when a Settings task was already open in recents. Cause, from the `usage_stats` 2.0.1 source: it starts the intent with only `FLAG_ACTIVITY_NEW_TASK`, so Android brings the existing Settings task forward and pushes the page on top of its old stack. A fix would start it with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` (or `FLAG_ACTIVITY_NO_HISTORY`), through `android_intent_plus` or a small method channel. **(Fix not verified.)** The user can still return through recents.
 3. Re-check on return: `AppLifecycleListener(onRestart: ...)` fires when the app comes back from Settings or from the measured app. Re-read access there, and re-sync usage. Close the disclosure screen automatically once granted.
 
 ## Launcher pitfall (`external_app_launcher` 4.0.4)
