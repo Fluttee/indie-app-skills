@@ -1,0 +1,103 @@
+---
+name: starlight-docs-on-workers-assets
+description: Add a user docs section (/docs) built with Astro Starlight to an existing hand-written static site served by Cloudflare Workers static assets, without touching the other pages. Covers the public/ passthrough, the build in Workers Builds (build.command, .node-version), clean URLs with drop-trailing-slash, keeping the site's own 404, a strict CSP site-wide with a looser one for the docs (Astro's meta CSP, `_headers` `!` detach), and why Pagefind search fails under CSP (its Worker has its own policy). Use when adding docs, a help center or a knowledge base next to a landing page on Workers or Pages, or when Starlight search shows "Failed to load Pagefind metadata".
+---
+
+# Starlight docs on a Workers assets site
+
+Checked 2026-11-28 with Astro 7.4.12, @astrojs/starlight 0.43.1, Wrangler 4, Chrome (desktop), `wrangler dev` locally. Items marked **(not verified)** were not tested. The live deploy through Workers Builds was not checked when this was written.
+
+Placeholders: `<site>` (the site folder, holding `wrangler.jsonc`), `<domain>`.
+
+## Why Starlight
+
+Search (Pagefind), a sidebar, light and dark, "On this page" and Markdown pages out of the box, with no server code. The rest of the site stays hand-written HTML.
+
+## Layout
+
+- Keep every existing page in `<site>/public/`. Astro copies `public/` into `dist/` as it is, dotfiles included (`.well-known/`, `_headers`, `404.html`).
+- Docs pages go in `src/content/docs/docs/...` so their slugs start with `docs/`. `src/content/docs/docs/index.md` is `/docs`.
+- `src/content.config.ts`: the `docs` collection with `docsLoader()` and `docsSchema()` from `@astrojs/starlight/loaders` and `/schema`.
+- `wrangler.jsonc`: `assets.directory` moves from `./public` to `./dist`.
+- `.gitignore`: `node_modules/`, `dist/`, `.astro/`.
+
+## Build on Workers Builds
+
+- Astro 7 needs Node 22 or later. Put `24` in `<site>/.node-version`. Locally, with an older Node, use `npx -y -p node@24 -- npm run build` instead of installing it.
+- `"build": { "command": "npm run build" }` in `wrangler.jsonc` runs before `wrangler deploy` and `wrangler dev`. So the dashboard can keep "no build command" with `npx wrangler deploy`. Workers Builds installs packages from the lockfile first **(not verified on a live deploy)**.
+- Pin exact versions in `package.json` and commit `package-lock.json`.
+
+## Clean URLs
+
+```js
+export default defineConfig({
+  site: 'https://<domain>',
+  trailingSlash: 'never',
+  build: { format: 'file' },   // docs/page.html
+  ...
+});
+```
+
+With `"html_handling": "drop-trailing-slash"`, `docs/page.html` is served at `/docs/page`, and `/docs/` redirects to `/docs`. This is the same handling the hand-written pages already use.
+
+## Keep the site's 404
+
+`disable404Route: true` in the Starlight options, so `public/404.html` stays the page for `not_found_handling: "404-page"`.
+
+## CSP
+
+A strict site-wide `_headers` policy (`script-src 'self'; style-src 'self'`) breaks Starlight, which uses inline scripts (theme, search) and inline `style` attributes.
+
+1. Astro's `security.csp` adds a `<meta>` CSP with the hash of each inline script and style element:
+   ```js
+   markdown: { syntaxHighlight: false }, // Expressive Code draws code blocks; Shiki adds inline styles
+   security: { csp: {
+     scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"] },   // Pagefind runs WebAssembly
+     styleDirective: { resources: [
+       { resource: "'self'", kind: 'element' },
+       { resource: "'unsafe-inline'", kind: 'attribute' },               // Starlight sets style="..."
+     ] },
+   } },
+   ```
+   Without the `kind` split, style attributes are blocked (a hash cannot allow them).
+2. In `_headers`, take the strict policy off the docs and set a looser one. Both policies apply, so the meta one still narrows scripts to the hashes:
+   ```
+   /docs
+     ! Content-Security-Policy
+     Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+   /docs/*
+     (same two lines)
+
+   /pagefind/*
+     ! Content-Security-Policy
+     Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+   ```
+   `/docs` and `/docs/*` both, since `/docs/*` does not match `/docs`.
+3. **Pagefind's Worker.** Search opens and stays on "Searching...", and the console shows `Failed to load Pagefind metadata`. The cause: `pagefind-worker.js` is a dedicated Worker, and it runs under the CSP header of its own response, not the page's. Under the strict `/*` policy it can neither fetch the index (`connect-src` falls back to `default-src 'none'`) nor compile WASM. The `/pagefind/*` rule above fixes it.
+
+`media-src 'self'` lets `<video>` play from the site; `default-src 'none'` blocks it otherwise. The page's CSP decides, not the media file's own response.
+
+`wrangler dev` reads `_headers` once at start: restart it after a change.
+
+## Images and clips in pages
+
+- Screenshots: put them in `src/assets/...` and use Markdown `![alt](../../../assets/<name>.webp)` (relative to the page). Astro writes them to `/_astro/` with `width`, `height` and `loading="lazy"`.
+- Clips: a small component (`src/components/Clip.astro`) with the `<video>` and a `<script>`; pages that use it become `.mdx` with an `import` under the front matter (Starlight includes MDX, and `:::note` asides still work there). Videos go in `public/<docs path>/media/` as they are.
+- The component's `<script>` is inlined as a module script and Astro adds its hash to the meta CSP, so it runs with no extra rule. Checked in Chrome with `wrangler dev`.
+- Starlight styles Markdown images with no border: add one in `customCss` (`.sl-markdown-content img`) when the pictures are light and the theme is dark.
+
+## Sitemap and theme
+
+- Starlight adds `@astrojs/sitemap`, which writes `sitemap-index.xml` for the docs. Keep a hand-written `sitemap.xml` and list both in `robots.txt`.
+- Starlight saves the theme under `localStorage['starlight-theme']`. A hand-written site with its own theme key does not share the choice with the docs unless one of them is changed.
+- Map `--sl-color-*` (white, gray-1 to gray-6/7, black, accent-low/accent/accent-high) to the site's palette in a `customCss` file, for `:root` (dark) and `:root[data-theme="light"]`.
+
+## Known noise
+
+`astro build` warns "collection i18n does not exist" without an i18n setup. It is harmless.
+
+## Check
+
+1. `npx wrangler dev` (it runs the build). `curl -sI` the landing page (strict CSP), `/docs` and a doc page (docs CSP), `/pagefind/pagefind-worker.js` (search CSP), a missing path (404 page).
+2. In a browser: open search and type a word; the console must have no CSP errors. Switch light and dark. On a page with a clip, check `video.paused` is false and `readyState` is 4.
