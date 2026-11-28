@@ -1,0 +1,74 @@
+---
+name: flutter-dev-tools-page
+description: A debug/profile-only "Dev tools" page in a Flutter app to re-run first-run flows (onboarding, setup guide, checklists) without deleting the app, plus Android signing so a debug or profile build installs over the release build on a test phone and keeps its data. Use when a tester asks for a dev mode, when testing onboarding means reinstalling, or when a debug build will not install over the app on the phone.
+---
+
+# Dev tools page and test-phone builds
+
+The goal is to test first-run flows again and again on a real phone without deleting the app. Deleting the app loses the sign-in, the PIN or the keys, and some of those cannot be typed back by an agent.
+
+## 0. Before asking anything, look at the user's recent apps
+
+Setup choices such as signing, build types or a dev page are usually made already in the user's other recent apps. Read their `android/app/build.gradle(.kts)` and their dev page, then do the same. Ask only when they disagree or none has it.
+
+Also know what is on the test phone: debug, profile or release, and which key signed it. Check with `adb shell dumpsys package <applicationId> | grep -i signatures` and compare against `keytool -list -v -keystore ~/.android/debug.keystore -storepass android`.
+
+## 1. Android signing: debug and profile with the upload key
+
+Android refuses to install an app over one signed with another key. If the phone has a release build, which is signed with the upload key, then a plain `flutter run` or a profile APK fails, because both are signed with the debug key. The only way left is to uninstall, and that loses the data.
+
+The fix is to sign debug and profile with the upload key when `key.properties` is there, and keep the debug key otherwise, so CI and other machines still build:
+
+```kotlin
+buildTypes {
+    debug {
+        if (hasReleaseKeystore) {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+    // Flutter's Gradle plugin creates `profile` with initWith(debug) when the
+    // plugin is applied, before this block runs: set it again here.
+    getByName("profile") {
+        if (hasReleaseKeystore) {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+    release {
+        signingConfig = signingConfigs.getByName("release")
+    }
+}
+```
+
+After that, `flutter build apk --profile` followed by `adb install -r <apk>` replaces the release build in place and keeps the data. A profile build has release speed and still includes the dev page.
+
+Side effect: Google Sign-In and Firebase App Check on a debug build now see the upload key's SHA, which is already registered for release. The debug key's SHA is no longer used.
+
+Verified 2026-11-28, Flutter 3.50.1, AGP Kotlin DSL, Samsung Galaxy A22: `getByName("profile")` resolves inside `buildTypes`, and the profile APK installed over a release build with `adb install -r`, still signed in with its history. The dev page was reachable in that build.
+
+## 2. The page: debug and profile only
+
+- `const devToolsAvailable = !kReleaseMode;`. `kReleaseMode` is a constant, so a release build drops the page and its strings.
+- Add one entry row at the end of Settings > About, behind `if (devToolsAvailable)`. Subtitle: "Not in release builds". Do not say "debug only", because profile builds have the page too.
+- The page's words are not translated, since only the team sees them.
+- Run each action with the page locked (a `_busy` flag and a progress bar), then show the returned message or the error in a SnackBar.
+
+Actions that pay off for first-run flows:
+
+| Action | What it does |
+| --- | --- |
+| Like a new install | Every reset below, then opens the setup guide now |
+| Show onboarding | Pushes the onboarding screen as a route while signed in. Any exit pops it. No sign-out needed |
+| Clear onboarding flag | Deletes the "seen" flag and sets the gate state to due |
+| Open guide as after sign-in | Clears "done" and the saved step, computes the steps left, pushes the guide, then marks it done again, as the real start does |
+| Clear step progress | Clears "copy sent/received", checklist closed and banner closed, and marks the install as fresh |
+
+Add a footer that says what cannot be reset: OS permissions, system toggles and linked devices are real. They change in the system settings.
+
+## 3. Gotchas
+
+- **Do not `ref.invalidate` a notifier someone captured.** If a long-lived object (a sync engine, a service) took `ref.read(provider.notifier)` once, invalidating builds a new notifier. The old one keeps getting calls with `ref.mounted == false`, and every note it receives is dropped silently. Give the notifier a `reset()` that clears storage and sets `state` in place. Set `state` first, so the UI matches even when a storage delete throws.
+- **A startup gate can undo the reset.** An onboarding gate that marks "seen" at start when a session exists brings the flag back on the next launch while signed in. Say so in the action's message, for example "Sign out now to see it. Reopening the app brings the flag back", or test it with "Show onboarding" instead.
+- **Keep facts about the account.** "Another device seen" is true of the account. Clearing it can block steps that count only with another device, such as "a copy sent". Leave it alone.
+- **Steps that depend on the OS** (notification permission granted, a system toggle on) stay done after a reset. That is expected: say it on the page and do not try to fake it.
+
+Also verified on the same device: "Show onboarding" while signed in, "Like a new install" reopening the guide with only the steps left, and the Home checklist coming back after the reset.
