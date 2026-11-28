@@ -51,6 +51,12 @@ Measured on the test phone: 40 s by stopwatch read as 40.4 s; events are readabl
 
 Package visibility does not filter usage events: a package hidden from `isAppInstalled` still had events. So the plugin returns events for every app.
 
+## Sheets from another package do not count
+
+Verified on 2026-11-28 on the same test phone (Android 13). An app opened for the first time showed Google's sign-in chooser (`com.google.android.gms/.identitycredentials.ui.SignInCredentialChooserActivity`) in its own task. While the chooser was on top, `dumpsys activity activities` showed it as `topResumedActivity`, and the usage events counted that time for `com.google.android.gms`, not the opened app: about 1 s measured for 10 s and for 36 s on screen. After the user closed the chooser, the app's time counted normally.
+
+So a user who waits on such a sheet "gets no time". Tell them right after they return how many seconds counted (for example "X: only 1/30 seconds so far"), so they know to open the app again and get past the sheet. Counting time of other packages in the same task is not verified (events carry no task id).
+
 ## Privacy: keep only what you need
 
 Because Android hands you every app's events, filter in memory to the packages you care about (plus event types 16, 17, 26) before computing, and send only those totals to your server. Say exactly that in the disclosure and the privacy policy ("Android shares usage of all apps; the app keeps only X, on the phone").
