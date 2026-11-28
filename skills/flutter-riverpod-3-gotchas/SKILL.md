@@ -115,6 +115,7 @@ Seen 2026-11-10 on flutter_riverpod 3.5.0, Flutter 3.47.7: a screen's `FuturePro
 - Make the failure stay until the test clears it, keyed by method: `fake.failing['loadItems'] = Failure.unknown;` then `fake.failing.clear();` before tapping Try again.
 - A single `failNext` shared by all methods also hits whichever call runs first (a side provider on the same screen), not the one under test.
 - The same rebuild drops state. Seen 2026-11-13 on flutter_riverpod 3.5.0: a `Notifier` holding a status ("last send failed") and a `Provider` holding an object with a "sent once" flag both watched the user id, and both were built again right after the first screen's work set them, so the banner never showed and the flag was lost. Do not watch the user id in a provider that only holds state the app sets. Key such a flag by the user id read at use time instead: `(ref.read(userIdProvider), day)`.
+- Per-user state set by async work (a list the first sync finds) without leaking to the next account: store `(userId, value)` in a `Notifier` that watches nothing, and expose it through a `Provider` that watches both and returns the value only when the ids match. Read the user id when the work finishes, not when it starts: on the first screen's first sync it was still null. Checked 2026-11-28 on flutter_riverpod 3.5.0 in a widget test: watching the user id in the `Notifier`, or reading the id at the start, both lost the value.
 
 ## 10. Pumping a `ProviderScope` again keeps the first overrides
 
