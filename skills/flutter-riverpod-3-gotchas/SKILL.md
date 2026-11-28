@@ -71,6 +71,7 @@ final clockProvider = StreamProvider<DateTime>((ref) async* {
 ```
 
 - Day rollover: derive the day with `select`, so data providers reload once a day, not every second: `ref.watch(clockProvider.select((n) => n.value?.<day>))`, and `ref.watch` that day provider in the data provider. Without it a stream that emits once keeps showing yesterday until a restart.
+- The same applies when the server returns "today" in the payload (a day N of M, a "tested today" count). A tab in a stateful shell keeps its autoDispose provider alive all night, so the screen shows the server's day from the last load, while screens that use the clock provider show the new day. Watch the day provider there too, and invalidate the provider in pull to refresh. Seen 2026-11-28 on flutter_riverpod 3.5.0, on an Android phone left open overnight.
 - Widget tests: a periodic timer means `pumpAndSettle` never settles. Override the clock in every test that builds the screen: `clockProvider.overrideWith((ref) => Stream.value(fixedNow))`, or a `StreamController` to step the time.
 - Do not read this provider's value in work that runs on resume (sync, upload, a report for "today"). Checked on flutter_riverpod 3.5.0 (2026-11-13), in a widget test that failed before the fix: after a night in the background the paused stream still holds yesterday, so `ref.read(clockProvider).value` and the derived day are stale until a widget listens again. Give that work the real time through an overridable provider, and override it with the fixed time in tests:
 
