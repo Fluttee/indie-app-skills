@@ -31,12 +31,25 @@ Verified 2026-11-21 on Apple M1 16 GB, macOS, Remotion 4.0.545, kokoro-onnx 0.6.
 - **Disk**: Remotion `node_modules` with its headless Chrome is about 1 GB. The Kokoro model is about 340 MB.
 
 ## Loudness and QA (ffmpeg only)
-- Run two-pass `loudnorm` with `I=-14:TP=-1:LRA=11`. Pass 2 uses the measured values with `linear=true`, copies the video stream and encodes AAC 192k.
+- Run two-pass `loudnorm` with `I=-14:TP=-1.5:LRA=11`. Pass 2 uses the measured values with `linear=true`, copies the video stream and encodes AAC at 320k.
+  - **ffmpeg's native AAC encoder overshoots true peak at 192k** (checked 2026-11-28, ffmpeg 8.0.1, a 7.5 min narration mix): a float mix at -1.5 dBTP measured -0.1 dBTP after AAC 192k, failing a -0.5 limit. The same mix as s16 input gave -1.3. At 320k it measured -1.4. Target -1.5 and encode at 320k rather than tightening TP further.
 - Parse the measurement with a regex for the JSON block that contains `"input_i"`, not the last brace in the log. Abort if `input_i` is `-inf` (silent audio).
 - Run QA on the final file in one decode: `blackdetect=d=0.5:pix_th=0.05,freezedetect=n=0.001:d=2` plus `ebur128=peak=true`.
   - In the ebur128 summary, the last `I:` value is integrated loudness and the last `Peak:` value is true peak.
   - Fail when loudness is more than 1 LU off target, or true peak is above -0.5 dBFS (AAC can overshoot).
   - Fail on any black segment that is not entirely inside the first or last second.
+
+## Small fixes without a full re-render (checked 2026-11-28, Remotion 4.0.545, kokoro-onnx 0.6.1)
+A one-line script fix (a corrected number) should not cost a full TTS run and a full render.
+- **Cache TTS per segment.** Kokoro output is deterministic: a re-run gave byte-identical wavs. Keep a `cache.json` next to the clips with a sha256 of each segment's `tts`, voice, speed, language and the model files' name and size. Reuse a clip when its key matches and the wav exists; rebuild the narration, timeline and captions from all clips every run (pauses stay outside the cache). One changed line on a 7.5 min script took 3.7 s instead of 663 s, with output identical to a full run.
+  - Drop a segment's old key from `cache.json` on disk before overwriting its wav, and delete `cache.json` on a no-cache run, so a crash mid-run can never pair new audio with an old key.
+- **Re-render only the changed scenes.** After each full render, save a snapshot of the timeline (and a hash of the narration wav) next to the raw MP4. Next time, group both timelines into scene blocks with the same frame math as the composition (JS `Math.round` rounds halves up, unlike Python's `round()`; first block from 0, last to `ceil(total * fps)`).
+  - Match unchanged blocks from the start and from the end. Allow 1 frame of difference per mark: a line that gets shorter moves later lines by a time that is rarely whole frames, so later marks shift by N or N+1 frames. Use one shift for the whole tail and pad or trim its last frame (`tpad=stop_mode=clone`).
+  - Render the changed range with `remotion render <bundle> <Comp> part.mp4 --frames=A-B --muted --crf=12`, and the whole audio with `--codec=wav` (fast, no frames), then splice old head + part + old tail in one ffmpeg graph and re-encode (x264 CRF 17). Give the tail its own `-i` decoder of the old file so frames do not queue in memory.
+  - Guard before splicing: render a few stills in the middle of reused blocks and compare them with the same frames of the old file (PSNR). A threshold of 32 dB passed real matches at 38 to 41 dB. A failure means code outside the changed range changed: do a full render. A change to shared code (HUD, composition file) always needs a full render.
+  - If no scene changed but the narration hash did (a respelling of the same length), replace only the audio with `-c:v copy`.
+  - Measured on a 7.5 min 1080p30 video, M1: 5.5 min instead of about 24 min, average PSNR 47.8 dB against a full render; the few frames under 30 dB were cuts moved by 1 frame. Audio-only replace: 1.7 min. Each patch re-encodes the reused part once more, so do a full render after several patches.
+  - Write the new file next to the old one first, then rename old to `*.prev.mp4` and new into place (same disk), so a full disk never leaves no raw file.
 
 ## Pre-upload review (checked 2026-11-22)
 - **Narration check with Whisper**: transcribe the narration and diff each segment against its caption to catch TTS misreads. `faster-whisper==1.1.1` with model `small.en`, `compute_type="int8"` on CPU took a few minutes for 8.5 min of audio.
