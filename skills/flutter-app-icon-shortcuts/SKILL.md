@@ -7,7 +7,7 @@ description: Add app icon shortcuts (long press on the app icon, iOS Home Screen
 
 Long press on the app icon shows a few items that open a screen directly. Use the official `quick_actions` package; no native code is needed.
 
-Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Verified by hand: iOS simulator warm start, and Android 13 on a real phone (warm and cold start, three dynamic shortcuts). iOS cold start was checked by reading the plugin source only: **not verified yet**.
+Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick_actions_android` 1.0.34) and Flutter 3.50.1. Verified by hand: iOS simulator (iOS 26, UIScene app) warm and cold start from static `Info.plist` items, and Android 13 on a real phone (warm and cold start, three dynamic shortcuts).
 
 ## Setup
 
@@ -42,8 +42,8 @@ Checked 2026-11-28 with `quick_actions` 1.1.1 (`quick_actions_ios` 1.2.5, `quick
 
 ## Gotchas
 
-- **UIScene apps**: `quick_actions_ios` 1.2.4+ registers as a `FlutterSceneLifeCycleDelegate`. A `SceneDelegate` subclass of `FlutterSceneDelegate` needs no change, as long as its overrides call `super` (e.g. `sceneDidBecomeActive`). Read from the plugin source, not verified on a device.
-- **iOS cold start**: the plugin stores the launch shortcut in `scene(_:willConnectTo:)` and pushes it to Dart on `sceneDidBecomeActive`. Dart `initialize` only sets the handler, so delivery relies on the platform channel buffering the message until the handler exists. Not verified on a device: test a cold start (kill the app, then tap a shortcut).
+- **UIScene apps**: `quick_actions_ios` 1.2.4+ registers as a `FlutterSceneLifeCycleDelegate`. A `SceneDelegate` subclass of `FlutterSceneDelegate` needs no change, as long as its overrides call `super` (e.g. `sceneDidBecomeActive`). Verified on the simulator.
+- **iOS cold start**: the plugin stores the launch shortcut in `scene(_:willConnectTo:)` and pushes it to Dart on `sceneDidBecomeActive`. Dart `initialize` only sets the handler, so delivery relies on the platform channel buffering the message until the handler exists. This worked on the simulator, still test a cold start (kill the app, then tap a shortcut) after changing startup code.
 - **Android cold start can deliver the same shortcut twice**: once when the plugin attaches to the activity, and again when `initialize` asks for the launch action. Drop the same type within about 2 seconds. With that guard, a cold start on Android 13 opened the page once (Back went to Home).
 - **Android release builds shrink resources**. The plugin looks icons up by name (`getIdentifier`), so the shrinker removes them. Keep them in `res/raw/<name>_keep.xml`:
   ```xml
