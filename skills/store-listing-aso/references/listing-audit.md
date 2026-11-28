@@ -26,7 +26,7 @@ Run against the live store page and the top results. Record a dated table.
 3. Short description well under 80 characters.
 4. Zero ratings: review prompt too strict or too late; ask friends and early users for honest reviews; reply to every review.
 5. Raw screenshots, first image a dashboard: caption them and lead with the core action.
-6. "What's new" written for the developer ("fix tab bar color"): write it for users at the next release.
+6. "What's new" written for the developer ("fix tab bar color") or listing every change: write one to three general lines for users at the next release, and keep the detailed list in a changelog.
 7. Data safety says data cannot be deleted while the user can actually request deletion: correct the declaration.
 
 ## Measure lengths
