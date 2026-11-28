@@ -76,6 +76,8 @@ I'm the developer, happy to answer questions.
 
 For example, for a Vietnamese app: Tinhte, Voz, Facebook groups for the audience (for example driving-test learners), Zalo communities, local app review blogs. Follow each group's rules, ask admins when promotion rules are unclear. Store listings (App Store, Google Play) linking to the site count once the app is released.
 
+Vietnamese launch site: J2TEAM Launch (<https://launch.j2team.dev/>), a place to launch a product to Vietnamese makers for feedback and votes, like a local Product Hunt. Noted as a channel 2026-11-28. Not verified yet: who may post, the form fields and how a launch day is picked. Read the site before drafting, give it its own `utm_source`, and launch on a day the maker can answer comments.
+
 ## Packaging channels (desktop apps)
 
 Homebrew cask after the app is signed and notarized (Apple Developer, 99 USD per year). Notarization also removes the "Open Anyway" friction that hurts conversion from every other channel.

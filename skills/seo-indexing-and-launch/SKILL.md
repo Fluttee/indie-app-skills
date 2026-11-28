@@ -72,7 +72,7 @@ Details and templates: [references/distribution.md](references/distribution.md).
 
 - Own properties first: repo homepage field, README "Website" line at the top, GitHub topics, profile README, social bios.
 - Curated lists (awesome lists): read `CONTRIBUTING.md` and the PR template, follow placement and format exactly, verify every URL returns 200, one PR per list.
-- Directories and launches: AlternativeTo (as an alternative to known competitors), Product Hunt, Show HN, Reddit, local communities for local-language apps (for example Tinhte, Voz and Facebook groups for Vietnamese users), store listings after release.
+- Directories and launches: AlternativeTo (as an alternative to known competitors), Product Hunt, Show HN, Reddit, local communities for local-language apps (for example Tinhte, Voz, Facebook groups and the J2TEAM Launch site for Vietnamese users), store listings after release.
 - Anchor text with the brand name teaches search engines that the name means this app.
 - Tag store links per channel (Play `referrer=utm_source%3D<channel>`, App Store campaign `ct`) so the console shows which posts bring installs. Use the plain link where the platform strips or distrusts long URLs.
 
