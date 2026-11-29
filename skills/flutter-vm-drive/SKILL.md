@@ -99,6 +99,26 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - **Only the first error has details in the log.** Flutter prints the full report (widget, ancestors, stack) for the first error, then each later one as one line `Another exception was thrown: <message>`. A hot reload (SIGUSR1) resets this, so reload, then repeat the step to get the full report again (verified 2026-11-29, Flutter 3.50.1).
 - **Redirect `flutter run` output straight to a file** (`> run.log 2>&1`). Piped through `rg` or `grep` the lines are block-buffered and the log looked empty for minutes.
 
+### macOS desktop through the VM service (the user keeps the mouse)
+
+The plain `tap` above did nothing in a macOS desktop window. A tap that worked sends a full mouse sequence to the window's view (verified 2026-11-29, macOS 26, Flutter 3.50.1, desktop debug build):
+
+```dart
+(() { final p = Offset(<x>, <y>); final id = 9000 + DateTime.now().millisecondsSinceEpoch % 100000;
+  Future.delayed(Duration.zero, () { final g = GestureBinding.instance; const k = PointerDeviceKind.mouse;
+    g.handlePointerEvent(PointerAddedEvent(viewId: 1, device: 77, position: p, kind: k));
+    g.handlePointerEvent(PointerHoverEvent(viewId: 1, device: 77, position: p, kind: k));
+    g.handlePointerEvent(PointerDownEvent(viewId: 1, device: 77, pointer: id, position: p, kind: k, buttons: kPrimaryButton));
+    g.handlePointerEvent(PointerUpEvent(viewId: 1, device: 77, pointer: id, position: p, kind: k));
+    g.handlePointerEvent(PointerRemovedEvent(viewId: 1, device: 77, position: p, kind: k)); });
+  return 'ok'; })()
+```
+
+- **`viewId`:** the window's view was 1, not the default 0. Events for view 0 hit nothing. List the ids with `WidgetsBinding.instance.platformDispatcher.views.map((v) => v.viewId).toList()`.
+- **Same `pointer` for down and up, a new one for each tap.** A reused id can leave a recognizer waiting (see Stuck button).
+- **Scope:** `PointerDeviceKind`, `kPrimaryButton` and `GestureBinding` may not be visible from `main.dart`. Evaluate in a Flutter library that imports them, for example the library id of `package:flutter/src/material/ink_well.dart` from `getIsolate`, as the evaluate `targetId`.
+- **Capture by window id,** with no coordinates to convert: get the id from `CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)` (`kCGWindowNumber`, filter on `kCGWindowOwnerName`) in a small Swift script, then `screencapture -x -o -l <id> <file>.png`. Re-read the id after each restart.
+
 ### macOS desktop without the VM service
 
 A macOS Flutter window can be clicked from outside with a tiny Swift script that posts `CGEvent` mouse events (`leftMouseDown` / `leftMouseUp` at a screen point, and `scrollWheelEvent2` for scrolling). It needs `import ApplicationServices` for `AXIsProcessTrusted()`, and the terminal app needs Accessibility permission. AppleScript `tell application "System Events" to click at {x, y}` did nothing in a Flutter window (verified 2026-11-29, macOS 26, Flutter 3.50.1).
