@@ -84,6 +84,10 @@ First release on a new personal Play account (closed test of 12 testers for 14 d
 ### 5. Follow-up
 
 - Measure 2 to 4 weeks after the change: store listing visitors, install conversion, search ranking for the target keywords. Do not run a store listing experiment before there is enough traffic (a few hundred visitors per variant).
+- Change one listing field per measuring window (for example the full description first, the title 2 weeks later), so the effect of each change can be told apart.
+- Read a conversion drop by traffic source before blaming the listing. When visitors shift from shared links (high intent) to Play Explore (browsing), overall conversion falls while the listing is unchanged. Seen 11/2026 on one Play app: Explore visitors went from 8 to 65 in 28 days and conversion from 77% to 57%, then held at 57% for 2 weeks. A jump in device impressions with fewer installs points the same way: Explore shows the app, but only the icon, title and rating decide the tap.
+- A keyword already in the App Store name that still ranks outside the top 50 is a competition problem (the top apps had 78K to 418K ratings, checked 11/2026), not a missing keyword. Moving it to the subtitle does not help. Ratings and downloads are the lever.
+- In the audit, check whether another app in the results uses the exact same title. Two identical titles split the clicks, and the one with more ratings ranks first.
 - Other languages: add a listing only when the app itself supports that language. A translated listing for a single-language app brings installs that uninstall and rate low, and it replaces the default listing for users whose phone is set to that language. Custom store listings per traffic source are a better next step.
 - Keep the website's in-app screenshot gallery in sync with new captures (landing-page-seo).
 
@@ -93,6 +97,8 @@ First release on a new personal Play account (closed test of 12 testers for 14 d
 - Character counts are measured, not estimated. Count with code (`len()` on the exact string).
 - Every feature or number in the text is traced to code or data; list the source when asked.
 - State what was not verified (console screens the agent could not open, Data safety answers inside the questionnaire).
+- Scraping the Play web page: `aria-label="Rated ... stars"` (localized, for example "Được xếp hạng") also appears on the "Similar apps" cards. An app with too few ratings shows no rating in its header, so the first match on the page is another app's rating. Read the rating from the header block only. The full description is inside `data-g-id="description"`; count keywords there with code to compare against competitors.
+- App Store Connect downloads by source: Analytics → Acquisition → Sources, metric menu → Downloads → First-Time Downloads gives totals per source (App Store Search, App Referrer, Web Referrer, App Store Browse). The default view is product page views as a daily average, which hides the totals (checked 11/2026).
 
 ## Failure handling
 
