@@ -44,3 +44,5 @@ A bottom sheet (a dialog on wide windows if the app has a wide layout), top to b
 - Find the link text (`host/path`) and the QR's semantics label.
 - Mock `SystemChannels.platform` `Clipboard.setData` to read what was copied (the full link with `utm_source`), then pump 2 s and expect the label back.
 - Inject the share call through a provider/function so the test records the text and can make it fail.
+- To prove a QR with a logo still scans: render it in a throwaway widget test (`precacheImage` the logo inside `tester.runAsync`, then `matchesGoldenFile` with `--update-goldens`), decode the PNG with OpenCV `cv2.QRCodeDetector().detectAndDecode(img)[0]` and compare with the link. Delete the throwaway test and PNG afterwards.
+- Bundle the logo as a small PNG (about 160 px, a few KB) made by the project's icon script, not the 1024 px source.
