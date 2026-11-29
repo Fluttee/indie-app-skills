@@ -1,6 +1,6 @@
 ---
 name: flutter-widget-test-gotchas
-description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, and Semantics labels that merge into one node. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item.
+description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, and mocked EventChannel events that never arrive. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, or when a MockStreamHandler event does not reach the listener.
 ---
 
 # Flutter widget-test gotchas
@@ -58,3 +58,20 @@ await tester.pump(const Duration(seconds: 1)); // its transition
 ```
 
 Checked 2026-11-28 with Flutter 3.50.1.
+
+## 7. A mocked EventChannel: block bodies, and deliver events on the real clock
+
+`setMockStreamHandler(channel, MockStreamHandler.inline(onListen: ...))` fakes a plugin's event stream. Two traps:
+
+- An arrow body returns its value, and the mock sends that back as the reply to `listen`: `onListen: (_, events) => sink = events` fails with `PlatformException(error, Invalid argument: Instance of 'MockStreamHandlerEventSink')`, reported as a test failure. Use block bodies for `onListen` and `onCancel`.
+- In a `testWidgets` body (fake clock), `sink.success(x)` never reaches the Dart listener, however many `pump`s follow. Send it inside `tester.runAsync`, then pump:
+
+```dart
+await tester.runAsync(() async {
+  sink!.success(null);
+  await Future<void>.delayed(const Duration(milliseconds: 20));
+});
+await tester.pump();
+```
+
+Clear the mock in `tearDown` with `setMockStreamHandler(channel, null)`. Checked 2026-11-29 with Flutter 3.50.1.
