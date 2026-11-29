@@ -47,4 +47,13 @@ Checked 2026-11-28 on a 2x display (screenshot frame 1407 x 840, `innerWidth` 16
 5. `scripts/stitch_tiles.sh <out>.png <naturalW> <naturalH> <tw> <th> <tiles in plan order>`, then look at the seams.
 6. Convert at natural width: `magick <out>.png -strip -quality 86 <out>.webp` (a 1491 x 1055 notice was about 200 KB). Resize down only when the text stays readable.
 
+## Video posts (a slide with the data)
+
+Checked 2026-11-29 on a Facebook group post with a 15 s video.
+
+1. List `document.querySelectorAll('video')` with `videoWidth`, `videoHeight` and the box: the page can hold other videos (thumbnails, an open chat), pick the post's by size.
+2. `v.pause(); v.muted = true; v.currentTime = <s>`, move the element to `document.body`, put a black full-page `div` under it, and show it with the same `t(x, y)` helper (`position:fixed`, natural size). Try a few times and keep a frame where no animated overlay (sparkles, captions) covers text.
+3. Tile capture as above. The frame is only as sharp as the video (1080 px wide was readable).
+4. Never read or capture anything outside the post (chat windows, notifications).
+
 Not verified: TikTok photo posts (the photo viewer capture still works there, the raw image step is untested).
