@@ -1,6 +1,6 @@
 ---
 name: supabase-rls-hardening
-description: Harden a Supabase (Postgres) schema where clients write through RLS and column grants, and points, credits or balances must not be forgeable. Covers default privileges that silently override column grants, function EXECUTE grants, server-owned columns set by triggers, nullable columns that bypass unique indexes, reward caps, insert-returning failing a select policy, append-only ledgers that still allow account deletion, balance guards, RPCs that share rows with a batch job (lock order, snapshots), and a throwaway-Postgres RLS test harness with mutation checks. Use when a user asks "review my RLS", "can users cheat the points", "column grant not working", "how do I test RLS without Docker", or "make the ledger append-only", or "insert fails with new row violates row-level security policy".
+description: Harden a Supabase (Postgres) schema where clients write through RLS and column grants, and points, credits or balances must not be forgeable. Covers default privileges that silently override column grants, function EXECUTE grants, server-owned columns set by triggers, nullable columns that bypass unique indexes, reward caps, insert-returning failing a select policy, append-only ledgers that still allow account deletion, balance guards, RPCs that share rows with a batch job (lock order, snapshots), and a throwaway-Postgres RLS test harness with mutation checks. Use when a user asks "review my RLS", "can users cheat the points", "column grant not working", "how do I test RLS without Docker", or "make the ledger append-only", "insert fails with new row violates row-level security policy", or "rate limit an Edge Function action".
 ---
 
 # Supabase RLS hardening
@@ -71,6 +71,12 @@ Not for: Storage bucket policies, Auth provider setup, or query performance alon
     - Storage policies limit insert, select and delete to `(storage.foldername(name))[1] = auth.uid()::text`; no update policy, and upload under a new file name each time (a cached public URL keeps the old image).
     - Verified 2026-11-27: the RPC and grants on Postgres 17 (local stub, rejects another host, another user's folder and `..` names) and the grants on hosted Supabase. A custom domain that differs from `iss` would be rejected; not tested.
     - When deleting an account from the client, `storage.list(path: user)` returns folders with `id == null` and files with an id; handle both if buckets mix `{user}/{file}` and `{user}/{folder}/{file}` (from the storage API's documented shape, not re-tested live).
+22. **Edge Function actions that leave no row still need a per-account limit.** RLS and row-count limits cover inserts; an action that writes nothing of its own can be looped by anyone holding a token (an access token lasts an hour). Two kinds are easy to miss:
+    - Actions that grant access: approving a device link or QR sign-in signs in a new device for good, so one stolen token could chain device after device. Cap approvals per account (about 10 per 10 minutes).
+    - Actions that list Storage or S3 for the caller (a usage total, a purge): each call is one paid LIST request per page. Count them together (about 60 per 10 minutes), set from how often the client really calls them.
+    - Keep one fixed-window table `(user_id, action, window_start, calls)` with RLS on and no grants, and one `count_user_action(p_user, p_action, p_max, p_window_s)` that locks the row `for update`, resets an old window, and returns false without counting when full. Grant EXECUTE to `service_role` only, so the function picks the names and numbers and a new action needs no SQL change.
+    - Count after input checks, so a malformed call is not counted. A failed count refuses the call. Answer 429, which the client retries later.
+    - Verified 2026-11-29 in function unit tests (Deno, fake counter). The SQL function has been live since 2026-11-19 for other actions. The two new limits were not yet deployed when this was written.
 
 ## Testing
 
