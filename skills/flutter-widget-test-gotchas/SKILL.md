@@ -1,6 +1,6 @@
 ---
 name: flutter-widget-test-gotchas
-description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, and mocked EventChannel events that never arrive. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, or when a MockStreamHandler event does not reach the listener.
+description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, and a pull to refresh that never fires. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
 ---
 
 # Flutter widget-test gotchas
@@ -75,3 +75,12 @@ await tester.pump();
 ```
 
 Clear the mock in `tearDown` with `setMockStreamHandler(channel, null)`. Checked 2026-11-29 with Flutter 3.50.1.
+
+## 8. A pull to refresh that does not fire: the fling is too short for the view
+
+`RefreshIndicator` refreshes only when the pull covers about a quarter of the scrollable's height. A test view made tall (for example 3000 px, so a long page builds) needs a pull over 700 px: `tester.fling(finder, const Offset(0, 400), 1000)` shows the indicator but never calls `onRefresh`.
+
+- Pump that test at a phone size (for example `Size(400, 900)`), or fling about half the view's height.
+- On a short page, give the list `AlwaysScrollableScrollPhysics`, or there is nothing to pull.
+
+Checked 2026-11-29 with Flutter 3.50.1.
