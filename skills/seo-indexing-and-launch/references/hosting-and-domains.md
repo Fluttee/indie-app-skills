@@ -81,6 +81,10 @@ Safe cutover order:
 Workers Builds notes:
 - Node version: the build read `.nvmrc` in the root directory (`22` gave Node 22.x).
 - Build watch paths: on a monorepo with root directory `/landing`, write the include path from the repo root (`landing/*`), as in the Cloudflare examples. With it, a docs-only push did not build and a push that changed files under `landing/` did (checked 25/11/2026). Default is `*`, which rebuilds on every push.
+- Repo missing from the Connect list: the Cloudflare Workers and Pages GitHub App only sees the repos granted to it. Add the repo in GitHub, Settings, Applications, Cloudflare Workers and Pages, Configure, Repository access (GitHub asks for sudo re-auth, so the owner does it), then reopen Connect (checked 30/11/2026).
+- API token in Advanced settings: "Create new token" makes a build token for this Worker. The default may be another project's token, so pick on purpose.
+- Static site with no build step: leave the build command empty, deploy command `npx wrangler deploy`, root directory the site folder. Push a commit that touches the watched folder to run the first build; the `Workers Builds: <name>` check then shows on the commit (checked 30/11/2026, first build passed in about a minute).
+- Dashboard tip: typing `/` outside a focused field opens the quick search. Click into a tag input (include paths) before typing a path.
 
 Renaming a Worker (checked 25/11/2026): changing `name` in `wrangler.jsonc` and deploying creates a second Worker with no secrets, cron or custom domain. Rename the existing one first, then change `name` and deploy:
 - `PATCH /accounts/<id>/workers/workers/<worker id>` with `{"name": "<new name>"}` (ids from `GET /accounts/<id>/workers/workers`) worked with the Wrangler OAuth token. Secrets, the custom domain, cron triggers and bindings stayed on the renamed Worker.
