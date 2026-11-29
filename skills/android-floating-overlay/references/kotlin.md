@@ -118,3 +118,39 @@ createChannel(OVERLAY_CHANNEL_ID, R.string.<overlay_channel>)
 // The overlay-only notification:
 Notification.Builder(this, OVERLAY_CHANNEL_ID) ...
 ```
+
+## Panel that closes on an outside touch
+
+```kotlin
+val frame = object : FrameLayout(context) {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            close()
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+}
+frame.addView(content)
+val params = WindowManager.LayoutParams(
+    width, WindowManager.LayoutParams.WRAP_CONTENT,
+    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+    PixelFormat.TRANSLUCENT,
+)
+```
+
+## Bubble tap that toggles the panel
+
+```kotlin
+private var panelClosedAt = 0L   // set in the panel's onClosed: SystemClock.uptimeMillis()
+private var touchedAt = 0L       // set on the bubble's ACTION_DOWN: event.eventTime
+
+fun toggle() {
+    if (panel != null) { panel?.close(); return }
+    // This tap's outside touch just closed it: do not open it again.
+    if (panelClosedAt >= touchedAt && SystemClock.uptimeMillis() - touchedAt < 1000L) return
+    openPanel()
+}
+```

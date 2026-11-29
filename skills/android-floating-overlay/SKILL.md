@@ -76,6 +76,26 @@ While an overlay shows, Android posts "<App> is displaying over other apps" from
 
 An app with a visible overlay window is exempt from Android's background activity start limits, so a tap can call `context.startActivity` directly with `FLAG_ACTIVITY_NEW_TASK`. **Not verified on a device** for an activity start (the copy-to-clipboard action, which starts no activity, was). Test on Android 14+ before relying on it.
 
+## 8. A panel beside the bubble (chat-head list)
+
+A list that opens from the bubble, like a messenger chat head. Verified 2026-11-29 on Samsung Galaxy A22 5G (One UI, Android 13).
+
+- Show it as a second overlay window with `FLAG_NOT_FOCUSABLE or FLAG_WATCH_OUTSIDE_TOUCH`. Wrap the content in a `FrameLayout` that overrides `dispatchTouchEvent` and closes on `MotionEvent.ACTION_OUTSIDE`, like a menu.
+- Tapping the bubble while the panel is open sends `ACTION_OUTSIDE` first (the panel closes), then the bubble's own click, which would open it again. Save the uptime when the panel closed and the `eventTime` of the bubble's `ACTION_DOWN`; in the click, skip the open when the close came after that DOWN (and within about 1 s).
+- Place it on the side away from the edge the bubble sits on, its width within the screen minus the bubble and gaps, its list height a share of the screen (45% clamped to 160 to 400 dp was used), and its `y` clamped so the bottom stays on screen.
+- Both overlay windows draw above the soft keyboard, so the panel can cover it.
+- Not focusable means no text field in the panel (no search). Making it focusable would take the keyboard from the app below.
+- Load the rows off the main thread and drop a stale read with a counter; remove store listeners and shut the worker down on close.
+
+### Paste into the field below, without an AccessibilityService
+
+Only possible when the app's own `InputMethodService` is the current keyboard:
+
+- In the service, keep `WeakReference(this)` in a companion from `onStartInputView` (skip password fields), clear it in `onFinishInputView` and `onDestroy`.
+- From the panel: copy to the clipboard first, then `shown?.get()?.currentInputConnection?.commitText(text, 1)`. Verified: the text landed in Chrome's address bar.
+- Images: `InputConnectionCompat.commitContent` with a content URI the target can read. **Not verified on a device.**
+- With another keyboard, only the copy happens; the user pastes by hand.
+
 ## Details
 
-- `references/kotlin.md`: the window parameters, the touch listener and the snap code.
+- `references/kotlin.md`: the window parameters, the touch listener, the snap code, and the panel's outside close and reopen guard.
