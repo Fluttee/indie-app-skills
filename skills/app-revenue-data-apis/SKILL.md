@@ -43,7 +43,9 @@ If every customer invites **one** service account email, the server cannot tell 
 ## 3. Rules that cause wrong numbers
 
 - **AdMob mediation:** `networkReport` has only the AdMob network. Other networks served through mediation are in `mediationReport` (dimension `AD_SOURCE`, same scope). Both give only `ESTIMATED_EARNINGS`, no finalized figure.
-- **Non-additive metrics:** 7-day and 28-day active users and retention cannot be summed from daily rows. Fetch them as their own metrics (GA4 `active7DayUsers`, `active28DayUsers`).
+- **Non-additive metrics:** 7-day and 28-day active users and retention cannot be summed from daily rows. Fetch them as their own metrics (GA4 `active7DayUsers`, `active28DayUsers`). A tile that shows a 7-day average of daily users next to Firebase's "users in 7 days" looks like a mismatch: show the distinct count as the headline and the daily average as a side line. Across apps, adding each app's distinct count is fine (one person in two apps counts twice, which is what "users of my apps" usually means).
+- **Firebase windows differ from the API:** the Firebase console shows 30-day active users, the GA4 Data API has only 1, 7 and 28 days, so the long window always reads a bit lower (312 for 28 days vs 331 for 30 days on one app, 2026-11-29). Label it "28 days".
+- **Ad revenue:** GA4 `totalAdRevenue` is an estimate from the SDK's `ad_impression` events; AdMob's report is the reference ($1.30 vs $1.38 over 28 days on one app, 2026-11-29). Prefer AdMob when both exist.
 - **Installs:** Play installs, App Store units and GA4 `first_open` are different definitions. Show side by side.
 - **IAP:** RevenueCat revenue is gross. Store reports are net proceeds. Pick one as the source of truth.
 - **Timezones differ per source** (AdMob account or Los Angeles, GA4 property, RevenueCat UTC, Play vitals daily = Los Angeles). Store the timezone with each daily row.
@@ -51,13 +53,15 @@ If every customer invites **one** service account email, the server cannot tell 
 
 ## 4. Fetching daily rows correctly
 
+- GA4 `active7DayUsers` with a `date` dimension is the 7 days ending on that row's date: the 1 and 7 day counts matched the Firebase console exactly (checked 2026-11-29).
+
 Built and tested against documented response shapes on 2026-11-23. AdMob and GA4 then ran live the same day and matched their consoles to the cent (one day and 7 days); RevenueCat **not run live** (see the Charts note below).
 
 - **Zero-fill only up to the newest day the source reported, and only additive metrics.** A day the source has not processed yet is missing, not zero. Drop days that have not ended in the source's timezone.
 - Mark rows final only after a settle period (used: GA4 and AdMob 2 days, RevenueCat 3) and re-fetch the unsettled window every run. Look further back when a source is behind.
 - Each figure ends at its own source's newest day. A total over several sources ends at the oldest of them; label it ("to Nov 20") instead of drawing a drop.
 - GA4 `runReport`: leave `keepEmptyRows` off, paginate with `limit`/`offset`, read the property `timeZone` and `currencyCode` from property metadata. Filter by `streamId` for one app of a multi-app property; a stream with no rows simply does not appear. IAP: `grossPurchaseRevenue` (before refunds); ads: `totalAdRevenue`.
-- GA4 engagement in the same `runReport` (ran live 2026-11-23, Data API v1beta): `sessions`, `userEngagementDuration` (seconds, foreground) and `crashAffectedUsers` worked beside `activeUsers`, `newUsers`, `active7DayUsers`, `active28DayUsers` and the two revenue metrics (9 metrics) with `date` and `streamId` dimensions. Divide them by summed daily active users (user-days). `crashAffectedUsers` counts users with an `app_exception` event on the row's day, so it is 0 for an app without Crashlytics: show "no crash data", not 100% crash-free, when the whole span is 0. Max metrics per request not checked in the docs (10 is the usual limit, not verified).
+- GA4 engagement in the same `runReport` (ran live 2026-11-23, Data API v1beta): `sessions`, `userEngagementDuration` (seconds, foreground) and `crashAffectedUsers` worked beside `activeUsers`, `newUsers`, `active7DayUsers`, `active28DayUsers` and the two revenue metrics (9 metrics) with `date` and `streamId` dimensions. To match Firebase "per active user" (for example average engagement time), divide the window's sum by the distinct users of that window (`active7DayUsers` or `active28DayUsers` on the window's last day), not by summed daily users: on one app (checked 2026-11-29) user-days gave 27m, Firebase showed 48m36s, and sum ÷ distinct 28-day users gave Firebase's figure. Leave the ratio blank when the distinct count for that day is missing; never fall back to user-days under the same label. `crashAffectedUsers` counts users with an `app_exception` event on the row's day, so it is 0 for an app without Crashlytics: show "no crash data", not 100% crash-free, when the whole span is 0. Max metrics per request not checked in the docs (10 is the usual limit, not verified).
 - A 403 from GA4 for a shared service account usually means the property was not shared with it: show "add the service account as Viewer", not "reconnect".
 - Read the 403 body before calling it a permission problem. Google also answers 403 `PERMISSION_DENIED` when it is only rate limiting ("quota exceeded", `RESOURCE_EXHAUSTED`, `rateLimitExceeded`, `dailyLimitExceeded`): seen on the Play Developer API (androidpublisher, 2026-10-20), where telling the user to grant access again made them retry and spend more quota. **Not seen yet** on Cloud Storage, GA4 or AdMob, so match these markers for every Google API. An API turned off in the Cloud project (`SERVICE_DISABLED`, `accessNotConfigured`, "has not been used in project") is the operator's setup when the service account or OAuth client is yours. Both are plain retryable errors: never "reconnect" and never an access hint. Scan only the first few KB of the body.
 - RevenueCat: one request per UTC day, paced about 2.6 s apart (≈25/min). On 429 wait the body's `backoff_ms`, else `Retry-After`, capped, at most a few retries.
@@ -87,6 +91,20 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 - RevenueCat plan without Charts (seen 2026-11-23 on a legacy Free plan whose dashboard shows "Unlock Revenue chart"): `metrics/revenue` and `charts/revenue` answer `404 resource_missing` "App not found or not accessible", even with every chart scope, while `/projects`, `/apps`, `metrics/overview` and `charts/{name}/options` answer 200. So a 404 there is not a missing project: probe `metrics/overview` and, if it works, tell the user to check their plan has Charts. Do not show "did not respond, try again". Inferred from the locked chart and the docs, not confirmed by RevenueCat.
 - Double submits: make the insert of the provider mapping the unique point (`UNIQUE (account, source, platform, external_id)`), insert with `ON CONFLICT DO NOTHING` or catch the unique error, and delete the unused connection or app the losing request created.
 
+### Links back to each console
+
+Let users open the source page behind a number to check it. URL forms that open one app, built from the ID the APIs give (checked in each console 2026-11-29):
+
+- App Store Connect: `https://appstoreconnect.apple.com/apps/{Apple ID}/distribution`, the link its apps list uses.
+- GA4: `https://analytics.google.com/analytics/web/#/p{property}/reports/intelligenthome`. It works without the account ID, which GA4 adds to the URL. There is no Firebase console link without the Firebase project ID, which the GA4 APIs do not give.
+- AdMob: for app ID `ca-app-pub-{publisher}~{N}`, use `https://admob.google.com/v2/apps/{N}/overview`. The settings page shows the same N.
+- Play Console: a link to one app needs Play's internal app ID (`/console/developers/{dev}/app/{app}/app-dashboard`), which no API gives; a package name in its place shows "An unexpected error". The number in the reports bucket `pubsite_prod_{N}` is the developer account ID (the console's "Account ID"), and `https://play.google.com/console/developers/{N}/app-list` opens that account's app list with no account picker. Leave out `u/0` so Google picks the signed-in user. Checked 2026-11-29.
+- RevenueCat: the API v2 project ID is `proj` + the console's short ID: `proje02dc441` is `/projects/e02dc441/overview` (Project settings shows it as "Used in our REST API v2 endpoints"). Checked 2026-11-29.
+- Play store page as an icon source: only for public apps. An app in testing or not yet published answers 404 (checked 2026-11-29). On a public page the icon (`og:image`, `play-lh.googleusercontent.com`) sits about 1 MB into a ~1.2 MB page. Whether Google blocks Workers egress for it: not verified.
+- Icon fallback for an app no source gives one: let the owner paste an image link. The icon in Play Console (right-click, copy image address) is an `lh3.googleusercontent.com` link that opens without sign-in, also for an app in closed testing; add `=s128` (replacing any `=w…-h…` suffix) for a 128px PNG of about 5 KB instead of the full image (checked 2026-11-29). Keep a "set by hand" flag so the next sync does not overwrite it.
+- Showing a `googleusercontent.com` image on your own site: put `referrerpolicy="no-referrer"` on the `<img>`. With a Referer, Google sometimes answers with a non-image and Chrome blocks it (`net::ERR_BLOCKED_BY_ORB`); without one it loaded every time (Chrome, 2026-11-29). curl with a Referer got the image, so test in a browser.
+- Validate the ID's form before building the URL, and open it with `target="_blank" rel="noopener noreferrer"`. Show no link on a total that sums several apps.
+
 ## 5. Currency
 
 - Store the source currency on each money row. Convert to one display currency **before** summing (ad + IAP), and show the rate and its date.
@@ -108,6 +126,5 @@ Decided and tested against documented shapes on 2026-11-23, **not yet against th
 - RevenueCat revenue: before or after refunds.
 - GA4 `grossPurchaseRevenue` and store sandbox purchases: one app (2026-11-23) showed $2.50 IAP in GA4 over 28 days while RevenueCat showed $0 live and $12 sandbox. GA4 may count sandbox or test purchases; check before using GA4 as the IAP fallback.
 - AdMob `networkReport`: whether days with no earnings come back as rows, and the exact `DATE` value format.
-- GA4 `active7DayUsers` with a `date` dimension: whether each row is the 7 days ending on that date.
 
 - Google Play bulk reports: timezone of the Date column, and whether past days get rewritten.
