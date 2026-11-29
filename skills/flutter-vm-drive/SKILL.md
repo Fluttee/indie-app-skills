@@ -96,6 +96,15 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - **Hot restart on Android lost the `shared_preferences` plugin:** `main` threw `No instance with no name has been registered` (shared_preferences_android, from `Supabase.initialize`), and the app then read no saved session and showed onboarding as if signed out (seen 2026-11-27, Flutter 3.50, Android 13 phone). The session was still on disk: stop `flutter run`, `adb shell am force-stop <package>`, and run again. Prefer hot reload, or a full run, for apps that read prefs at start.
 - **A screenshot right after `flutter run` installs can show the old process.** The previous app process kept drawing until the new one started, so the first capture showed old code (seen 2026-11-27, Android). Wait for the `vmservice-out-file` to be written before judging a capture.
 - Do not install AXe, idb or similar to tap the simulator when this works.
+- **Only the first error has details in the log.** Flutter prints the full report (widget, ancestors, stack) for the first error, then each later one as one line `Another exception was thrown: <message>`. A hot reload (SIGUSR1) resets this, so reload, then repeat the step to get the full report again (verified 2026-11-29, Flutter 3.50.1).
+- **Redirect `flutter run` output straight to a file** (`> run.log 2>&1`). Piped through `rg` or `grep` the lines are block-buffered and the log looked empty for minutes.
+
+### macOS desktop without the VM service
+
+A macOS Flutter window can be clicked from outside with a tiny Swift script that posts `CGEvent` mouse events (`leftMouseDown` / `leftMouseUp` at a screen point, and `scrollWheelEvent2` for scrolling). It needs `import ApplicationServices` for `AXIsProcessTrusted()`, and the terminal app needs Accessibility permission. AppleScript `tell application "System Events" to click at {x, y}` did nothing in a Flutter window (verified 2026-11-29, macOS 26, Flutter 3.50.1).
+
+- Bring the app forward first (`osascript -e 'tell application "<App>" to activate'`), then click and capture with `screencapture -x -R<x>,<y>,<w>,<h> <file>.png`.
+- Captures are at Retina scale. When you resize them for reading, convert back: `screen = window origin + image px * (window width / image width)`.
 
 ## 4. Screenshots
 
