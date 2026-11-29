@@ -1,6 +1,6 @@
 ---
 name: supabase-dart-query-gotchas
-description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres; an upsert's on_conflict breaks (400, 42P10) after the primary key changes. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
+description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres; a filter on an RPC runs after the function's LIMIT; an upsert's on_conflict breaks (400, 42P10) after the primary key changes. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
 ---
 
 # Supabase Dart query gotchas
@@ -64,6 +64,8 @@ Unit-test both shapes.
 
 To match a server check, count `text.trim().runes.length`, trim the same way before sending, and show your own counter instead of relying on `maxLength`. Checked on the Dart side with unit tests (Dart 3.14, 2026-11-13).
 
+When the server normalizes before counting (for example `char_length(regexp_replace(btrim(t), '\s+', ' ', 'g'))`, so a run of spaces or new lines counts once), the client counter must do the same: `text.trim().replaceAll(RegExp(r'\s+'), ' ').runes.length`. Otherwise an answer with blank lines reaches the minimum in the app and the server refuses it. Found in review 2026-11-30, unit-tested in Dart.
+
 ## 5. An upsert's `on_conflict` after the primary key changes
 
 Checked on 2026-11-19 against a Supabase project (PostgREST), with a hand-built REST request from a Swift app extension.
@@ -71,4 +73,12 @@ Checked on 2026-11-19 against a Supabase project (PostgREST), with a hand-built 
 - `POST /rest/v1/<table>?on_conflict=id` with `Prefer: resolution=ignore-duplicates` needs a unique key on exactly `(id)`. After the primary key became `(user_id, id)`, every request failed with 400, Postgres error 42P10 ("there is no unique or exclusion constraint matching the ON CONFLICT specification").
 - Without `on_conflict`, PostgREST uses the primary key. postgrest-dart's `upsert(..., ignoreDuplicates: true)` without `onConflict` sends no `on_conflict`, so the Dart side kept working while the native client broke.
 - When a migration changes a primary key or unique key, search every client for `on_conflict` / `onConflict` on that table, native extensions and hand-built URLs included, and drop it or name the new columns.
+
+## 6. A filter on an RPC runs after the function's own LIMIT
+
+`rpc('list_fn').eq('id', x)` does not pass `x` into the function: PostgREST runs the function, then filters its result. A set-returning function that ends in `order by created_at desc limit 300` returns the newest 300 rows first, so an older row never matches and the detail screen says "not found". Nothing fails in tests with a small data set.
+
+- Give the function an optional parameter and filter inside, before the limit: `create function list_fn(p_id bigint default null)` with `where (p_id is null or t.id = p_id)`. Call it with `rpc('list_fn', params: {'p_id': x})`; the board call without params keeps working.
+- Revoke and grant use the new signature (`list_fn(bigint)`).
+- Written from PostgREST's documented behavior (filters apply to the function's output); the fix checked in a SQL schema test on 2026-11-30, not reproduced on a large table.
 

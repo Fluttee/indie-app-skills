@@ -63,6 +63,8 @@ Core and domain return an enum or a kind (a rule broken, a notice, a result), ne
 
 The template ARB is one big shared file, so parallel edits clash. Give each agent its own fragment file (flat ARB JSON) and a small merge script that rebuilds `app_en.arb` from a base file plus all fragments, reports duplicate keys with different text, then runs `flutter gen-l10n`. A `--only a,b` flag lets one commit hold only some areas. Translators each write only their own `app_<code>.arb`, in the template's key order.
 
+A script that adds keys must not `json.load` and `json.dump` an ARB that people format by hand (one-line `@key` blocks): the round trip rewrites every line and buries the real change in a diff of thousands of lines (seen 2026-11-30). Insert the new lines as text before the closing `}` (add a comma to the old last key), and only replace the exact line of a renamed value. Parse the result once to check it is still valid JSON.
+
 ## 8. Right-to-left
 
 - `Positioned` with `left`/`right`, `EdgeInsets.only(left:)` and `Alignment.centerLeft` do not mirror. Use `PositionedDirectional(start:, end:)`, `EdgeInsetsDirectional`, `AlignmentDirectional`.
