@@ -20,6 +20,7 @@ The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `mont
 - "Can I delete the service account / JSON key".
 - "Build the AAB and upload to internal testing, is that enough?"
 - "Test purchase went through but Pro did not unlock", "refunded but the user is still Pro", "set up real-time developer notifications".
+- "Firebase shows revenue but RevenueCat does not", "remove sandbox purchases from Analytics".
 
 Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization (use `admob-ads-launch`).
 
@@ -124,6 +125,17 @@ Symptom: the paywall shows the local Play price, but tapping Buy opens a Play sh
 Check first: **the buying account is selected in account-level Settings > License testing** (the list or email is ticked and saved). Being on the internal testing list is not enough, and this is the step most often missed. Adding it can take a few minutes to apply.
 
 Then: the purchase option or base plan is Active and available in the account's country, the app was installed from the Play link by that account, and on devices with several Google accounts, test with only the tester account signed in. If all pass, contact Google Play Developer Support with the package, product IDs and response code.
+
+## Diagnosing "Firebase shows revenue, RevenueCat shows none"
+
+Checked 2026-11-29 (firebase_analytics 12.x, purchases_flutter 10.x, iOS).
+
+- Firebase "Total revenue" = purchase revenue + ad revenue. Ad revenue (AdMob `ad_impression`) never appears in RevenueCat.
+- Firebase auto-logs `in_app_purchase` and `app_store_subscription_renew` from StoreKit on the device and does **not** drop sandbox transactions. TestFlight and debug test devices, and the App Review device (a US storefront purchase right after first open), all show as purchase revenue. Sandbox subscriptions renew on a compressed schedule, so one test subscription keeps adding renewals.
+- RevenueCat hides sandbox by default. Toggle "Sandbox data" on the Overview to compare. If revenue only shows with it on, there are no real sales yet.
+- No switch stops Firebase from auto-logging IAP on iOS (firebase-ios-sdk issue #2435, closed). RevenueCat's Firebase/GA4 integration on top of it double counts.
+- Cleaning past sandbox revenue: a GA4 Data deletion request only lists **registered** text parameters, so it cannot delete `value` or `price`. What works is GA4 → Explore → User explorer, add Purchase revenue as a metric, find the users with revenue, and delete each user. Google removes them from the user report within 24 hours and from servers within 63 days. Not verified yet: whether the aggregate Purchase revenue card drops, and when.
+- Going forward: read IAP revenue in RevenueCat (sandbox off), ad revenue in Firebase or AdMob, and cancel sandbox subscriptions on test devices.
 
 ## Evidence rules
 
