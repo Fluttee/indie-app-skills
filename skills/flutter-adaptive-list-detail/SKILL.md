@@ -91,6 +91,16 @@ Checked 2026-11-27 with Flutter 3.50.1 on macOS, in a debug run and in widget te
   - It gives the strip back post-frame on dispose.
   - Put a drag area as the bar's `flexibleSpace`, and an empty strip with a drag area at the top of the side menu, under the window buttons.
 
+## Back handling inside a hidden section
+
+Checked 2026-11-29 with Flutter 3.50.1, in a widget test that failed before the fix.
+
+A section that blocks back while it is in a mode, such as `PopScope(canPop: !selecting)` for a multi-select, keeps blocking it while hidden in the `IndexedStack`. The hidden section is still built, so its `PopScope` stays registered with the route. If the user picks another section and presses back or Escape, the hidden scope vetoes the pop and quietly ends its own mode. The user has to press back a second time.
+
+- Let a hidden section pop: `canPop: !selecting || !Visibility.of(context)`. `Visibility.of` reads the `_VisibilityScope` that `IndexedStack` puts around each child, and it registers a dependency, so the section rebuilds when it is shown or hidden.
+- `TickerMode.valuesOf(context).enabled` does not work here. `IndexedStack` leaves hidden children's tickers on (see `flutter-pause-hidden-animations`), so it reads true.
+- Test it: open a section, enter the mode, pick another section, send Escape, and expect the screen to be gone.
+
 ## Analytics
 
 A `NavigatorObserver` gets `didRemove(route, previousRoute)` from `removeRoute`. An observer that logs the new top route logs the menu route again on every unfold. Picking a section on a wide window changes no route, so a route-based screen view does not count it: log it yourself if it matters.
