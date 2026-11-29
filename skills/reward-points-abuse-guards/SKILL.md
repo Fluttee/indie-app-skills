@@ -1,6 +1,6 @@
 ---
 name: reward-points-abuse-guards
-description: Design in-app reward points (sign-up bonus, onboarding tasks, referrals, rewarded ads, streaks) so they stay inside Google Play policy and cannot be farmed with extra accounts, reinstalls, account deletion or factory resets. Covers what Play forbids (rewards for ratings, rewards for installing apps), recognising a device again without Play Integrity (ANDROID_ID), a claims table that survives account deletion, capping device removals so slot swaps do not re-earn, referral guards, and checking that new rewards do not inflate the economy. Use when a user asks "give points for signing up / inviting a friend / watching an ad", "stop people farming the sign-up bonus", "can I reward users for rating or installing my other apps", or "how do I know this phone already claimed the bonus".
+description: Design in-app reward points (sign-up bonus, onboarding tasks, referrals, rewarded ads, streaks) so they stay inside Google Play policy and cannot be farmed with extra accounts, reinstalls, account deletion or factory resets. Covers what Play forbids (rewards for ratings, rewards for installing apps), recognising a device again without Play Integrity (ANDROID_ID), a claims table that survives account deletion, capping device removals so slot swaps do not re-earn, referral guards, task boards where users pay other users points (escrow, rejects, caps that survive deletion), and checking that new rewards do not inflate the economy. Use when a user asks "give points for signing up / inviting a friend / watching an ad", "stop people farming the sign-up bonus", "can I reward users for rating or installing my other apps", or "how do I know this phone already claimed the bonus".
 ---
 
 # Reward points: policy and abuse guards
@@ -15,6 +15,7 @@ Checked 2026-11-10: the Play policy page, Android docs and the `device_info_plus
 - "Users farm the sign-up bonus with new accounts / reinstalling / deleting the account".
 - "Reward users for rating the app or for installing our other apps".
 - "Recognise a device again after reinstall without Play Integrity".
+- "Let users post tasks and pay other users points for answers".
 
 ## Google Play policy (verified 2026-11-10)
 
@@ -62,6 +63,26 @@ From the [User Ratings, Reviews, and Installs](https://support.google.com/google
    - Take the same per-user lock as device registration, so a removal and a new device cannot race past the slot count or the cap.
    - Keep the removed device's background-report credential if it can come back, but have every report path reject devices that are removed.
 6. **Repeatable rewards (ads, streaks):** one ledger row per event with a sequence number. A unique index on `(user, reason, day)` blocks the 2nd ad of the day. Verify rewarded ads on the server (AdMob server-side verification) and cap per device.
+7. **Users paying users (a task board where a poster pays points for answers):** design reviewed and checked with SQL tests in one product, 2026-11-30. Not yet seen in production.
+   - **Escrow:** hold `(reward + fee) × seats` from the poster's wallet when posting. Pay each accepted answer from the hold, refund what nobody earned when the task closes and no answer waits, and burn the fee. Users move points, they do not print them. Partial unique indexes on the ledger (`hold` per task, `refund` per task, `pay` per task and user) make every move happen at most once.
+   - **Account deletion must not reset caps.** If tasks cascade on the poster's delete, the answers go too, and every cap counted from answers resets. A throwaway poster could then funnel points to a main account without limit. Use `on delete set null` on the poster, then a trigger that closes the task and accepts the waiting answers. The answers stay, so the caps hold, and answerers are paid.
+   - **A reject must cost the poster.** If a reject refunds the full reward, a poster gets free work by rejecting every answer. Make the rejected answer keep its seat and burn its fee.
+   - **A reject must not punish the answerer.** A trust or score penalty on reject lets a poster drain other users' standing. Penalize only after an admin upholds a report.
+   - **Pay at once when there is nothing to judge:** a poll choice cannot be wrong, and a system task has no reviewer.
+   - **Cap system tasks separately.** They have no poster, so they print points. Give them their own smaller share of the earn cap.
+   - **Who may answer:**
+     - A registered, not-removed device.
+     - Minimum trust.
+     - No active restriction.
+     - Never the poster's own task.
+     - Never a task posted from a phone the answerer also uses (same device hash).
+     - Never a task between two users who blocked each other. Hide those tasks in the read policy too.
+   - **Rate limits:** answers per 24 hours, points per rolling window (count pending answers, not rejected ones), open tasks per poster.
+   - **User content:** add a report path for tasks (Play's user-generated content policy) and a way for an admin to close one with a refund.
+   - **Images:** check the files exist before accepting the post. Block deleting an image while an open task shows it.
+   - **Policy:** say on the post screen that tasks cannot ask for installs or store ratings.
+   - **Hourly settle job:** wrap each item in its own `begin ... exception when deadlock_detected ... end` block. The job locks task, then wallet across many tasks, while a user call locks its task, then its wallet. Without the blocks, one deadlock rolls back the whole batch.
+   - **What stays open:** two colluding users on two phones can still move points up to the earn cap per window. Requiring one finished duty cycle before posting is an option (not built).
 
 ## Economy check
 
