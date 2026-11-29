@@ -31,6 +31,8 @@ xcodebuild -exportArchive \
 
 ## Notes
 
+- **From an agent's sandboxed shell, signing fails.** Checked 2026-11-29 with Claude Code: run in its sandbox, `flutter build ipa` archives fine but the export prints `No signing certificate "iOS Distribution" found` and `No Accounts`, although Xcode is signed in. The sandbox keeps xcodebuild away from the Keychain, which holds the Xcode account's session, and a Mac with no local Apple Distribution certificate needs that session for cloud signing. Run the export and upload with the sandbox off. The archive is kept, so only step 3 needs to run again. Before saying Xcode is signed out, check `defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists`, which lists the signed-in Apple IDs
+- No `ExportOptions.plist` when the export failed: `flutter build ipa` writes it only on success. Write one by hand with `method` `app-store-connect`, `teamID`, `signingStyle` `automatic`, `destination` `upload`, `manageAppVersionAndBuildNumber` `false`, `uploadSymbols` `true`. It worked the same on 2026-11-29
 - `destination` `upload` sends the build with the Xcode account: no App Store Connect API key, no `altool`, no Transporter
 - `manageAppVersionAndBuildNumber` `false` keeps the version and build number from `pubspec.yaml`. With `true`, Apple's export option lets Xcode change the build number; what it would have changed was not tested
 - An upload is outward-facing and cannot be taken back: once a build number is uploaded, it cannot be reused. Raise the number after `+` in `pubspec.yaml` first
