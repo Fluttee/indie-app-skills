@@ -66,6 +66,7 @@ Use one engine with two views. Measured 2026-11-17, Flutter 3.50.0 stable, same 
 Options as of that date:
 
 - Flutter's windowing API (`RegularWindowController`, `PopupWindowController`, one widget tree): only on the master channel behind `flutter config --enable-windowing` (`features.dart` on master, beta and stable checked). Its Dart code ships in the stable SDK but is `@internal` and "will make breaking changes even in patch versions". Not for production yet.
+  - Flutter 3.50 renamed it: `RegularWindowController` to `WindowController`, `RegularWindowControllerDelegate` to `WindowControllerDelegate`, `RegularWindow` to `Window`. The platform controllers (`WindowControllerMacOS` / `Win32` / `Linux`) still give `windowHandle` (analyzed 2026-11-29, Flutter 3.50.1).
 - `desktop_multi_window` (0.3.1, Aug 2026, still the latest): one engine per window, so it has this problem.
 - Single-engine packages, source read only, not tried: `multiview_desktop` (Windows, macOS, Linux) and `multiwindow_view` (Windows only). Both take over the runner's main view controller.
 - In your own runner, on stable:
