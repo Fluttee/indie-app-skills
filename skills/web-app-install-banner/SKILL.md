@@ -37,7 +37,16 @@ const isIosSafari = platform === 'ios' && /Safari\//.test(ua) && !NOT_SAFARI.tes
 - Most iOS in-app browsers are plain WKWebViews without `Safari/` in the UA, so they fall into "show" even when their token is not in the list.
 - The list only has to catch browsers that append `Safari/` AND are not Safari. A missing token means no banner in that browser, never two banners in Safari.
 - Known gap: "request desktop site" on iPad/iPhone (Mac Safari UA), Brave iOS and SFSafariViewController look exactly like Safari, so they get no banner at all.
-- Skip the page that already redirects phones to the store (for example `/app`).
+- Skip the page that already redirects phones to the store or shows its own store buttons (for example `/app`).
+
+## Store redirect page (a shared `/app` link)
+
+A share link page that sends phones to their store with `location.replace(<store url>)` must not do it inside iOS in-app browsers:
+
+- Reported 2026-11-29 by a user (iPhone, Messenger, app not installed): a `location.replace('https://apps.apple.com/...')` run in `<head>` with no tap left a blank white page. The App Store did not open and the page never rendered its buttons.
+- Fix: skip the auto redirect when `isIos && /FBAN|FBAV|FB_IAB|Messenger|Instagram|Zalo|Line\/|TikTok|musical_ly|Bytedance/.test(ua)`, so the page shows its store buttons and the user taps one. Safari, Chrome iOS and Android keep the redirect.
+- Universal Links and App Links do not fire in these in-app browsers either, so an installed app also lands on this page. A link to the same domain never triggers a Universal Link, so a "open the app" button there needs the app's custom scheme. **(Not verified: whether Messenger iOS allows a custom scheme, and whether a tap on the App Store button then opens the store.)**
+- If the redirect runs from a deferred script after `<body>`, a blocked jump still leaves the page visible. A redirect in `<head>` does not.
 
 ## No layout shift
 
@@ -61,4 +70,4 @@ Fixed height plus `overflow: hidden` keeps large system font scaling from spilli
 ## Not verified yet
 
 - Inside the Zalo Android WebView, whether an `https://play.google.com/...` link opens the Play Store app or loads the Play web page inside the WebView. If it is the latter, try an `intent://` or `market://` link for in-app browsers.
-- Inside iOS in-app browsers, whether `https://apps.apple.com/...` always hands off to the App Store app.
+- Inside iOS in-app browsers, whether a tapped `https://apps.apple.com/...` link always hands off to the App Store app. A script redirect with no tap does not in Messenger (see above).
