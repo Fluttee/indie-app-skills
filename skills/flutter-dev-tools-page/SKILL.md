@@ -21,6 +21,11 @@ The fix is to sign debug and profile with the upload key when `key.properties` i
 
 ```kotlin
 buildTypes {
+    // Require the key file and its password, not only the property: a half
+    // filled key.properties would otherwise break every debug build.
+    val hasReleaseKeystore =
+        keystoreProperties.getProperty("storeFile")?.let { file(it).exists() } == true &&
+            keystoreProperties.getProperty("storePassword") != null
     debug {
         if (hasReleaseKeystore) {
             signingConfig = signingConfigs.getByName("release")
@@ -41,6 +46,10 @@ buildTypes {
 
 After that, `flutter build apk --profile` followed by `adb install -r <apk>` replaces the release build in place and keeps the data. A profile build has release speed and still includes the dev page.
 
+This does not help against a build installed from Google Play: with Play App Signing, Play re-signs the app with its own app signing key, not the upload key (known Play behavior, not tested on a device here). Uninstall the Play build once; after that, local release, profile and debug builds replace each other.
+
+When `flutter run` hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, it uninstalls the old app by itself and installs again, so the data is lost without a prompt (seen 2026-11-29, Flutter 3.50).
+
 Side effect: Google Sign-In and Firebase App Check on a debug build now see the upload key's SHA, which is already registered for release. The debug key's SHA is no longer used.
 
 Verified 2026-11-28, Flutter 3.50.1, AGP Kotlin DSL, Samsung Galaxy A22: `getByName("profile")` resolves inside `buildTypes`, and the profile APK installed over a release build with `adb install -r`, still signed in with its history. The dev page was reachable in that build.
@@ -51,6 +60,7 @@ Verified 2026-11-28, Flutter 3.50.1, AGP Kotlin DSL, Samsung Galaxy A22: `getByN
 - Add one entry row at the end of Settings > About, behind `if (devToolsAvailable)`. Subtitle: "Not in release builds". Do not say "debug only", because profile builds have the page too.
 - The page's words are not translated, since only the team sees them.
 - Run each action with the page locked (a `_busy` flag and a progress bar), then show the returned message or the error in a SnackBar.
+- Not an action that opens a dialog and awaits it: the lock and the progress bar stay on while the dialog is open, and the endless progress bar makes `pumpAndSettle` time out in widget tests. Call it directly.
 
 Actions that pay off for first-run flows:
 
@@ -62,9 +72,24 @@ Actions that pay off for first-run flows:
 | Open guide as after sign-in | Clears "done" and the saved step, computes the steps left, pushes the guide, then marks it done again, as the real start does |
 | Clear step progress | Clears "copy sent/received", checklist closed and banner closed, and marks the install as fresh |
 
+Actions that pay off for one-time screens (verified 2026-11-29):
+
+| Action | What it does |
+| --- | --- |
+| Show each celebration | Opens the milestone dialog with sample text, no real data needed |
+| Clear milestones | `clear()` on the once-only store, so the real screen celebrates again |
+| Clear rating asks | `clear()` on the store that remembers which rating prompts were asked. The store's own quota still limits the real prompt |
+| Send a test notification | Posts a local notification on the app's channel, with an empty payload so a tap only opens the app. Says so when notifications are off |
+| Running config | Backend (sample data, fake or the server URL) and version. Tap copies, for bug reports |
+
+Give each once-only store an interface method `Future<void> clear()` that never throws, and test it on the real store (claim, clear, claim again).
+
 Add a footer that says what cannot be reset: OS permissions, system toggles and linked devices are real. They change in the system settings.
 
 ## 3. Gotchas
+
+- **Hot reload a `flutter run` started in the background.** It has no stdin for `r`. Send `kill -USR1 <pid>` for hot reload and `kill -USR2 <pid>` for hot restart, with the pid from `pgrep -f "flutter_tools.snapshot run"` (verified 2026-11-29, Flutter 3.50).
+- **A fresh install has no notification permission** on Android 13 and later. To test the notification action without the prompt: `adb shell pm grant <applicationId> android.permission.POST_NOTIFICATIONS`.
 
 - **Do not `ref.invalidate` a notifier someone captured.** If a long-lived object (a sync engine, a service) took `ref.read(provider.notifier)` once, invalidating builds a new notifier. The old one keeps getting calls with `ref.mounted == false`, and every note it receives is dropped silently. Give the notifier a `reset()` that clears storage and sets `state` in place. Set `state` first, so the UI matches even when a storage delete throws.
 - **A startup gate can undo the reset.** An onboarding gate that marks "seen" at start when a session exists brings the flag back on the next launch while signed in. Say so in the action's message, for example "Sign out now to see it. Reopening the app brings the flag back", or test it with "Show onboarding" instead.
