@@ -21,6 +21,7 @@ The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `mont
 - "Build the AAB and upload to internal testing, is that enough?"
 - "Test purchase went through but Pro did not unlock", "refunded but the user is still Pro", "set up real-time developer notifications".
 - "Firebase shows revenue but RevenueCat does not", "remove sandbox purchases from Analytics".
+- "The server must know who is Pro", "sell a credits / points pack", "set up the RevenueCat webhook".
 
 Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization (use `admob-ads-launch`).
 
@@ -82,6 +83,13 @@ Follow `references/revenuecat.md`. The traps:
 - Entitlement identifier must equal the app config string character for character.
 - The offering must be **current/default**, and the first package is usually the preselected one on the paywall. Put lifetime first when it is the main offer.
 - Reuse objects that already exist from the Test Store setup; do not create duplicates.
+- A pack of credits or points bought again and again is **Consumable**, with no entitlement. The server adds the credits from the webhook or a REST sync, never the app.
+
+### 4b. Server-side Pro (apps with accounts)
+
+When Pro changes rules on the server (matching, quotas, what other users see), the server must decide who is Pro, not the app. Follow `references/server-webhook.md`: the webhook, event mapping, idempotency, refunds of consumables, the sandbox filter, and what the app trusts before the webhook lands.
+
+Webhooks need RevenueCat's paid Pro plan (docs and dashboard, checked 2026-11-30). On the free plan, use the REST sync in the same reference ("Without webhooks"): the app asks the server to read its purchases from `GET /v1/subscribers/{id}` and apply them. Ask the owner which one before building.
 
 ### 5. Wire the keys
 
@@ -94,6 +102,8 @@ See `references/flutter.md` for code. Check each and propose before editing:
 - **Play subscription ID matching.** `storeProduct.identifier` is `monthly:monthly-autorenew` on Play, so `== 'monthly'` drops the plan silently. Strip the `:basePlanId` before matching, keep purchasing with the original `Package`.
 - **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
 - **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk once subscriptions are sold: store the expiry with the flag (`references/flutter.md`, "Entitlement cache").
+- **Log in before selling.** With accounts, call `Purchases.logIn(userId)` and block purchases until it succeeds, or the purchase lands on an anonymous id the server never sees (`references/flutter.md`, "Accounts").
+- **Intro offers on iOS** show for everyone: check eligibility before showing the offer price (`references/flutter.md`, "Offers on the paywall").
 - **Purchase error copy and placement.** A declined payment on Play maps to "not allowed to purchase", which blames the device. Show one error surface, and clear it when the user picks another plan (`references/flutter.md`, "Purchase errors on the paywall").
 
 ### 7. Internal testing

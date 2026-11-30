@@ -1,6 +1,12 @@
 # Flutter: purchases_flutter
 
-Checked against `purchases_flutter` 10.13.2 (10.x line). Re-check the package source of the version in use before relying on the notes below.
+Checked against `purchases_flutter` 10.13.2 (10.x line), and the sections marked 12.x against 12.x (2026-11-30). Re-check the package source of the version in use before relying on the notes below.
+
+## Upgrading to 12.x
+
+From the 12.x CHANGELOG and package source (2026-11-30):
+- iOS and macOS need Swift Package Manager: CocoaPods support is dropped. Flutter 3.44 and later enable SPM unless the app turns it off; 3.41 to 3.43 must enable it. Stay on 11.x until the app can use SPM. Not built on iOS yet.
+- Android `minSdkVersion 24` in the plugin's Gradle file. An app with a lower `minSdk` fails to build.
 
 ## How the app should read plans
 
@@ -92,6 +98,27 @@ canOfferPro   = canInitialize && purchaseEnabled
 - **Clear stale errors.** Clear the error when the user picks another plan or starts a new purchase, so an old failure does not sit under the new choice.
 - **Purchase without entitlement.** When the store returns success but the entitlement is not active, tell the user the store recorded the payment and to reopen the app or tap Restore. Do not call it a failure. See `revenuecat.md`, "Test purchase succeeds but no entitlement".
 - Verify these on a device: cancel the sheet, use a declined test card, then switch plans.
+
+## Accounts (12.x)
+
+For apps with their own sign-in, where a server reads purchases by user id:
+- Call `Purchases.logIn(userId)` after sign-in and `logOut()` on sign-out (skip `logOut` when `Purchases.isAnonymous`, it throws).
+- Do not allow a purchase until `logIn` has succeeded for the current user. A purchase made before it (offline at start, a failed login) lands on the anonymous `$RCAnonymousID`, and the webhook cannot match it to an account. Keep the wanted user and the logged-in user apart, and log in again before each purchase if they differ.
+- Listen to `addCustomerInfoUpdateListener` before the first `logIn`, and push `logIn`'s returned `customerInfo` too, so a Pro from another device shows at once.
+- On account switch, a cached Pro of the previous user must not count. With Riverpod, an `AsyncValue` keeps the old value while it reloads for the new user: read `value.isReloading ? null : value.value` (a plain refresh of the same user keeps its value). Checked with Riverpod 3.x.
+
+## Offers on the paywall (12.x)
+
+- Play: `storeProduct.defaultOption` is the offer Play picked for this user (only eligible offers come back). Its `introPhase` / `freePhase` give the offer price and cycles.
+- App Store: `storeProduct.introductoryPrice` is listed for everyone, eligible or not. Call `Purchases.checkTrialOrIntroductoryPriceEligibility(ids)` and show the offer only for `introEligibilityStatusEligible`; treat unknown as not eligible, so the paywall never promises a price it will not charge. Not tested on a real App Store sandbox yet.
+- Show the offer price, how long it lasts and the normal price after it (store rules).
+
+## UI after a purchase
+
+- When Pro flips, a screen that switches from paywall to Pro screen unmounts the paywall mid-`await`. Capture `ScaffoldMessenger.of(context)` (and anything else from `context`) before the `await`, and show the result through it.
+- A purchase from a modal bottom sheet: back and a tap outside respect `PopScope(canPop: !buying)`, but a drag-to-dismiss calls `Navigator.pop` directly and skips it (Flutter 3.50.1 `_ModalBottomSheet`). After the `await`, capture `ModalRoute.of(context)` before it and pop only `if (route.isCurrent)`, or a blind pop closes the page under the sheet.
+- Disable Buy while any store call runs (a restore too), not only while buying, or the tap silently does nothing.
+- The server learns of a purchase through the webhook, seconds later. Re-read server state once after a short delay (a few seconds) after a purchase or restore. In widget tests that delay is a pending `Timer`: end the test with `await tester.pump(<longer than the delay>)`, or the test fails with "A Timer is still pending".
 
 ## Entitlement cache
 
