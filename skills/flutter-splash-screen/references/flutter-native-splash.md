@@ -65,6 +65,7 @@ flutter_native_splash 2.4.8 and flutter_launcher_icons 0.14.4, run on a Flutter 
 
 - A debug build opened from the home screen or `simctl launch`, without `flutter run` attached, stayed on a black screen (Flutter 3.50.1, iOS 26 simulator). It says nothing about the launch screen. Judge it under `flutter run`.
 - The launch is too short for screenshots in a loop. Record it: `xcrun simctl io <device> recordVideo --codec=h264 launch.mp4` in the background, run `flutter run`, stop the recording with SIGINT, then `ffmpeg -i launch.mp4 -vf fps=10 frames/%03d.png`. Compare the logo's bounding box across frames (`magick f.png -crop ... +repage -fuzz 8% -format '%@' info:`).
+- Dark mode: `xcrun simctl ui <device> appearance dark`, uninstall, reboot the simulator, then record as above (checked 2026-11-30: the `color_dark` launch screen showed). Set it back to `light` after.
 - After changing the launch screen, uninstall the app. If the old launch screen still shows, shut down and boot the same simulator: iOS caches the launch snapshot.
 
 ## What the package does not do

@@ -80,6 +80,11 @@ Checked 2026-11-09 with Xcode 27.1 and a simulator build. Not yet checked on scr
 - Interpolation becomes the key format: `"Image · \(size)"` is the key `Image · %@`, and an `Int` gives `%lld`.
 - `String(localized:)` reads `Bundle.main`, which in an extension is the extension's bundle. Add the string catalog (`Localizable.xcstrings`) to the Resources phase of **every** target that looks up strings: the app, each extension, and a test target that compiles shared code.
 - Permission prompts: `InfoPlist.xcstrings` in the app target, keyed by the `Info.plist` key.
+- Or the older `<lang>.lproj/InfoPlist.strings` (`"NSUserTrackingUsageDescription" = "...";`), only for the languages that differ from `Info.plist`: a missing key falls back to it. Checked 2026-11-30, Xcode 26, a Flutter template project:
+  - It needs a `PBXVariantGroup` named `InfoPlist.strings` holding a `PBXFileReference` per language (`name = vi; path = vi.lproj/InfoPlist.strings; lastKnownFileType = text.plist.strings`), the group in the `Runner` group, one `PBXBuildFile` in the app's Resources phase, and the language in `knownRegions`. Check with `plutil -lint` on `project.pbxproj` and `plutil -p Runner.app/<lang>.lproj/InfoPlist.strings` in the build.
+  - The `xcodeproj` Ruby gem (1.28.1) adds it correctly but also reorders unrelated entries of a Flutter project (the Swift package product moved inside the target and the project). Adding the five entries by hand keeps the diff small.
+  - A rename script that changes the display name must change it in these files too.
+  - Not seen yet: the ATT prompt itself in the other language.
 - App Intents phrases: `AppShortcuts.xcstrings` builds only when the deployment target is iOS 17 or later. Below that the build fails ("only supported for iOS 17.0 and above"). Use `<lang>.lproj/AppShortcuts.strings` in a variant group instead, and keep `${applicationName}` in each phrase.
 - An older project (`objectVersion` 60, no synchronized folders) needs a `PBXFileReference` (`lastKnownFileType = text.json.xcstrings`), one `PBXBuildFile` per target, and entries in each target's Resources phase. Check the built `.app` and each `.appex` for the `<lang>.lproj` folders.
 - Text a Swift intent shows from a Flutter background engine is already translated on the Dart side: pass it through as is.
