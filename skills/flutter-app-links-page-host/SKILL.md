@@ -69,6 +69,18 @@ Quote the URL inside the adb shell string, or `&` and `#` are eaten by the devic
 
 Serve `apple-app-site-association` with `applinks.details[].appIDs: ["<TEAMID>.<bundle id>"]` and `components` for the paths. The app also needs the Associated Domains capability (`applinks:<domain>`), which a **free personal team cannot use**; until a paid team, the link opens the page in Safari. **(not verified on iOS.)**
 
+## A template or an app with no domain yet
+
+Checked 2026-11-30 with Flutter 3.50.1 and `app_links` 7.2.2: the merged Android manifest and an iOS simulator build's `.xcent` and `Info.plist`, with the value unset. A link opening on a device, and a build with a real domain set, were **not verified**.
+
+- Keep the domain in one config value (for example `APP_LINK_HOST` in a bundled `.env`) and fall back to a host under `.invalid`, such as `app-links.invalid`. That top-level name is reserved (RFC 2606) and never resolves, so nobody can serve the files there and the filter matches no real link.
+- Android: in `build.gradle.kts`, read the value, lowercase it, check it is a bare host (`^[a-z0-9-]+(\.[a-z0-9-]+)+$`) or use the fallback, then `manifestPlaceholders["appLinkHost"] = host`. The intent filter takes `<data android:host="${appLinkHost}"/>`.
+- iOS: `ios/Flutter/Debug.xcconfig` and `Release.xcconfig` can `#include? "../../.env"` (the file then holds only `KEY=value` lines, no comments) and set `APP_LINK_DOMAIN = $(APP_LINK_HOST:default=app-links.invalid)`. `Runner.entitlements` takes `applinks:$(APP_LINK_DOMAIN)`: build settings expand in entitlements (seen in the `.xcent`).
+- iOS `Info.plist`: `FlutterDeepLinkingEnabled` false, the counterpart of Android's `flutter_deeplinking_enabled`.
+- The Associated Domains entitlement stays even with the fallback, so a free personal team cannot sign the app (see above).
+- Check every link in Dart: scheme `https`, the exact host, no port (`uri.hasPort`), the exact path, and the screen against an allowlist of routes.
+- On GitHub Pages, add an empty `.nojekyll` at the site root: Jekyll skips dot folders, so `.well-known/` would not be served (GitHub's docs, not checked live). Cloudflare Pages reads the same `_headers` file as Workers.
+
 ## In the app: one link stream
 
 - Subscribe to `AppLinks().uriLinkStream` **once** and fan out to typed streams (app actions, sign-in links). It delivers the launch link on a cold start too (verified on Android).

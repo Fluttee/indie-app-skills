@@ -127,6 +127,15 @@ For a Contact Support row, opening the form is simpler than posting to it: the u
 - An email way beside it: `mailto:<address>?subject=...&body=...` built with `Uri.encodeComponent` as well. `Uri(queryParameters: ...)` writes a space as `+` (form encoding), which a mail app can show as is (from the Dart `Uri` docs, not checked in a mail app). Put the details under a line in the body and leave room above it for the message.
 - Not verified: how long a prefilled `viewform` URL can be before Google refuses it. Keep the prefill to a few lines.
 
+### Device lines in the link
+
+Checked 2026-11-30 with `device_info_plus` 13.3.0, unit tests only (no mail app or form opened).
+
+- Lines like `App: 1.2.0 (12)`, `OS: iOS 26.1`, `Device: iPhone 17 Pro`. Skip a line whose value is unknown, and skip the whole block when all are empty.
+- iOS: `systemName` and `systemVersion`, and `modelName` for the marketing name (`utsname.machine` is only the code, like `iPhone18,1`). Android: `version.release` and `manufacturer` with `model`.
+- Leave out ids (`identifierForVendor`) and the device's own name (`IosDeviceInfo.name`), which can hold the owner's name.
+- Add the block only when the configured link does not set it already: keep a `body=` that the mailto has, or an `entry.<n>` the form link has. Check a form field id against `^entry\.\d+$` before adding it.
+
 ## Not verified yet
 
 - Real devices: the picker on macOS, Windows and Linux, and camera photos keeping their orientation through `image_picker`'s own resize on Android.
