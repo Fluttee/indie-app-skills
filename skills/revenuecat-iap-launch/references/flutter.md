@@ -21,6 +21,8 @@ static String storeProductId(String identifier) =>
     identifier.split(':').first;
 ```
 
+Matching is fine, but do not key the packages by the product ID alone: one Play subscription can hold several base plans (`pro:monthly`, `pro:yearly`), and both become `pro`, so the second package replaces the first and its button buys the wrong plan. When an app may sell more than one base plan of a subscription, key the map by `package.identifier` (unique in an offering: `$rc_monthly`, `$rc_annual`) and show the plan's period from `package.packageType`. The sample below keys by product ID, which only holds with one base plan per subscription. (From the Play base plan model and the RevenueCat identifier format; checked in code review 2026-11-30, not on a live store with two base plans.)
+
 ```dart
 for (final package in offering.availablePackages) {
   final product = package.storeProduct;
