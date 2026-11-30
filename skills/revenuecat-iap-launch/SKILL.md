@@ -94,7 +94,8 @@ Webhooks need RevenueCat's paid Pro plan (docs and dashboard, checked 2026-11-30
 ### 5. Wire the keys
 
 - Public SDK keys (`goog_`, `appl_`) are safe in the binary and the repo.
-- Remote config should only be able to turn IAP **off**, never on (the binary must hold real keys and products to turn it on), and must not be able to hide Restore. Propose it, implement only when asked.
+- Remote config must not turn IAP, buying or Restore on or off (decided 2026-11-30 after a review of two apps). Turned off remotely, an "integration" switch makes paying users lose Pro when the app falls back to a no-op service that says not Pro, and a "buying" switch hides the Pro entry and with it the paywall's Restore. Keep those switches in the build config. Remote config may hide one extra, such as a consumable pack. To stop selling, pull the product in the store console or on RevenueCat.
+- Restore goes on the paywall, where a user who reinstalled lands before buying again. A separate Restore row in Settings or on the "you have Pro" screen is redundant when the Pro entry in Settings always leads to the paywall. Keep the Pro entry visible wherever a store exists.
 
 ### 6. Code fixes the rollout usually needs
 
