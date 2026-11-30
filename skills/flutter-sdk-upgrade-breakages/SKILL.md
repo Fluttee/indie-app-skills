@@ -20,8 +20,9 @@ After a Flutter upgrade, `pubspec.lock` still pins the old package versions. A p
    - New range: `flutter pub add --dry-run '<package>:^X.Y.Z' ...`
 4. Pub never picks a retracted version and stays inside the caret range. If the fix is in a retracted patch and was re-released as a new minor (`0.5.x` to `0.6.0`), `pub upgrade` stops at the last good patch that still has the bug: bump the constraint in `pubspec.yaml`.
 5. If the fixed release needs the new SDK, raise `environment` (`sdk:` and `flutter:`) to match, so `pub get` fails early with a clear message on a machine with an older Flutter. Tell the team they must upgrade Flutter.
-6. Check: `flutter analyze` (errors and warnings), the full test suite, and a build of each affected platform.
-7. To tell an SDK regression from an old failure, run the failing test on the base branch with the old SDK (keep older SDKs under `fvm`) in a separate git worktree, then remove that worktree.
+6. Check: `flutter analyze` (errors and warnings), the full test suite, and a build of each affected platform. If `analysis_options.yaml` has a YAML parse error, `flutter analyze` reports only that error and silently skips the lint rules (seen 2026-11-30, Flutter 3.50.1: `directives_ordering` showed up only once the file parsed). Fix the file, or analyze a copy of `lib`/`test` with a valid config, before trusting "No issues".
+7. To align the platform folders (`android/`, `ios/`, `macos/`, `web/`) with the new SDK, generate a fresh template and diff against it: see "Platform folders" in [references/flutter-3.50-material-ui-and-android.md](references/flutter-3.50-material-ui-and-android.md).
+8. To tell an SDK regression from an old failure, run the failing test on the base branch with the old SDK (keep older SDKs under `fvm`) in a separate git worktree, then remove that worktree.
 
 ## Known breakages
 

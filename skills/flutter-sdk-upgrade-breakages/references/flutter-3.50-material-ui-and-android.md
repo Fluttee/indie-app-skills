@@ -108,6 +108,18 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
   ```
   Then delete the `Podfile` and the Pods includes (run `pod deintegrate` first if `pod install` ever ran). Verified 2026-11-13 on Flutter 3.50.0: after that, `pub get` and `flutter build ios --config-only --no-codesign` did not bring the `Podfile` back. This holds only when every iOS plugin supports Swift Package Manager.
 
+## Platform folders: diff against a fresh template (checked 2026-11-30, Flutter 3.50.1)
+
+- In a scratch folder, run `flutter create --org <org> --project-name <name> --platforms <platforms> ref` with the app's own org and name, then `diff -rq <platform> ref/<platform>` (filter out `Pods`, `ephemeral`, `xcuserdata`, generated registrants). Matching names keep the diff down to real template changes. When a `project.pbxproj` differs only in template lines, copying the template file over it is safe; otherwise apply the lines by hand.
+- What the 3.50.1 template changed against an app created on an older Flutter (3.2x, Groovy Gradle):
+  - Android: Groovy `*.gradle` replaced by `*.gradle.kts`, Java/JVM target 17 through `kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }` (no `kotlinOptions`), no `kotlin-android` in the app module, `layout.buildDirectory` instead of `buildDir`, `gradle.properties` with `android.newDsl=false` and `android.builtInKotlin=false`, no `android.enableJetifier`, `.cxx/` in `android/.gitignore`. Replacing the four Gradle files with the template ones (keeping `namespace`/`applicationId`) built a debug APK.
+  - iOS: UIScene lifecycle. `AppDelegate` adopts `FlutterImplicitEngineDelegate` and registers plugins in `didInitializeImplicitFlutterEngine(_:)` with `engineBridge.pluginRegistry` (not `register(with: self)` in `didFinishLaunching`), a new `SceneDelegate.swift` (`class SceneDelegate: FlutterSceneDelegate {}`, must be added to the Runner target in `project.pbxproj`), and `UIApplicationSceneManifest` in `Info.plist` with `UISceneDelegateClassName = $(PRODUCT_MODULE_NAME).SceneDelegate` and storyboard `Main`. `IPHONEOS_DEPLOYMENT_TARGET = 15.0`, `MinimumOSVersion` removed from `ios/Flutter/AppFrameworkInfo.plist`, scheme gets `customLLDBInitFile = "$(SRCROOT)/Flutter/ephemeral/flutter_lldbinit"`.
+  - macOS: `MACOSX_DEPLOYMENT_TARGET = 12.0`, `AppDelegate` overrides `applicationSupportsSecureRestorableState` returning `true`.
+  - Web: `index.html` uses `mobile-web-app-capable` instead of `apple-mobile-web-app-capable`.
+  - `RunnerTests.swift` moved to Swift Testing (`import Testing`, `struct`). Optional: XCTest still builds.
+- Verified: after these changes, Android debug APK, iOS simulator, macOS debug and web builds pass on 3.50.1, for an app with no plugins. Not verified: apps whose plugins or native code rely on the `AppDelegate` window or `didFinishLaunching` plugin registration (check each plugin for UIScene support).
+- A build on 3.50.1 removed `lib/generated_plugin_registrant.dart` from the root `.gitignore` (the file is no longer generated). Commit it with the upgrade.
+
 ## Publishing a package for Flutter 3.50 (checked 2026-11-12)
 
 - A package that depends on `material_ui` / `cupertino_ui` must say so in `environment`: `sdk: ^3.13.0` and `flutter: ">=3.47.0"`. Pin them with a caret (`material_ui: ^1.11.0`, `cupertino_ui: ^1.1.6`); `any` gives a `pub publish` warning. Removed public types and the new minimum Flutter are a breaking change: bump the major version.
@@ -120,6 +132,7 @@ Flutter 3.50 refuses to build below Gradle 9.3.1, AGP 9.1.1, KGP 2.4.10 (Java 17
   - More `deprecated_lint` warnings: `avoid_null_checks_in_equality_operators`, `unnecessary_await_in_return`, `use_if_null_to_convert_nulls_to_bools`.
   - Dart 3.14 allows private named parameters, so `prefer_initializing_formals` now reports `{String apiKey = x}) : _apiKey = apiKey`. `dart fix --apply --code=prefer_initializing_formals` rewrites it to `{this._apiKey = x}`; callers still pass `apiKey:` and defaults stay the same.
 - `flutter pub get` on Flutter 3.50 prints `Upgrading analysis_options.yaml to exclude build and platform directories.` and adds `analyzer: exclude: [build/**, android/**, ios/**]`. It inserts the block above `include:`. Moving it below `include:` is fine: once an `exclude` exists, `pub get` does not add it again. Commit it with the upgrade.
+  - On 3.50.1 (seen 2026-11-30), a file that already had an `analyzer: exclude:` list without them got `build/**` plus one `<platform>/**` per platform folder present (`android`, `ios`, `web`, `macos`) appended to that list. Nothing is added while the file has a YAML parse error.
 - Before a publish, run `flutter pub publish --dry-run`. `.pubignore` keeps private folders out of the upload, and the file tree in the output confirms it.
 - Files that are untracked but not git-ignored (for example a local `example/assets/credentials.json`) are uploaded. Check the dry-run tree for keys and local config before every publish.
 - A `.pubignore` replaces the `.gitignore` of its own folder for pub. A `.pubignore` with one line drops every other rule there (`.env*`, `build/`, ...). Prefer adding the file to `.gitignore`; if a `.pubignore` is needed, copy the folder's `.gitignore` rules into it first.
