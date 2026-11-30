@@ -43,6 +43,30 @@ void main() {
 
 `preserve` defers the first frame like `deferFirstFrame`. Use one of the two, not both. Do not keep the native screen up for the whole startup: the user then stares at a frozen screen with no retry. Remove it as soon as the Flutter splash can draw.
 
+## Render the logo from the Flutter widget
+
+When the Flutter splash draws its logo as a widget (a painted mark, `FlutterLogo`), render that same widget into the native images instead of exporting them by hand, so both show the same pixels. Checked 2026-11-30, Flutter 3.50.1:
+
+- A `testWidgets` file outside `test/` (so `flutter test` does not run it), run by the regenerate script: pump the widget in a `RepaintBoundary` inside a `SizedBox.square` of the canvas size (logo size for `image`, 288 for `android_12.image`), then in `tester.runAsync` call `toImage(pixelRatio: 4)` and write `toByteData(format: png)`.
+- Keep the logo free of text: tests draw text as boxes.
+- A widget test can keep the native colors in sync: read the yaml and the generated `values-v31/styles.xml` (`windowSplashScreenBackground`) and compare them with the theme's colors.
+
+## Side effects to undo (checked 2026-11-30)
+
+flutter_native_splash 2.4.8 and flutter_launcher_icons 0.14.4, run on a Flutter 3.50 project:
+
+- flutter_native_splash parses and rewrites all of `ios/Runner/Info.plist` (new indentation, comments shifted) only to add `UIStatusBarHidden` false, the default. With `fullscreen: true` it also adds `UIViewControllerBasedStatusBarAppearance`, which then must stay.
+- flutter_launcher_icons sets **every** build setting line containing `ASSETCATALOG` in `project.pbxproj` to the icon name, so `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES` becomes `= AppIcon`. With the default name `AppIcon` nothing else is needed from that edit.
+- flutter_launcher_icons with `web.generate` drops the last line break of `web/manifest.json`, and writes legacy iOS icon sizes (57, 50, 72) into the appiconset. Xcode 26 built them with no warning.
+- A regenerate script can save those three files before and copy them back in an `EXIT` trap (so a failed run restores them too), and refuse settings that need them (`fullscreen`, web colors, flavors, a custom iOS icon name).
+- flutter_native_splash only edits the `LaunchTheme` style. Pointing `NormalTheme`'s `windowBackground` at a color resource with the splash color survives reruns. It rewrites the styles file from its template only when the file is missing.
+
+## Seeing the native splash on an iOS simulator
+
+- A debug build opened from the home screen or `simctl launch`, without `flutter run` attached, stayed on a black screen (Flutter 3.50.1, iOS 26 simulator). It says nothing about the launch screen. Judge it under `flutter run`.
+- The launch is too short for screenshots in a loop. Record it: `xcrun simctl io <device> recordVideo --codec=h264 launch.mp4` in the background, run `flutter run`, stop the recording with SIGINT, then `ffmpeg -i launch.mp4 -vf fps=10 frames/%03d.png`. Compare the logo's bounding box across frames (`magick f.png -crop ... +repage -fuzz 8% -format '%@' info:`).
+- After changing the launch screen, uninstall the app. If the old launch screen still shows, shut down and boot the same simulator: iOS caches the launch snapshot.
+
 ## What the package does not do
 
 - Follow the in-app theme (native screens follow the system).
