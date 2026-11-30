@@ -48,6 +48,11 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 - It is a collector like the others: put it under the same switch. Start suppressed, then `setAutomaticDataCollectionEnabled(kReleaseMode && switchOn)`; when the switch turns off, suppress and never fire the trigger until it is on again.
 - Do not fire it on a launch that just showed the store review prompt.
 - Re-checked 2026-11-30 with `firebase_in_app_messaging` 0.10.2: the BoM line above is still needed, and a debug build with it ran on an Android 13 phone. A campaign showing on the custom trigger is **not yet seen** (collection is off in debug).
+- Also seen 2026-11-30: another app with 0.10.2 next to `firebase_core` 5.2, analytics, crashlytics, performance, remote_config and messaging built a debug APK **without** the BoM line and ran on Android 13 (Firebase not configured, release not built). Why one app needs the line and the other does not is not known: build first, add the line if the build fails.
+- A simpler gate than `RouteAware`: in the host screen's `didChangeDependencies`, read `ModalRoute.isCurrentOf(context) ?? false`. Reading it makes the screen depend on its route, so the method runs again when a page or a dialog opens above it or closes. Start a short timer (about 1 s) when it turns true, cancel it when it turns false and in `dispose`, and fire the trigger when it ends with the screen still on top. Widget tested with a pushed page and a dialog, not on a device.
+- Leave the first start to onboarding and the consent, tracking and notification prompts: count starts in local storage (stop at 2) and fire only from the second, after those prompts, once per start.
+- `setMessagesSuppressed(true)` runs only once Dart is up, after the native SDK started. Once collection was saved as on, an `app_launch` or `on_foreground` campaign can show before it (from the order of the calls, not seen on a device): one more reason for the custom trigger only.
+- Store forms: In-App Messaging sends the Firebase installation id, so declare device identifiers in Play Data safety and the App Store privacy labels (from Firebase's data disclosure docs, not re-read for 0.10.2).
 
 ## 5. Screen views by name
 
