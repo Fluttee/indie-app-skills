@@ -39,6 +39,7 @@ Colors only match across screens when each screen computes them from the same me
 - A header that shows people from several groups: compute fills per group and merge, first group wins (`putIfAbsent`). Do not compute one set from the merged list.
 - A screen that shows only some members (active ones, the first 5): pass the fills computed from the whole group, not from the shown subset.
 - The user's own avatar on a profile screen: take the fill from their current group, falling back to the hash fill.
+- Sample people on a demo or onboarding screen are a group too: give them the group fills. Through the hash fallback, short ids that differ in one character (`'0'` to `'7'`) land within about 10 degrees of each other with FNV-1a, because the last character only moves the low bits, so all of them look the same color (computed 2026-11-30). Real UUIDs spread fine.
 - Screens that only know a name (an inbox, a report row) can stay on the hash fill; note it as a known difference.
 
 ## Trade-off

@@ -78,6 +78,14 @@ With the face as the same rounded rect 4px shorter (`RRect.fromRectAndRadius`, c
 
 Fix: give the face elliptical bottom corners, `Radius.elliptical(radius, radius - depth)`. Its sides then run straight down to exactly where the button's own corners start, and the Ink grows from nothing at the sides to the full depth under the middle. The radius must be larger than the depth (`max(radius - depth, 0)`). Verified 2026-11-28 with a pixel test and on the same phone.
 
+## Dark theme
+
+Checked 2026-11-30 on an Android phone (Pixel 7a) in system dark mode.
+
+- Do not pass the theme's text color (Ink) as the shadow color. In a dark theme Ink is a light cream, so under a bright accent face the crescent reads as a glowing light edge, not a shadow. Give the shadow its own theme token: Ink in light, a darker shade of the face in dark (for a lime face `#CFEA5A`, `#7E8F2E` looked right). A black shadow barely shows on a near-black page.
+- The same flip hits any foreground drawn on an accent that is the same in both themes (a lime tab pill, a switch thumb on a lime track): use a fixed "on accent" color, not Ink. A switch's off thumb in the card color on a sunk track vanishes in dark (two near-blacks): use the muted text color there. Likewise a disabled button filled with the "sunk" color: in light it reads as pressed in, in dark sunk is darker than the page and the button disappears. Give disabled fills their own token, a step lighter than the page in dark. The same goes for the "sunk" token itself: in dark, make it a step lighter than the page (page `#141311`, sunk `#24221E`), not darker, or every recessed card, tile and track reads as a hole. On a danger fill that lightens in dark, use `colorScheme.onError`, not a hard-coded `Colors.white`.
+- An outlined button whose border is Ink can keep an Ink shadow: the shadow then reads as part of the border.
+
 ## Check it
 
 A widget test that pumps the button (say 200x56, radius 16) in a `RepaintBoundary`, calls `toImage()` inside `tester.runAsync`, and reads pixels:
