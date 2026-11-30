@@ -71,7 +71,7 @@ return AnnotatedRegion<SystemUiOverlayStyle>(
 
 ## Native window themes
 
-`android/app/src/main/res/values/styles.xml` (light). Repeat in `values-night` with `windowLightNavigationBar` `false`, and in the `-v31` launch themes. `@color/launch_background` stands for the color the launch screen already uses.
+`android/app/src/main/res/values/styles.xml` (light). Repeat in `values-night` with `windowLightNavigationBar` `false`, and in `values-v31` and `values-night-v31` (both themes: on Android 12+ their `NormalTheme` wins). `@color/launch_background` stands for the color the launch screen already uses.
 
 ```xml
 <resources xmlns:tools="http://schemas.android.com/tools">
