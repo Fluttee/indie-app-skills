@@ -12,6 +12,7 @@ From the 12.x CHANGELOG and package source (2026-11-30):
 
 - `Purchases.getOfferings()` then `offerings.current`. Keep only packages whose product ID is in the app config.
 - Price: `package.storeProduct.priceString`. Never hardcode prices. The value comes from the store behind the API key (Play, App Store, or the RevenueCat Test Store for `test_` keys).
+- Yearly "per month" line: use `storeProduct.pricePerMonthString` (purchases_flutter 12.0.0, null for non-subscriptions), formatted by the store like `priceString`. Dividing `price` by 12 and formatting with intl gives a different style from the store prices (for example `3,33 $` next to `$39.99`). Checked 2026-12-01 in unit tests; the device value was not seen yet because the test account was already Pro.
 - Pro check: `customerInfo.entitlements.active.containsKey(entitlementId)`.
 - Purchase with the original `Package`, not a rebuilt product.
 
