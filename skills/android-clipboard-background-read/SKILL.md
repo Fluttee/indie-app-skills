@@ -23,7 +23,7 @@ Everyone else gets `null`, and listeners are simply not called. A foreground ser
 3. **The app's own keyboard as the default one.** Then the whole app package may read the clipboard in the background, with the keyboard hidden too:
    - Register `OnPrimaryClipChangedListener` in the plugin and stream an event per change (no data, so no paste toast). Read on each event.
    - Listen only while the app is hidden: in the foreground a timer or the focus read already covers it. Android does not call the listener for other default keyboards, so it costs nothing then.
-   - The app's engine must still be alive. After a swipe from Recents the Dart side is gone; the `InputMethodService` itself could send then (not built or checked yet).
+   - The app's engine must still be alive for the Dart side to send. After a swipe from Recents it is gone, but the default keyboard's `InputMethodService` is bound again and keeps its own `OnPrimaryClipChangedListener`: send from there when no app engine is attached (a short foreground service, a quiet low-importance channel so each copy is not a heads-up). Built 2026-12-01; **not verified on a device yet**, including whether Android 12+ lets an IME start a foreground service from that callback. Check the start's result: mark the clip seen only once sent or skipped, so a refused start leaves the copy for the app.
    - Many copies fire the listener twice. Compare a change count (`ClipDescription.timestamp`) or the text before sending.
 
 ## Spike to check a device
@@ -46,6 +46,18 @@ adb shell ime set <previous default from: settings get secure default_input_meth
 ```
 
 Result on the A22: the event and the text arrived with the keyboard shown and hidden, with the app in the background.
+
+## One rule for resume and cold start
+
+Reading on focus (way 1) sends a copy made while away on a warm resume. A cold start usually drops what is on the clipboard (it may be old or a password). So the same copy is sent or not depending on whether Android killed the process, and users cannot tell which. Users read that as "unreliable" and "no privacy".
+
+- Do not auto-send what the first read after being away finds. Offer it in the app instead (a snackbar "Copied while away, not sent: <preview>" with Send), on resume and cold start alike. Send sends the copy shown, not what the clipboard holds by then.
+- Save the clip last seen natively (`ClipDescription.timestamp`, in `SharedPreferences`) after each read. A cold start offers the clip only when its timestamp differs, so an old clip is not offered at every launch. With nothing saved yet, offer nothing.
+- Track "away" with a counter of hides: a read that began before a hide must not clear it.
+- Leave out private (`EXTRA_IS_SENSITIVE`) clips, the app's own writes and repeats of the last one sent. While sync is paused, keep it locally instead.
+- Show whether copies send on their own where the user looks while away: a line on the pinned notification ("Auto-send on" only with the app's keyboard as the default and auto-send on, else "Auto-send off"). Watch the default keyboard with a `ContentObserver` on `Settings.Secure.DEFAULT_INPUT_METHOD`.
+
+Built 2026-12-01, unit tested; not yet checked on a device.
 
 ## A pause the user can reach outside the app
 
