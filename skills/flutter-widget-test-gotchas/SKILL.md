@@ -84,3 +84,7 @@ Clear the mock in `tearDown` with `setMockStreamHandler(channel, null)`. Checked
 - On a short page, give the list `AlwaysScrollableScrollPhysics`, or there is nothing to pull.
 
 Checked 2026-11-29 with Flutter 3.50.1.
+
+## 12. Going to the background and back: one lifecycle step at a time
+
+Checked 2026-11-30 with Flutter 3.50.1. With an `AppLifecycleListener` in the app, `handleAppLifecycleStateChanged(AppLifecycleState.paused)` then `(AppLifecycleState.resumed)` fails its assert "Invalid state transition from paused to resumed". Send every step, as the platform does: `inactive`, `hidden`, `paused`, then `hidden`, `inactive`, `resumed`, and pump after the last one.
