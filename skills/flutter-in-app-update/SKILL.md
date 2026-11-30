@@ -49,6 +49,18 @@ Wrap the package behind an interface, so the UI and the tests use fakes:
 
 - When the running build is below the platform's minimum, show a blocking screen with one Update button. It runs the immediate update on Android and the store page on iOS.
 - A fallback "open the store listing" link only makes sense on Android (a Play URL). On iOS, the store page from step 1 is that link.
+- On iOS, only gate when the app has its App Store id in config. When the lookup fails (offline, not sold in that country) and no id is set, Update has no page to open, and the user is locked out.
+- On Android, when the immediate update returns `inAppUpdateFailed` or throws (not installed from Play), open the Play listing (`https://play.google.com/store/apps/details?id=<package>`) instead of leaving the button dead.
+
+## 7. A flexible update that already finished downloading
+
+Read in the 4.1.0 Dart and Kotlin source and covered by unit tests with fakes (2026-11-30). **Not seen on a device yet.**
+
+- Play keeps a downloaded but not installed update across app runs. `checkUpdateAndroid()` then still reports `updateAvailability: updateAvailable`, with `installStatus: downloaded`. Check `installStatus` first and return a separate "downloaded" result. Starting the flexible flow again would ask the user again for an update that is already on the phone.
+- On "downloaded", offer a restart (a snackbar with a Restart action, or a Settings row) that calls `completeUpdateAndroid()`.
+- For a download started in this run, listen to `installStateStreamAndroid` and offer the restart when the status becomes `downloaded`.
+- `completeUpdateAndroid()` can throw. Return a bool from the service's install call and show "could not install" on false.
+- Check on every start, so a finished download is offered at once. Gate only the background download with a once-a-day stamp, so the user is not asked daily.
 
 ## Checklist
 
@@ -57,4 +69,7 @@ Wrap the package behind an interface, so the UI and the tests use fakes:
 - [ ] Timeouts on the checks and on `showUpdateForIos`
 - [ ] No automatic check on iOS
 - [ ] Per-platform minimum build keys; iOS minimum raised only after a higher version name is live
+- [ ] iOS forced gate only when the App Store id is set; Android falls back to the Play listing
+- [ ] `installStatus == downloaded` checked before `updateAvailability`, with a restart offer; `completeUpdateAndroid()` failure shown
+- [ ] Check on every start; the once-a-day stamp only limits the background download
 - [ ] Not verified: the iOS page and forced gate on a real device with the app live on the App Store

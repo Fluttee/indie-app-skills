@@ -62,3 +62,7 @@ An action with `showsUserInterface: false` (for example a "Copy" button) goes to
 - Trade-offs: the tap collapses the shade, and a locked phone asks to unlock first.
 - Verified on the same phone: a high-priority FCM data message still starts the app after a swipe from Recents with MIUI Autostart off, so an Autostart prompt is not needed for this.
 - Use the notification id as the request code of each PendingIntent, with `FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE`: intents that differ only in extras are one PendingIntent, and a newer notification's text would replace an older one's.
+
+## More
+
+- FCM pushes end to end (auto-init off, foreground display, taps, tokens on a shared device, FCM v1 errors): [references/fcm-push.md](references/fcm-push.md)
