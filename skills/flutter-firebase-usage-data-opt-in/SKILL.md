@@ -1,6 +1,6 @@
 ---
 name: flutter-firebase-usage-data-opt-in
-description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch, and count screen views by name. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, a Performance trace wrapper that must not delay the work it times, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", "count screens", "add screen_view", or wants usage data that the user can turn off, or something fails on phones only after wrapping it in a trace.
+description: Add Firebase Analytics, Performance Monitoring, In-App Messaging and Play In-App Updates to a privacy-first Flutter app behind one "Share Usage Data" switch, count screen views by name, and log a fixed list of funnel events. Covers the native keys that keep each collector off until Dart turns it on, which switches persist across launches and which do not, keeping the advertising ID out of Analytics while AdMob still needs it, In-App Messaging only on a custom trigger, a Performance trace wrapper that must not delay the work it times, and the in-app update calls that wait for the user. Use when the user asks to "add Firebase Analytics", "add Performance Monitoring", "add in-app messages", "add in-app update", "count screens", "add screen_view", "add custom events", "track the funnel", or wants usage data that the user can turn off, or something fails on phones only after wrapping it in a trace.
 ---
 
 # Firebase usage data behind one switch
@@ -43,7 +43,11 @@ Checked 2026-11-10 against `firebase_analytics` 13.0.1, `firebase_performance` 0
 
 - Campaigns use one custom trigger (for example `home_shown`), fired by the app, never `on_foreground` or `app_launch`, which can show over a PIN or sign-in screen.
 - The host screen is `RouteAware` (a `RouteObserver` in `MaterialApp.navigatorObservers`): suppress in `didPushNext` and when the app hides; on show or `didPopNext`, re-check `mounted` and `ModalRoute.of(context).isCurrent` after every `await` before unsuppressing and firing the trigger.
+- With `go_router`, a listener on `router.routerDelegate` works too: read `router.state.fullPath` (the top route's pattern, in a try/catch: it throws before the first route) and call show on the home pattern, hold back on any other. The same listener can log screen views.
+- Show and hold back race: show awaits the unsuppress, the user leaves and comes back, and both shows fire the trigger. Count each show and hold back in a turn counter; a show that resumes after a newer one leaves the trigger to it. Unit tested 2026-11-30 with a fake only.
+- It is a collector like the others: put it under the same switch. Start suppressed, then `setAutomaticDataCollectionEnabled(kReleaseMode && switchOn)`; when the switch turns off, suppress and never fire the trigger until it is on again.
 - Do not fire it on a launch that just showed the store review prompt.
+- Re-checked 2026-11-30 with `firebase_in_app_messaging` 0.10.2: the BoM line above is still needed, and a debug build with it ran on an Android 13 phone. A campaign showing on the custom trigger is **not yet seen** (collection is off in debug).
 
 ## 5. Screen views by name
 
@@ -57,6 +61,21 @@ Checked 2026-11-12 against `firebase_analytics` 13.0.1 (plugin source), built an
 - Observer rules: count `PageRoute`s only (dialogs and sheets are `PopupRoute`s). Dedupe on the last name sent, so an unnamed page or a dialog does not re-count the screen under it when it closes. On a pop, count the route that is now on top; when that is the first route, count the auth gate's current screen. Also treat the pop of a dialog that is on top as a pop, or a page closed over a dialog leaves the observer's top on the dialog.
 - The auth gate reports its screen in a post-frame callback, never for its loading spinner, so home → spinner → home does not count twice.
 - Name the screens in the privacy policy and the store data forms ("screens opened").
+
+## 5b. Custom events (the funnel)
+
+Built, unit tested and seen in the debug log on an Android 13 phone on 2026-11-30. A release build on the same phone sent them (Firebase verbose log, 2026-11-30); **not yet seen in the console reports**.
+
+- **Check that Google Analytics is linked before trusting any event.** A Firebase project can run the Analytics SDK with no Analytics property: the app logs and uploads, and nothing lands anywhere. Check with `GET https://firebase.googleapis.com/v1beta1/projects/<project>/analyticsDetails` (404 = not linked, header `x-goog-user-project: <project>`) or the Analytics page in the console showing only "Enable Google Analytics". Seen on 2026-11-30.
+- **Key events need the event first.** In the 2026 Google Analytics UI a key event is a star on Admin > Data display > Events, and that list holds only events already received; there is no "new key event by name" page any more (checked 2026-11-30). Before data arrives, only the Admin API (`properties.keyEvents.create`, needs the `analytics.edit` scope, which a plain `gcloud auth print-access-token` lacks) can add one.
+- **To send events by hand when collection is release only**: install a release APK signed with the same key as the installed build (no data loss), `adb shell setprop debug.firebase.analytics.app <package>` for DebugView and an immediate upload, and `setprop log.tag.FA-SVC VERBOSE` to see `Logging event: ... name=<event>` in logcat. Turn DebugView off after with `setprop debug.firebase.analytics.app .none.`. Events that change real data (a sign-up, a queue join) need the owner's yes.
+
+- One event class with a private const constructor: factories and constants are the whole list. Parameters are enums, yes or no, sizes and language codes only, so no name, email, package or user text can reach Analytics. Keep the list in a doc with when each fires, and mark the key events in the console.
+- Prefer Firebase's recommended names where they fit (`login`, `sign_up`, `tutorial_begin`), so reports fill in on their own.
+- An event class with a `Map` of parameters and value `==` needs a hash that does not use `MapEntry` (it has no value equality): `Object.hashAllUnordered([for (final e in map.entries) Object.hash(e.key, e.value)])`. Otherwise equal events hash differently.
+- Log after the work succeeded, not on the tap. A "did the store prompt really run" event needs the prompter to return whether it asked.
+- Steps that the server finishes (joined a group, a group completed) count once per item on this install: claim `"<step>:<id>"` in a capped prefs list kept apart from other "once" lists (celebrations), so neither evicts the other. Claim only while the switch is on, or turning it on later never counts them. Run the claims one at a time (chain the calls), since two loads at once can both claim the same item.
+- In a screen or provider, read the analytics service (and anything else from `ref`) before the first `await`: after it the screen or provider may be gone, and `ref` then throws.
 
 ## 6. Performance
 
@@ -91,6 +110,8 @@ Checked 2026-11-12 against `firebase_analytics` 13.0.1 (plugin source), built an
     }
   }
   ```
+
+  A load that is a stream (the first screen's data) cannot be wrapped: start a span (`newTrace` plus `start()`, not awaited) when the provider builds and stop it on the first event. Make `stop` idempotent and run the platform `stop` after `start` completes. A span that is never stopped (the load was rebuilt) is never sent, which is fine.
 
   Test it with a fake `Trace` whose `start()` returns a `Completer` future: the work must have run before the completer completes. In the fakes that callers' tests use, delay the trace a turn (`await Future<void>.delayed(Duration.zero)` after calling `run`) so a caller that depends on the order fails in tests too. Checked 2026-11-19 with `firebase_performance` 0.12.1 in unit tests (a real bug: every copied image was dropped on phones); not yet re-checked on a device.
 
