@@ -81,6 +81,8 @@ Actions that pay off for one-time screens (verified 2026-11-29):
 | Clear rating asks | `clear()` on the store that remembers which rating prompts were asked. The store's own quota still limits the real prompt |
 | Send a test notification | Posts a local notification on the app's channel, with an empty payload so a tap only opens the app. Says so when notifications are off |
 | Running config | Backend (sample data, fake or the server URL) and version. Tap copies, for bug reports |
+| Allow full-screen ads now | Sets the ad pacing to "first seen one day ago" with no last interstitial, no ad-free time and no offer today, then preloads. The next exit that may show an interstitial shows it. The message says what is still needed (time on the screen, a touch) and when the server turns interstitials off (verified 2026-11-30, see `admob-ads-launch`) |
+| Reset ad pacing | As on a new install: the first day without interstitials starts now |
 
 Give each once-only store an interface method `Future<void> clear()` that never throws, and test it on the real store (claim, clear, claim again).
 
@@ -89,6 +91,7 @@ Add a footer that says what cannot be reset: OS permissions, system toggles and 
 ## 3. Gotchas
 
 - **Hot reload a `flutter run` started in the background.** It has no stdin for `r`. Send `kill -USR1 <pid>` for hot reload and `kill -USR2 <pid>` for hot restart, with the pid from `pgrep -f "flutter_tools.snapshot run"` (verified 2026-11-29, Flutter 3.50).
+- **Never run two `flutter build` at once in one project.** Two profile builds that overlapped (the first started before an edit, the second after) left the old compiled Dart in place: later builds said "Built" but kept the old APK, even after `touch`, and the phone showed the old text. Deleting `.dart_tool/flutter_build/<hash>` was not enough, because Gradle still saw its Flutter task as up to date. Deleting `build/app/intermediates/flutter/<mode>` made it compile again (seen 2026-11-30, Flutter 3.50). Check the APK's modified time after a build that should have changed it.
 - **A fresh install has no notification permission** on Android 13 and later. To test the notification action without the prompt: `adb shell pm grant <applicationId> android.permission.POST_NOTIFICATIONS`.
 
 - **Do not `ref.invalidate` a notifier someone captured.** If a long-lived object (a sync engine, a service) took `ref.read(provider.notifier)` once, invalidating builds a new notifier. The old one keeps getting calls with `ref.mounted == false`, and every note it receives is dropped silently. Give the notifier a `reset()` that clears storage and sets `state` in place. Set `state` first, so the UI matches even when a storage delete throws.
