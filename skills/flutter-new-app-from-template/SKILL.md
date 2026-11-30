@@ -1,0 +1,47 @@
+---
+name: flutter-new-app-from-template
+description: Start a new Flutter app (Android, iOS, web) from the owner's Flutter App Template instead of `flutter create`, so it begins with layers, feature switches, l10n, splash, settings, ads, purchases, accounts, push, links and the release tools already wired. Covers making the repo from the template, renaming ids once with tool/new_app.sh, choosing ids that stores never let change, keeping only the features the app uses, filling .env with public values, and what to set up next. Use when the owner says "start a new app", "new Flutter project", "reuse the template project", or "dùng lại project template".
+---
+
+# New Flutter app from the template
+
+The template: GitHub `Fluttee/Flutter-App-Template` (a template repository). Its `docs/NEW_APP.md`, `FEATURES.md`, `README.md` and `AGENTS.md` are the source of truth: read them in the new repo and follow them over this summary. Written 2026-11-30 from those docs; the flow was not re-run for this skill.
+
+## 1. Ask first
+
+The ids never change after the first store upload (Play and the App Store refuse it). Before anything, confirm with the owner:
+
+- the Dart name in snake_case (`<dart_name>`, e.g. `habit_log`), not a Dart, Java or Kotlin keyword and not a package the app depends on;
+- the org prefix (`<org>`, e.g. `com.example`);
+- the display name (`"<App Name>"`), without `" \ & < > { }` or a leading `@` or `?`;
+- the repo owner, name and visibility.
+
+Android gets `<org>.<dart_name>`. Apple ids cannot hold `_`, so iOS and macOS get `<org>.<dartName>` in camelCase.
+
+## 2. Make the repo and rename once
+
+```sh
+gh repo create <owner>/<repo> --private --template Fluttee/Flutter-App-Template --clone
+cd <repo>
+tool/new_app.sh <dart_name> <org> "<App Name>"
+git diff            # review, then commit
+```
+
+- `new_app.sh` needs a clean tree and runs once. It ends by listing any file that still holds a template id and fails if one is left. Undo a half run with `git restore . && git clean -fd`.
+- It runs `package_rename` through `dart pub global`, so the app gets no extra dependency.
+
+## 3. Make it the app's own
+
+1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove the packages and native parts of the others, row by row in `FEATURES.md`. Do it before the first release: an unused SDK still ships and can still need store forms.
+2. Fill `.env` from `.env.example` with **public client values only** (URLs, publishable keys, ad unit ids). `.env` is bundled into the app and tracked. Never a secret, a service role key or a signing key.
+3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app.
+4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright.
+5. Before the first real screen, pick state management with `flutter-state-management-choice` (`docs/STATE_MANAGEMENT.md`).
+6. Icon and splash: `assets/branding/README.md`, then `tool/branding.sh`.
+7. Refresh the copied skills with `tool/sync_skills.sh` when 1AppFlow has newer ones (it copies 1AppFlow's committed HEAD, the list is `.claude/skills/SKILLS.txt`).
+
+## Working in it
+
+- `dart analyze`, not `flutter analyze`: only the first runs the `import_rules` plugin that enforces the layers (`flutter-layer-import-rules`).
+- `flutter run --dart-define=SAMPLE_DATA=true` runs with everything in memory, no `.env` needed.
+- A new service or feature switch follows the steps in `AGENTS.md` (interface in domain, adapter in data, wiring in app, a `FEATURES.md` row).
