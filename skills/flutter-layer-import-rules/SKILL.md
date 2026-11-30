@@ -7,7 +7,7 @@ description: Enforce layer boundaries in a Flutter or Dart app with an analyzer 
 
 A folder convention (domain / data / presentation) erodes quietly: one screen imports the backend SDK and the vendor is locked in again. An analyzer plugin turns the convention into an error.
 
-Verified on 2026-11-09 with Flutter 3.47.7 (Dart 3.13) and `import_rules` 0.0.8.
+Verified on 2026-11-09 with Flutter 3.47.7 (Dart 3.13) and `import_rules` 0.0.8. Rechecked on 2026-11-30 with Flutter 3.50.1 (Dart 3.14) and `import_rules` 0.0.9.
 
 ## Activation triggers
 
@@ -58,6 +58,7 @@ import_rules:
 - **An invalid rules file fails silently:** the plugin swallows the `FormatException` and loads no rules. Always run a mutation check after editing rules.
 - **Only `import` directives are checked, not `export`** (`import_rules` 0.0.8 registers `addImportDirective` only). A file can still re-export a vendor SDK or a data file; catch that in review.
 - **Cover every layer, not only screens.** Target `lib/**` for the "no data imports" rule (excluding `data/` and the wiring file), otherwise `main.dart` and `core/` slip through; add `data -> presentation` and `core -> data/presentation` rules too.
+- **Files in `analyzer: exclude` are not checked either.** Old templates exclude `**/*_state.dart`, `**/*_event.dart`, `**/config/*` and `**/di/*` as "generated"; a hand-written `domain/x_state.dart` importing Flutter got no violation until the pattern was removed, and a file under an excluded `l10n/` folder still gets none. Keep `exclude` to generated suffixes (`*.g.dart`, `*.freezed.dart`, `*.config.dart`, ...) and generated folders.
 - **Imports of packages not in pubspec are not checked** by the rule (the analyzer still reports `uri_does_not_exist`). To test a vendor rule before the vendor is installed, temporarily add an installed package to `disallow`.
 - The first analysis after adding the plugin took about 110s (plugin build); later runs are normal.
 - After editing the `plugins:` section, restart the IDE analysis server.
