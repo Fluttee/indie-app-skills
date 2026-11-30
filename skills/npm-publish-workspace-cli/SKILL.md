@@ -54,6 +54,24 @@ cd <empty-dir> && npm i --no-save <tmp>/<pkg>-<ver>.tgz
 For an MCP stdio server, pipe one `initialize` JSON-RPC line into the bin and
 check `serverInfo` comes back.
 
+## First publish with passkey 2FA
+
+Verified 2026-11-30 with npm 10.9.9 on macOS.
+
+- An account whose 2FA is a passkey or security key has no OTP code, so
+  `--otp` cannot be used. npm then authenticates through the browser, but only
+  when stdin and stdout are a TTY. Without a TTY (agent shell, CI, piped
+  output) it fails with `EOTP` and prints no link.
+- From a non-interactive shell, wrap it in a pseudo-terminal and keep stdin
+  open: `sleep 900 | script -q /dev/null sh -c 'npm publish <tgz> --access public'`.
+  npm prints `Authenticate your account at: https://www.npmjs.com/auth/cli/<id>`
+  and polls until the passkey is confirmed in the browser.
+- One approval covered a second `npm publish` run right after it.
+- After `+ <name>@<version>`, the registry can take a few minutes to serve the
+  new version: `npx <name>@<version>` gives `ETARGET` until then. Wait for
+  `dist-tags.latest` on `https://registry.npmjs.org/<name>` before testing or
+  pushing a release tag.
+
 ## Tag-triggered publishing (trusted publishing)
 
 - Workflow on `push: tags: ["v*"]` with `permissions: id-token: write`; build,
