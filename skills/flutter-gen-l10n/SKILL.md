@@ -54,7 +54,8 @@ Core and domain return an enum or a kind (a rule broken, a notice, a result), ne
 
 - One key per full sentence with placeholders; never concatenate translated pieces (word order changes).
 - Plurals per CLDR: ru `one few many other`, ar `zero one two few many other`, fr/es/pt/de/hi `one other`, zh/ja/ko/vi/id `other` only. Every plural keeps `other`.
-- Do not put `=1{...}` and `one{...}` in the same plural: gen-l10n maps both to the same `one` case and only one survives (seen 2026-11-09 in de, hi and ru drafts). Pick one.
+- Do not put `=1{...}` and `one{...}` in the same plural: gen-l10n maps both to the same `one` case and only one survives (seen 2026-11-09 in de, hi and ru drafts). Pick one. gen-l10n prints "The plural part specified below is overridden by a later plural part" for it (Flutter 3.50.1, 2026-12-01). In ru, `one` already covers 1 (and 21, 31): write the 1 case there.
+- Two plurals in one message (`{a, plural, ...} {b, plural, ...}`) generate fine (Flutter 3.50.1, 2026-12-01).
 - A lone ASCII `'` starts ICU quoting and can swallow a `{placeholder}`. Use the typographic `’` in text (French `l’image`).
 - Placeholders of a plural need `"type": "int"` in the template's `@key`.
 - Add an `@key` `description` for every one-word label, verb vs noun, and what a placeholder holds: translators (human or model) read it.

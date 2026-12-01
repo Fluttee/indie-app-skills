@@ -34,6 +34,7 @@ A proposal is ready only when it names the code behind the text (`path:line`) an
 - **Facts**: find the constant, rule, default or payload behind the sentence. Check whether the old text was already wrong.
 - **Concepts**: one word per concept; do not merge two because they look alike.
 - **Screen context**: open the widget or page. Does the new text duplicate a neighbour, or did it carry context nothing else gives (where a button goes, what is sent, which device)?
+- **Picked mockups**: removing a heading, a hint or a footer changes the screen layout, not only the text. Check the design files for the string first; if a picked mockup has it, ask the owner instead of dropping it (seen 2026-12-01: a heading and a hint dropped as "repeats" were both in the approved mockup).
 - **Platforms**: does the sentence hold on every platform that shows it?
 - **Owner decisions**: search docs (feature plans too), TODO files and commit messages for the string before "fixing" it. A text that looks odd may be a deliberate choice (for example matching the store listing and its screenshots).
 - **OS labels**: quote the current name of OS settings (see `macos-login-items-path`).
