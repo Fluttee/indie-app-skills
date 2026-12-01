@@ -39,7 +39,12 @@ final theme = pw.ThemeData.withFont(
 
 ## 3. Scripts the `pdf` package cannot draw
 
-The package does not shape text. Arabic, Hebrew (right to left), Devanagari, Thai and other scripts that join or reorder letters come out wrong even with the right font. Options: leave such user text out (say so in the report), or draw it in Flutter and embed it as an image. Emoji have no color font: strip them.
+The package has no general shaping engine (no HarfBuzz). It only has:
+
+- Arabic letter forms (`src/pdf/font/arabic.dart`, mapped to Presentation Forms) and bidi reordering (`bidi_utils.dart`), used only when the text widget has `textDirection: pw.TextDirection.rtl`. So Arabic and Hebrew can work per text block with an RTL direction and a font that has those glyphs. Not verified visually yet.
+- Nothing for Devanagari, Bengali, Tamil and other Indic scripts (vowel signs that move before the consonant, conjuncts), or for Thai and Khmer mark stacking: they come out wrong even with the right font.
+
+Options for unsupported scripts: leave such user text out (say so in the report), or draw it in Flutter (`dart:ui` paragraph, shaped by the engine) and embed it as an image. Emoji have no color font: strip them.
 
 `pw.Font.helvetica()` (the default) covers Latin-1 only: curly quotes, `…` and most Unicode print "Unable to find a font to draw" and draw nothing. Fine for tests, never for output.
 
