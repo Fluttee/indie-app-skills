@@ -27,3 +27,15 @@ What an owner needs to post each kind of item without asking. Each line says whe
 ## Zalo
 
 - Personal messages only, to people who already used the app. One message each, no broadcast to strangers.
+
+## Posting by API (for a tool that posts for the owner)
+
+Read 2026-12-01. These are why the queue keeps "owner posts, ticks done" as the default.
+
+- **Facebook groups:** no API. Meta removed the Groups API from 2024-04-22 (TechCrunch 2024-02-05; Meta's own changelog not read). Groups stay manual.
+- **TikTok Content Posting API:** an unaudited client can only post private videos, for at most 5 users per 24 hours. Public posts need TikTok's audit (developers.tiktok.com, Direct Post reference). No audit timeline is published.
+- **YouTube Data API `videos.insert`:** uploads from an unverified API project created after 2020-07-28 are locked to private until the project passes an audit (developers.google.com, videos.insert). The upload quota cost differs between Google pages: check the Quotas page.
+- **Threads:** up to 250 API posts per 24 hours (Threads API docs). Whether app review is needed: unverified.
+- **Reddit:** new API access needs Reddit's approval (blogs only, unverified on Reddit's pages).
+- **X:** pay per use, posts with a link cost more (the post price is only on third-party pages, unverified).
+- **Installs per `utm_source` on Play:** shown in Play Console store listing reports. No API or bulk report found that splits by UTM (unverified that none exists): ask the owner for a screenshot or type the numbers in.
