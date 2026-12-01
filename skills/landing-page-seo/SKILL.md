@@ -84,6 +84,7 @@ Fixes in code:
 Details and commands: [references/performance.md](references/performance.md).
 
 - Animated GIF in the hero is usually the LCP element. Replace it with `<video autoplay muted loop playsinline poster>` and WebM plus MP4 sources (a 2 MB GIF became 113 KB WebM and 241 KB MP4). Pause for `prefers-reduced-motion`. Keep the GIF file if external lists link to it.
+- A YouTube embed in place of a self-hosted video: load it only once half of it is on screen, keep YouTube's controls (fullscreen), leave it out of any lightbox. Recipe in references/performance.md.
 - Self-host web fonts (woff2, only used weights and subsets, `font-display: swap`, preload the 2 to 4 files the hero needs). Removes the render-blocking Google Fonts request and a third-party connection.
 - Give every image `width` and `height`, `loading="lazy"` below the fold.
 - Read the site's CSP (`_headers`, meta tag) before choosing hero media. With `default-src 'none'` and no `media-src`, `<video>` is blocked; with `img-src 'self'`, `data:` images are too; `style-src 'self'` blocks every `style=""` attribute, and `script-src 'self'` blocks inline scripts but not a `type="application/ld+json"` block, which is never run (from the CSP rules; no browser console check yet). Under such a CSP an app UI in the hero can be drawn in HTML and CSS (rows, chips, a picker) with a CSS keyframe for motion, which needs no media and no image weight. Otherwise add `media-src 'self'` with the video.

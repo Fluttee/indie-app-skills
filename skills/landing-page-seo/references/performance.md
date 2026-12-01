@@ -54,6 +54,19 @@ Reduced motion, null-safe and Promise-safe:
 
 Keep the original GIF in the repo when awesome lists or store pages use it as a screenshot.
 
+## A YouTube embed instead of the self-hosted video
+
+Use it when the owner wants the page to send views to a channel (for example the same clip uploaded as a Short). Checked in desktop Chrome on 2026-12-01 unless marked otherwise.
+
+- Use `https://www.youtube.com/embed/<id>`, not `youtube-nocookie.com`, when views should count. Whether the privacy-enhanced host counts views is not verified, so it is the safe choice only when views do not matter.
+- Silent loop: `?autoplay=1&mute=1&loop=1&playlist=<id>&playsinline=1&rel=0`. `loop` needs `playlist` set to the same id (from the IFrame player docs).
+- Keep the player controls. `controls=0` still shows the title, channel avatar, the previous/pause/next buttons and the logo for about 2 s at start and on hover, and it removes the fullscreen button, so the visitor can no longer zoom. YouTube's terms do not allow covering that UI.
+- A click inside the cross-origin iframe never reaches the page's handlers, so a lightbox cannot open from it. Leave that card out of the lightbox's slide list (`cards.filter((c) => c.querySelector('img, video'))`) so slide indexes still match the other cards.
+- YouTube's API policies allow autoplay only when at least half the player is on screen (policy text, not enforced by the player). Put the URL in `data-src` and set `src` from an `IntersectionObserver` once the ratio is 0.5, or the visible part is half of `rootBounds.height` for a screen shorter than the player. Drop `autoplay` from the URL under `prefers-reduced-motion`. Without `IntersectionObserver` set it at once. Checked: no load with 120 px of a 480 px player on screen, load at 320 px.
+- Until `src` is set the iframe is empty, so give it the poster as a CSS background (`background: <color> url("<poster>.webp") center / cover`). A `<noscript>` link to the video on top covers visitors without JS.
+- Auto-generated captions such as "[Music]" can show for viewers whose YouTube or OS caption setting is on. `cc_load_policy=0` is not documented (only `1` is). Unpublishing the auto captions in YouTube Studio should stop it (not verified).
+- Keep the MP4 and its code in the repo if the owner may switch back. In `VideoObject` add `embedUrl` next to `contentUrl` (see structured-data.md).
+
 ## Self-host Google Fonts
 
 1. Fetch the CSS with a modern browser User-Agent so Google returns woff2 with `unicode-range` per subset:
