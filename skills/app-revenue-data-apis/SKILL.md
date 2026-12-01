@@ -50,6 +50,18 @@ If every customer invites **one** service account email, the server cannot tell 
 - **IAP:** RevenueCat revenue is gross. Store reports are net proceeds. Pick one as the source of truth.
 - **Timezones differ per source** (AdMob account or Los Angeles, GA4 property, RevenueCat UTC, Play vitals daily = Los Angeles). Store the timezone with each daily row.
 - **Re-fetch the last 7 to 30 days** on every run: AdMob and stores revise recent days. Upsert on a unique key.
+- **Per-user ratios across sources:** revenue per user and impressions per user divide ad revenue (AdMob) by users (GA4). If AdMob has a platform the GA4 streams do not cover (an iOS app with no iOS stream), the ratio is inflated. Show "–" with the reason, not a number (decided 2026-12-01).
+- **Crash-free from GA4** (`crashAffectedUsers` per day ÷ daily users) is crash-free **user-days**, not Crashlytics' crash-free users over the window. Name it so, or users compare it with the Crashlytics figure and see a mismatch.
+
+Console vs file comparisons for Play and App Store (which columns match the console, which do not): see references/sources.md, checked 2026-12-01.
+
+### Showing numbers that may still change
+
+Decided and tested 2026-12-01 in one dashboard (rendering only, no source behavior):
+
+- Grey a window total and its change when **any** day in the window is not final, not only the last one: a 7-day total with one open day in the middle can still move.
+- A share (conversion rate, crash-free rate) changes in **percentage points** ("+1.2 pts"), not percent of a percent.
+- Alerts on small counts: a Poisson test alone flags 3 uninstalls against an expected 1. Also require the count to be at least 2× the expected value. For a rate fall (Wilson interval), also require a relative fall of at least 10%: on large samples a 2% fall is significant but not worth an alert.
 
 ## 4. Fetching daily rows correctly
 
