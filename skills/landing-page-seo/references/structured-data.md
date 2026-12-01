@@ -108,7 +108,7 @@ Add it to the same `@graph` when the page shows the video itself. Google lists `
 
 Use the poster as `thumbnailUrl`, and a versioned file name for both, since assets are usually cached for days.
 
-When the page shows the same clip as a YouTube embed, add `"embedUrl": "https://www.youtube.com/embed/<id>"` and keep `contentUrl` if the MP4 is still hosted. Google accepts either field and both together (from Google's video structured data docs; the Rich Results Test was not rerun with `embedUrl` yet).
+When the page shows the same clip as a YouTube embed, add `"embedUrl": "https://www.youtube.com/embed/<id>"` and keep `contentUrl` if the MP4 is still hosted. Google accepts either field and both together: checked 2026-12-01 in the Rich Results Test on a live page, still a valid "Videos" item with no issues.
 
 ## Do not
 
