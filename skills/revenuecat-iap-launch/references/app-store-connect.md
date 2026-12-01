@@ -41,6 +41,16 @@ Cancelling a submission (App Review > the submission > Cancel Submission) pulls 
 3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
 
+## Rejections around purchases
+
+From third-party release notes, collected 2026-12-01, not seen in a rejection here yet:
+
+- **Guideline 3.1.2(c), missing Terms of Use**: Apple wants the EULA link in the **App Store metadata**, not only on the paywall. Add it to the description of **every** localization, with the Privacy Policy link and each plan's title, length, price, trial and auto-renew terms. Apple's standard EULA works as the link: `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`. The description can be edited while the version waits for review.
+- **Guideline 2.1(b), purchases not submitted**: the version went alone, the products stayed Ready to Submit. Cancel and redo the full draft as above. A new build is not needed unless the code changed.
+- The description, the terms page and the paywall must name the same plans as App Store Connect. No "no subscription" while selling one, no Lifetime tier that does not exist: a product ID missing from the store is dropped from the offering without an error, so the paywall shows one plan fewer than the text promises.
+- `curl` getting 403 on the whole terms site, home page included, is usually bot blocking, not a dead link. Open it in a browser before changing it.
+- Reply to App Review after the fix is submitted, not before. If they ask for a recording, show the paywall with every plan's title, length, price and the Terms and Privacy links.
+
 ## Prices in other storefronts (checked Nov 2026)
 
 When the base country is a low-price currency, Apple's calculated prices snap to the nearest standard tier abroad. Two plans that differ at home can land on the same tier: a 1:2 weekly/monthly pair in a cheap currency showed $0.99 for both in the US and the same price in 153 of 175 storefronts.

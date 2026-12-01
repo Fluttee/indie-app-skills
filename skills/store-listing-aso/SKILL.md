@@ -1,6 +1,6 @@
 ---
 name: store-listing-aso
-description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety (collected vs shared, the end-to-end encryption exemption, the Delete account URL page), whether to add other-language listings, App Store header and search results creative assets (sizes, safe areas, rendering a looping header video), and the crops of the Play feature graphic and the website share image (og:image) in Play search and Facebook previews. Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "the feature graphic or share image is cut off", "check Play Console", or before and after a release.
+description: Audit and improve a mobile app's store listing on Google Play and the App Store (ASO), produce captioned marketing screenshots from real app captures, and check Play Console for pending work before and after a listing change. Covers title, short and full description keywords, competitor comparison, screenshot lineup and captions, store size and framing rules, rendering screenshots with HTML and headless Chrome, capturing a clean simulator (status bar, demo data, ads and paywall off), Publishing overview and managed publishing, trader status, tags, contact details, Data safety (collected vs shared, the end-to-end encryption exemption, the Delete account URL page), whether to add other-language listings, App Store header and search results creative assets (sizes, safe areas, rendering a looping header video), the crops of the Play feature graphic and the website share image (og:image) in Play search and Facebook previews, App Store keyword field and extra storefront localizations, Play metadata policy, Android vitals thresholds, and what blocks a first App Store submission. Use when the user asks "optimize my store listing", "why doesn't my app show up in Play search", "make store screenshots", "redo the screenshots with captions", "design the App Store header", "the feature graphic or share image is cut off", "check Play Console", "what blocks my first App Store submission", or before and after a release.
 ---
 
 # Store listing and ASO
@@ -47,6 +47,7 @@ Zero ratings with a review prompt in the code: break the prompt's analytics even
 - **Short description** (Play 80) or **subtitle** (App Store 30): use nearly all of it, keyword first, a concrete benefit.
 - **Full description** (Play 4,000): Play indexes it for search. Aim for 2,500 to 3,500 characters, short sections with plain uppercase headings and bullet lines, keywords placed naturally, a data source line and a disclaimer when the content comes from an authority the app is not affiliated with. The App Store does not index the description; use the 100-character keyword field there instead (comma separated, no spaces, no words already in the name).
 - The App Store keyword field counts characters, not bytes: a 99-character Vietnamese set (about 125 UTF-8 bytes) saved fine in 11/2026. It can only be edited while a version is being prepared, not while one waits for review.
+- Keyword field rules, the extra localizations each App Store storefront lists, Play's title and screenshot policy, and Android vitals thresholds: [references/store-rules.md](references/store-rules.md). Check the title and short description against Play's policy (no emoji, ALL CAPS, "#1", "Best", "Free", "% off") before showing the draft.
 - **What's new** (Play 500 characters per language, App Store 4,000): keep it general, one to three short lines on what got better for the user (for example "Faster access to your lessons, smoother reminders and small fixes"). Do not list every change. Put the detailed list in a changelog (a website page or an in-app screen) and let the store text point there, so curious users visit the app or site instead of reading it all on the store. This is the owner's rule from 11/2026. Its effect on conversion has not been measured.
 - Do not mention features hidden behind flags, future data, or exact dates that are not published.
 - Show the user the full text with character counts and wait for approval. An approval of the text is not permission to paste it (see Approval points).
@@ -81,6 +82,8 @@ Data safety answers and the Delete account URL page: [references/data-safety.md]
 
 First release on a new personal Play account (closed test of 12 testers for 14 days) and the foreground service declaration: [references/play-first-release.md](references/play-first-release.md).
 
+First App Store submission (version page items that block Submit, first-upload binary rejections): [references/app-store-first-release.md](references/app-store-first-release.md).
+
 ### 5. Follow-up
 
 - Measure 2 to 4 weeks after the change: store listing visitors, install conversion, search ranking for the target keywords. Do not run a store listing experiment before there is enough traffic (a few hundred visitors per variant).
@@ -90,6 +93,7 @@ First release on a new personal Play account (closed test of 12 testers for 14 d
 - In the audit, check whether another app in the results uses the exact same title. Two identical titles split the clicks, and the one with more ratings ranks first.
 - Other languages: add a listing only when the app itself supports that language. A translated listing for a single-language app brings installs that uninstall and rate low, and it replaces the default listing for users whose phone is set to that language. Custom store listings per traffic source are a better next step.
 - Keep the website's in-app screenshot gallery in sync with new captures (landing-page-seo).
+- Before blaming the listing for a Play ranking drop, check Android vitals: over 1.09% crash rate or 0.47% ANR rate across devices in the last 28 days lowers visibility (details in [references/store-rules.md](references/store-rules.md)).
 
 ## Evidence rules
 
