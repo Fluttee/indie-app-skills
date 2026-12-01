@@ -1,0 +1,46 @@
+---
+name: ui-text-review
+description: How to review and shorten user-facing text (app strings, l10n files, landing pages, emails) without making it wrong. Lists the ways "shorter" edits broke meaning in a real multi-project review, and the checks against code, screen and owner decisions that each proposal needs before anyone applies it. Use before proposing or applying copy edits, anti-"AI slop" text passes, or bulk wording rules across l10n files.
+---
+
+# Reviewing UI text without breaking it
+
+From a text review of several apps and sites (Flutter, macOS SwiftUI, Astro, a TypeScript dashboard) on 2026-11-28, then an audit on 2026-12-01 of what other sessions applied from it. The review looked at wording only. The audit found no rule-breaking errors left in code, but about ten edits that dropped information or became ambiguous, plus several proposals that were simply false and were stopped only because the applying session checked the code.
+
+## Rule: every proposal carries evidence
+
+A proposal is ready only when it names the code behind the text (`path:line`) and says what it checked. Sessions apply proposals literally, so an unchecked proposal becomes a bug.
+
+## Failure patterns seen (all verified in the audit)
+
+1. **Rule stated as absolute, code says otherwise**: "No, every day counts" while the config had required days plus optional days. Read the constants before writing any rule, count or duration.
+2. **"Consistency" rename merging two concepts**: a group of people and a time round were renamed to one word.
+3. **Dropping a word that carried meaning**: removing "your" where it meant device time vs server time; removing "on this server" turned an operator error into one the user reads as "set up my email".
+4. **Dropping the word that disambiguates**: removing an imperative ("Hãy") left "Cài đặt để tiếp tục", where "Cài đặt" is also the Settings tab.
+5. **Removing a "repeats the button" footer that was the only disclosure**: "Check for Updates" only opened a web page, and the bug report silently pre-filled device details. The footer said both.
+6. **Merging warnings into one constant and keeping only half**: an estimate caveat said both "misses some purchases" and "may count test ones"; the shared constant kept only the second.
+7. **Absolute words that are false on some platforms**: "Receive only" for images, while phones could still send them by hand.
+8. **Headlines that become puns**: "Ôn đúng chỗ hay sai" reads as "right or wrong".
+9. **Stale facts kept while shortening**: a privacy note listed two fields; the payload sent seven. Shortening is the moment to re-check the claim.
+10. **Proposals based on an old file version** or on a key that was already fixed.
+
+## Checks before proposing
+
+- **Facts**: find the constant, rule, default or payload behind the sentence. Check whether the old text was already wrong.
+- **Concepts**: one word per concept; do not merge two because they look alike.
+- **Screen context**: open the widget or page. Does the new text duplicate a neighbour, or did it carry context nothing else gives (where a button goes, what is sent, which device)?
+- **Platforms**: does the sentence hold on every platform that shows it?
+- **Owner decisions**: search docs, TODO files and commit messages for the string before "fixing" it. A text that looks odd may be a deliberate choice (for example matching the store listing and its screenshots).
+- **OS labels**: quote the current name of OS settings (see `macos-login-items-path`).
+- **Locales**: when the meaning changes, every locale changes; placeholders and plurals intact.
+- **Store assets**: if a string also appears in store screenshots or listings, say that the assets need regenerating.
+
+## Bulk rules (dropping "please", "your", imperatives)
+
+List every affected key, then check each one in context. A blanket rule is how items 3 and 4 above happened.
+
+## Output format that worked for the audit
+
+A table per project: verdict (WRONG, LOST, LOCALE, WORSE), commit, `path:line`, before, after, evidence with `path:line`, suggested fix. OK items only counted.
+
+The audit itself needs the same checks. Two of its findings were wrong when re-checked before fixing: a "lost" promise was a deliberate owner change that matched the store listing, and "an older build does not get it" was true (the receiver skips rows with an encryption version it does not know). Re-read the code and docs for each finding before fixing it.

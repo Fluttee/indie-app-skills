@@ -100,4 +100,4 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 - A notice already on screen keeps its language until it is rebuilt. A view model that stores the text: keep how to word it (the enum, or a `String Function(AppLocalizations)`) and re-word it from a `ref.listen` on the localizations provider, only while the shown text is still the one it made (not a server's words). Generated sample rows: rebuild them with the time they were first made, keeping pins and deletions by id
 - A web page the app serves (an OAuth loopback page): set `<html lang dir>`. `AppLocalizations.localeName` uses `_` (`pt_BR`); HTML wants `-`
 
-Not verified yet: OS setting labels quoted in text (for example macOS Login Items, iOS keyboard Full Access) in each language on real devices.
+Not verified yet: OS setting labels quoted in text (for example iOS keyboard Full Access) in each language on real devices. macOS Login Items names per locale: see `macos-login-items-path`.
