@@ -5,7 +5,7 @@ description: Make and share a PDF from a Flutter app with the `pdf` and `printin
 
 # Flutter PDF export
 
-Checked 2026-12-01 on Flutter 3.50.1, `pdf` 3.13.1, `printing` 5.15.1, `share_plus` 13. Verified: building, fonts from Google Fonts, Cyrillic through a Noto fallback, the widget tests below, and on a low-end Android phone (Galaxy A22): fonts download, build and `Printing.raster` of page 1 at 144 dpi took a few seconds. Share on that phone: the share sheet gets the file with its name, and the file is a valid PDF. Shaped text images (section 3) checked in a `flutter test` with Noto fonts registered: Devanagari conjuncts and pre-base vowels, Thai stacked marks, Arabic joining, Hebrew right to left all correct. Not verified yet: shaped text on a phone (system font fallback), the size of CJK font downloads over mobile data, iOS.
+Checked 2026-12-01 on Flutter 3.50.1, `pdf` 3.13.1, `printing` 5.15.1, `share_plus` 13. Verified: building, fonts from Google Fonts, Cyrillic through a Noto fallback, the widget tests below, and on a low-end Android phone (Galaxy A22): fonts download, build and `Printing.raster` of page 1 at 144 dpi took a few seconds. Share on that phone: the share sheet gets the file with its name, and the file is a valid PDF. Shaped text images (section 3) checked in a `flutter test` with Noto fonts registered: Devanagari conjuncts and pre-base vowels, Thai stacked marks, Arabic joining, Hebrew right to left all correct. Same on the Android phone with system font fallback (Devanagari, Arabic, Thai, Hebrew in a name, quotes and a table cell). Not verified yet: the size of CJK font downloads over mobile data, iOS.
 
 ## 1. Packages
 
