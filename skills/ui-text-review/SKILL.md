@@ -23,6 +23,11 @@ A proposal is ready only when it names the code behind the text (`path:line`) an
 8. **Headlines that become puns**: "Ôn đúng chỗ hay sai" reads as "right or wrong".
 9. **Stale facts kept while shortening**: a privacy note listed two fields; the payload sent seven. Shortening is the moment to re-check the claim.
 10. **Proposals based on an old file version** or on a key that was already fixed.
+11. **"Consistency" rename that overrides a planned name and promises the wrong target**: a support action named in the feature plan was renamed to "Sponsor <App>", while its link opened the repository page (which lists several funding options), not a sponsor page. Read the link target and the feature plan before renaming an action.
+12. **Telegraphic shortening**: "Pick sections, order and style. At least one stays on." and "every 15 s" mid-sentence read like notes, and translators copy the clipped tone. Shorter is not better when articles, a verb or a unit word go missing.
+13. **Shortening drops a qualifier from one half of a pair**: "RAM at most every 15 s and processes every 60 s" now states an exact period for the second part. Keep qualifiers on every item they apply to.
+14. **Clunky "fix" of a mixed-language label**: after a section became "Top <items>" in Vietnamese, "Number of top apps" turned into "Số mục trong Top ứng dụng". Name what the setting controls ("Số ứng dụng hiển thị") instead of echoing the section title.
+15. **Literal translation of "top"**: zh-Hans "顶级" means "top-level, elite", not "using the most". For ranked lists use 排行 (用户排行, 进程排行), or 显示的…数量 for counts.
 
 ## Checks before proposing
 
@@ -30,9 +35,9 @@ A proposal is ready only when it names the code behind the text (`path:line`) an
 - **Concepts**: one word per concept; do not merge two because they look alike.
 - **Screen context**: open the widget or page. Does the new text duplicate a neighbour, or did it carry context nothing else gives (where a button goes, what is sent, which device)?
 - **Platforms**: does the sentence hold on every platform that shows it?
-- **Owner decisions**: search docs, TODO files and commit messages for the string before "fixing" it. A text that looks odd may be a deliberate choice (for example matching the store listing and its screenshots).
+- **Owner decisions**: search docs (feature plans too), TODO files and commit messages for the string before "fixing" it. A text that looks odd may be a deliberate choice (for example matching the store listing and its screenshots).
 - **OS labels**: quote the current name of OS settings (see `macos-login-items-path`).
-- **Locales**: when the meaning changes, every locale changes; placeholders and plurals intact.
+- **Locales**: when the meaning changes, every locale changes; placeholders and plurals intact. A number placeholder next to a noun ("the last {n} days") needs an ICU plural even when today's value gives one form only: the value can come from config and change.
 - **Store assets**: if a string also appears in store screenshots or listings, say that the assets need regenerating.
 
 ## Bulk rules (dropping "please", "your", imperatives)
