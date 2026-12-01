@@ -57,3 +57,5 @@ Checked 2026-11-29 on a Facebook group post with a 15 s video.
 4. Never read or capture anything outside the post (chat windows, notifications).
 
 Not verified: TikTok photo posts (the photo viewer capture still works there, the raw image step is untested).
+
+Checked 2026-12-01 on TikTok web: a `/@<user>/photo/<id>` link taken from a search result opened an unrelated video instead (2 of 2 tries). `/@<user>/video/<id>` links opened fine. Not verified: whether the same photo post opens from the account's own profile grid.
