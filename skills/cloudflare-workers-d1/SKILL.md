@@ -100,6 +100,7 @@ Checked 2026-11-23 with jose 6.2.15, tests with a local key set and a stubbed ce
 - Restrict the Access login methods to ones with verified emails (One-time PIN, Google, GitHub); the JWT has no `email_verified` claim.
 - Allow a dev bypass only on `localhost` **and** only when Access is not configured. Log the jose error `code` on refusal, never the token.
 - Access turned on from the Worker's own **Access** tab (dashboard, Workers, the Worker, Access) is a "Worker Access" policy, not an app you can list in Zero Trust (that list may ask for a plan first). To move to your own sign-in: "Manage access", scope **Previews only**: production becomes public, preview URLs keep Access (checked 2026-11-23). Switch only after your own sign-in works, then delete the Access env vars.
+- Pages behind Access plus a token API for an agent, without a domain: deploy one code base as two Workers instead of a path Bypass on `*.workers.dev` (that Bypass was never verified). Top level `<app>` with var `ROLE=web`, a wrangler env `api` (`<app>-api`) with `ROLE=api`. The entry dispatches on `ROLE` to two separate Hono apps, each with only its own routes, and returns 500 for any other value. Secrets go per Worker (`--env=""` or `--env api`), `preview_urls: false` on both. An env does not inherit `vars`, `d1_databases` or `r2_buckets`: repeat them, including the real `database_id` in both places. Checked 2026-12-01 with wrangler 4.166.0: both deployed, the token API answers, the pages return 403 until Access is set. Access on the web Worker itself is **not verified** yet.
 
 ## 8. Setting secrets safely
 
@@ -107,6 +108,8 @@ Checked 2026-11-23 with wrangler 4.166.0.
 
 - With any `env` block in `wrangler.jsonc`, pass `--env=""` for the top level, and keep it empty: a value typed there is read as an environment name, the command fails, and the value lands in the wrangler log under `~/Library/Preferences/.wrangler/logs/` (macOS). Delete that log and rotate the secret.
 - Safest: run `npx wrangler secret put NAME --env=""` in a real terminal and paste at the hidden prompt. `pbpaste | wrangler secret put` works too, but copying the command itself replaces the clipboard, and wrangler then stores the command text and still prints Success. A later `invalid_client` from Google is the sign.
+- A token the Worker only compares: keep its SHA-256 as the secret, not the token. A script writes the token to a mode 600 file and prints only the hash: `node scripts/<make-token>.mjs | npx wrangler secret put <NAME>_SHA256 --env api`. Compare with `crypto.subtle.timingSafeEqual` on the hex strings. Checked 2026-12-01.
+- `wrangler d1 create` in a non-interactive shell prints the config snippet and does not add it (the prompt falls back to "no"): paste the `database_id` yourself.
 - Google OAuth client secrets are shown only at creation; later you can only "Add secret" and disable or delete the old one, so rotating costs no downtime.
 
 ## 9. Own sessions in D1 that renew while in use
