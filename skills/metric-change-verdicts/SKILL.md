@@ -1,0 +1,84 @@
+---
+name: metric-change-verdicts
+description: How to turn "this period vs the period before" numbers (users, new users, revenue, ad impressions) into an honest word like "Up 57%", "Not clear yet" or "Too small to call" on an analytics dashboard or report, plus the chart and data rules that keep it honest. Use when building a dashboard headline, KPI tiles with change arrows, a weekly report email, or any "what changed" summary over daily app metrics.
+---
+
+# Honest change verdicts for daily metrics
+
+Decided and built on 2026-12-02 for a dashboard over GA4, AdMob and store data (two small apps, a few hundred users a month), after a design review and a second opinion. Verified by unit tests and by running it on one real data set. The thresholds are decisions, not tuned on many apps: mark them as such if you reuse them.
+
+## Why a raw percent lies
+
+- Small counts swing: 3 to 6 users is "+100%" and means nothing.
+- The newest days are not final (GA4 settles in about 2 to 3 days, AdMob and stores lag too), so the latest period looks lower than it is.
+- A source connected mid-window makes the earlier period look tiny: "Ads shown up 8.6×" when AdMob only had half the window.
+- Ad impressions are bursty: one big day makes the whole period look up.
+
+## The ladder (counts: users, new users, impressions)
+
+Apply in order, first match wins:
+
+1. Before or now is missing, or the earlier window is not fully loaded: say "Not enough history to compare" (never compute a change).
+2. `before + now < 100`: "Too small to call".
+3. `|change| < 10%`: "About the same".
+4. Poisson z test, `z = |now - before| / sqrt(now + before)`; `z < 3`: "Not clear yet".
+5. Bursty counts (impressions): split each period into two halves; both halves must move the same way, else "Not clear yet".
+6. A drop while the latest day is still open: "Not clear yet" (it may fill in).
+7. Otherwise "Up X%" / "Down X%". From 2× use "Up 3.1×"; from 0 say "Up from 0". Mark it strong when the change is at least 25%.
+
+## Money
+
+- Floor: about 1 USD per 7 days of range. Both periods under it: "Too small to call".
+- Money needs a backing count that moved the same way (impressions for ad revenue, else users). Revenue up while impressions are down is "Not clear yet": it is usually one high eCPM day.
+- Leave out estimates that can include test purchases (for example the GA4 in-app purchase estimate) when a store figure exists, and say so in a footnote.
+
+## Showing the call on a tile
+
+Readers want how much it moved, not the number before (owner feedback, 2026-12-02). So a tile always shows the change ("↑ 42%", "↓ 17%", "↑ 3.1×", "New") and the call only sets its color: full green or red when called, the same color faint for anything not called (under the flat threshold, may be chance, too small), grey only at 0%. The owner rejected grey for "about the same": not sure means faint, not grey. The reason and the number before go in a tooltip. Words like "Not clear yet" in place of the number were rejected. Edge cases: a move that rounds to "0%" gets no color; switch to "×" when the rounded percent reaches 100, so 1.996× is not shown as "↑ 100%".
+
+- On the web, faint can be `color-mix(in srgb, var(--good) 60%, transparent)`. Email clients do not support `color-mix`: use fixed faint hex colours, plus a dark-mode class with its own pair.
+- Week-by-week tables get a change column against the week before with the same rules (money backed by impressions when ads are counted, else weekly users, else new users; floor 1 USD a week). The running week gets no change: it is not a full week. A headline over the page speaks for the last full week. (Built 2026-12-02.)
+
+## Headline
+
+- One claim per group (users, money, ads), the strongest in that group, at most two claims.
+- Order by group priority, not by z: impressions always have the biggest z and would win every time.
+- Always include a strong drop.
+- Fallbacks: "No clear change." or "Too early to call." when every item is missing or open.
+
+## Unique users are not a sum of days
+
+- "Active users" for a period must be the distinct count for that window (GA4 7-day and 28-day active users), not the sum of daily users. Read the earlier period's count at the date 7 or 28 days before.
+- Adding per-app distinct counts counts one person in two apps twice: say it in a footnote.
+- Sum of daily users divided by distinct users gives "days each", a cheap stickiness number.
+
+## Data loading
+
+- To compare 28 days with the 28 before, load `2 × 28 + max source lag` days. Keep the sync backfill span separate from this load span so the sync does not start fetching twice as much.
+- Keep per-day `final` and `complete` flags through to the UI: marked open days, "not all loaded" for partial days.
+- In tables, a number that may still change keeps the normal text colour with a dotted underline and a "May still change" title; the note under the table says "Underlined numbers may still change". Grey read as wrong (owner, 2026-12-02); the underline itself is not yet checked with readers.
+
+## Charts
+
+- Line for "now vs before": solid line now, dashed line for the period before aligned day 1 to day 1, dotted segments and hollow dots for open days.
+- Straight segments, not curves: a smoothed curve draws values for times that were never counted. Bars only for a detailed one-period view.
+- Hover: a thin vertical line at the day, not a shaded column (that reads as a bar). The readout floats next to the pointer, one fact a line (day, value, the period before with its date). Readers found a fixed readout above the chart odd (checked with the owner 2026-12-02).
+- Floating readout pitfalls: give the box `width: max-content; max-width: 100%`, or its width is measured at the previous `left` and the flip-left decision flickers; clamp `left` to `[0, chartWidth - boxWidth]`, or it runs off the left edge on a phone; position it on pointerover too, not only pointermove.
+- Keep numbers in normal text color while the last days may change; say which days in the chart legend ("Nov 29 to Dec 1 may still change") with a dotted swatch. Greying the big numbers made them look broken, since the newest day is almost never final.
+- Put each caveat (estimates, currency conversion, double counting) under the chart it is about, not in a list under the page. If that chart is hidden (no data source), fall back to the page footer.
+- Money of a small app jumps (no sale for days, then one purchase): a line joining the days draws peaks that are not there. Draw this period as stacked daily bars (ads + in-app) and keep the period before as the dashed line over them; the readout lists each layer (owner approved 2026-12-02).
+- An axis top label ("$5.00") can contain the same text as a value: tests that check a value is gone must match the value's own markup, not the bare text.
+
+## Long tables
+
+- `position: sticky` on `thead th` sticks to the nearest scroll container. A table wrapped in `overflow-x: auto` (for phones) then never sticks to the page. Drop the wrapper's overflow on wide screens with a media query and keep the sideways scroll on phones only. An inner `max-height` scroll box is worse: it moves with the page and the header leaves the screen with it (checked in Chromium, 2026-12-02).
+- Give the sticky cells the card's background and an inset bottom shadow for the rule line, since `border-collapse` borders do not travel with sticky cells.
+
+## Tabs under a strict CSP (no new script)
+
+Metric tabs can be radio inputs plus CSS: `<input type="radio" id="m-users" name="focus" class="sr-only">` as siblings of the tab labels and chart panels, then `#m-users:checked ~ .charts .chart-users { display: block }`. Server-rendered, cacheable (no query per tab), keyboard usable with a `:focus-visible` ring on the label. Keep range (7 or 28 days) as a query value from a fixed set so the page cache keys stay bounded.
+
+## Not verified yet
+
+- The thresholds (100 total, 10%, z 3, 25%, 1 USD per week) on bigger apps.
+- Whether readers confuse "Active users 323" (distinct) with the chart's "70 a day" (daily average).
