@@ -123,7 +123,7 @@
     progress: '{done} of {total} posted',
     asks: 'Only you can do',
     dayTitle: '{weekday} {date}',
-    copyText: 'Copy post', copyComment: 'Copy first comment', copied: 'Copied',
+    copyText: 'Copy post', copyComment: 'Copy first comment', copyField: 'Copy {label}', copied: 'Copied',
     copyFailed: 'Copy blocked here, select the text and copy it',
     save: 'Save', saved: 'Saved', saveFailed: 'Could not save, long-press the image or video instead',
     markDone: 'Mark posted', done: 'Posted',
@@ -282,12 +282,21 @@
     }
 
     const actions = document.createElement('div'); actions.className = 'actions';
+    const copyLabel = (label) => fmt(UI.copyField, { label: String(label).toLocaleLowerCase() });
     if (p.text) {
-      const { wrap, pre } = block(UI.post, p.text); el.append(wrap);
-      const b = document.createElement('button'); b.className = 'act primary'; b.textContent = UI.copyText;
+      const { wrap, pre } = block(p.textLabel || UI.post, p.text); el.append(wrap);
+      const b = document.createElement('button'); b.className = 'act primary';
+      b.textContent = p.textLabel ? copyLabel(p.textLabel) : UI.copyText;
       b.addEventListener('click', async () => { if (!(await copy(p.text))) selectPre(pre); });
       actions.append(b);
     }
+    // Extra copy blocks a platform asks for (a description, tags), each with its own button.
+    (Array.isArray(p.fields) ? p.fields : []).filter((f) => f && f.label && f.text).forEach((f) => {
+      const { wrap, pre } = block(f.label, f.text); el.append(wrap);
+      const b = document.createElement('button'); b.className = 'act'; b.textContent = copyLabel(f.label);
+      b.addEventListener('click', async () => { if (!(await copy(f.text))) selectPre(pre); });
+      actions.append(b);
+    });
     if (p.comment) {
       const { wrap, pre } = block(UI.comment, p.comment); el.append(wrap);
       const b = document.createElement('button'); b.className = 'act'; b.textContent = UI.copyComment;

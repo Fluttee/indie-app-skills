@@ -41,6 +41,8 @@ A project skill holds the app's own part (channels, UTM sources, copy library, a
       "note": "<Optional: one line on timing or a rule>",
       "media": [ { "path": "<repo-relative file>", "label": "<button label>" } ],
       "text": "<Post text, ready to paste>",
+      "textLabel": "<Optional: what the text is on this platform, e.g. Title>",
+      "fields": [ { "label": "<e.g. Description, Tags>", "text": "<ready to paste>" } ],
       "comment": "<First comment, ready to paste>",
       "steps": [ "<Step on the platform>", "..." ]
     }
@@ -49,7 +51,8 @@ A project skill holds the app's own part (channels, UTM sources, copy library, a
 ```
 
 - `id` is stable and unique across weeks (start it with the day). The ticks are keyed by it.
-- `ui` overrides the page labels (English by default). The keys are the `UI` object at the top of the page script.
+- `ui` overrides the page labels (English by default). The keys are the `UI` object at the top of the page script. A translated page also sets `copyField` (for example "Chép {label}"), or the buttons of `textLabel` and `fields` stay in English.
+- A platform with several fields gets each one as its own copy block, named as the platform names it: a YouTube Short has `textLabel` "Title" plus `fields` for the description and the tags, and a step for the thumbnail (which frame to pick). One "post" box for a title leaves the owner looking for it, and a missing description or tags field is a missing piece.
 - Media `path` is relative to the project root. `kind` (image or video) comes from the extension.
 
 ## Publish the page
