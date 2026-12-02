@@ -130,6 +130,15 @@ A product demo with drawn app screens, no audio, rendered as 16:9, 9:16 and 1:1 
 - **One output path, one script**: when a new video replaces an old one on a site, change the old build script so it no longer writes to that path. Otherwise rerunning it silently brings the old video back.
 - **Uploading to Google Drive from a browser agent** (checked 2026-11-25, Claude in Chrome): the Drive folder page has no `input[type=file]` in the DOM. "New, File upload" creates one and opens the native picker, which the agent cannot drive. Ask the user to drag the files in from Finder (`open -R <file>` reveals them), or use the Drive API or `rclone` if one is set up.
 
+## Free-license footage traps (checked 2026-12-02)
+- **Agency clips on Wikimedia Commons open with a title card or logo, then a short black gap** (a USGS clip: logo 0 to 5 s, black 5 to 5.9 s; another: title text over the picture until about 4.5 s). The black gap only showed up as a `blackdetect` hit in the render. Before picking start seconds, grab frames every 0.5 s over the first 10 s, and make the shot component throw when `start + length * rate` runs past the last clean second.
+- **A public-domain archive film can hold third-party shots.** A US National Archives film of a 1980 eruption carried TV station and private footage, plus a painted model of the eruption. Read the film's credits and description before calling every shot public domain; when unsure, drop the film.
+- **A CC BY YouTube upload can carry a CC BY-NC music track** listed in its end credits. Mute the clip (`-an`) and say so in the license ledger.
+- **YouTube downloads are not byte-stable**: the same format can come back with a different hash. In a fetch script, check height and duration with `ffprobe` instead of SHA-256, and keep a copy that passed. Commons and NASA files do keep their hash.
+- **Burned-in captions and logos**: crop them with a zoom anchored on the opposite edge (`transform-origin: 50% 0%` keeps the top, zoom 1.3 keeps the top 77 % of the frame). Measure where the caption box sits on a frame first; on one clip it sat at 82 to 87 % of the height.
+- **Same place, wrong day**: when the clip is from a different day or year than the line it plays under, put the clip's real date in the on-screen chip, or blur it under a text card. A free clip with no filming date gets no year on screen.
+- **Geodesic range circles** ("heard 4,600 km away") on an equirectangular map: compute points with the destination-point formula on a sphere (R 6371 km) and draw them as a path. A plain circle in screen pixels is wrong away from the equator.
+
 ## YouTube limits (YouTube Help, checked 2026-11-24)
 - Shorts can be up to 3 minutes and must be vertical or square (answer 15424877).
 - Hashtags: more than 60 on one video and YouTube ignores all of them; up to 3 show by the title (answer 6390658). Guides that say 15 are wrong.
