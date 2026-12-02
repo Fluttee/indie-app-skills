@@ -84,6 +84,8 @@ Readers want how much it moved, not the number before (owner feedback, 2026-12-0
 
 Metric tabs can be radio inputs plus CSS: `<input type="radio" id="m-users" name="focus" class="sr-only">` as siblings of the tab labels and chart panels, then `#m-users:checked ~ .charts .chart-users { display: block }`. Server-rendered, cacheable (no query per tab), keyboard usable with a `:focus-visible` ring on the label. Keep range (7 or 28 days) as a query value from a fixed set so the page cache keys stay bounded.
 
+Default to 7 days, with 28 one link away: people open the dashboard for a quick look at the recent days and use 28 to close the month (owner decision, 2026-12-02, after starting on 28). Put the default period first in the links and leave the default out of the URL, so old links keep working.
+
 ## Not verified yet
 
 - The thresholds (100 total, 10%, z 3, 25%, 1 USD per week) on bigger apps.
