@@ -98,6 +98,9 @@ Details and commands: [references/performance.md](references/performance.md).
 - Put concrete, searchable facts in visible text, not only inside JS widgets. Content rendered only after a click (tabs, pickers) is weak for search; mirror the key numbers in FAQ or a table.
 - Rewrite vague FAQ answers ("the app supports the classes in the current data set") into specific ones ("15 classes: A1, A, B1, B, ..."). Pick the FAQ count so the grid has no gaps at every breakpoint.
 - Long term, one page per search intent (a guide or topic page) beats stuffing the home page. Record it as a follow-up, do not build it unasked.
+- Write guide and blog posts from the reader's side: what they want to know, what to try, what to do next. Cut maker-side lines: the app saying what it has, prepared or will update, the team's own review research, defending the app's ads or errors, digs at other products, a "how our app does it" section. The pitch lives in the post's call-to-action box. A one-line step such as "practise chapter X in the app" is fine. Reread each paragraph as someone who has never heard of the app (owner feedback, 2026-12-02).
+- "Which app is best for X" searches: answer with a checklist post of what to try in the first minutes, naming no product, not a comparison page with competitor names. Named comparisons go stale when rivals change, invite a side-by-side of store ratings a new app loses, and comparative advertising is restricted in some countries (Vietnam's 2012 Advertising Law, Article 8, as remembered, current text not checked).
+- No popup or interstitial asking phone visitors to install the app over the content: Google treats content-covering interstitials on mobile as a ranking problem (Google Search guidance on intrusive interstitials, not re-read in 2026). Use a slim banner above the content instead, see `web-app-install-banner`.
 
 ### 7. Store links and app screenshots
 
