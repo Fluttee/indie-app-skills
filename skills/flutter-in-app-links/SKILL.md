@@ -1,6 +1,6 @@
 ---
 name: flutter-in-app-links
-description: Open web links from a Flutter app in an in-app browser (Chrome Custom Tabs on Android, SFSafariViewController on iOS) so people do not leave the app, while store pages, mail and other schemes still go to their own app. Covers url_launcher's inAppBrowserView, the WebView fallback, why not a plain WebView for pages with Google sign-in, and a testable link rule. Use when adding any "open link" (terms, privacy, help, guides, consoles, opt-in pages), or when a review says links throw users out of the app.
+description: Open web links from a Flutter app in an in-app browser (Chrome Custom Tabs on Android, SFSafariViewController on iOS) so people do not leave the app, while store pages, mail and other schemes still go to their own app. Covers url_launcher's inAppBrowserView, the WebView fallback, why not a plain WebView for pages with Google sign-in, and a testable link rule. Also hiding a website donation or outside-payment link when its pages are opened from the app (store anti-steering). Use when adding any "open link" (terms, privacy, help, guides, consoles, opt-in pages), or when a review says links throw users out of the app.
 ---
 
 # Links open over the app, not outside it
@@ -71,3 +71,26 @@ Future<bool> openLink(
 - Unit test `opensInApp` with each kind of link the app uses, and `openLink` with a fake `launch`: in-app true, in-app false, `Error` thrown (one launch each), other error thrown (falls back once).
 - When it returns `false`, show a short message (and, for mail, copy the address).
 - Audit with a search for `launchUrl` and `LaunchMode.externalApplication`. Every external use should be a store page, mail or another app.
+
+## Own site with a donation or outside-payment link
+
+App Store guideline 3.1.1 and Google Play's payments policy let an app take money for itself (tips, donations to the developer, unlocks) only through in-app purchase, and forbid links or buttons that lead there to other payment ways (from the guideline text, not re-read for this note; the US storefront has its own exceptions). A page of the app's website opened over the app counts. So a website with a bank QR or donate page must hide that link when the page came from the app.
+
+Pattern (added 2026-12-02, checked in desktop Chrome only; sessionStorage inside SFSafariViewController and Custom Tabs is **not verified on a device**):
+
+- App: the open-link helper adds `from=app` to every URL whose host is the app's own site, keeping the other parameters and the fragment (`uri.replace(queryParameters: {...uri.queryParametersAll, 'from': 'app'})`). Leave other hosts, `mailto:` and social links unchanged. Unit test the tagging and that the helper passes the tagged URI to the launcher.
+- Website: a small script in `<head>` (not deferred, so nothing flashes) reads `from=app`, saves a flag in `sessionStorage`, sets `data-from-app` on `<html>` and removes the parameter with `history.replaceState`. CSS hides `[data-from-app] [data-donate-link]`. The donate page itself redirects to `/` when the flag is set, so a typed or pasted link does not show it either.
+- If `sessionStorage` throws, keep the parameter in the address, so a reload still hides the link.
+- `sessionStorage` is per tab. A `target=_blank` link with `noopener` starts without the flag, so keep internal links in the same tab.
+- Do not put the donate link on pages the app opens directly (home, privacy, terms), and not in content the app also renders natively (blog bodies sent as JSON). Older app versions without the tag then need several taps to reach it.
+- Never show the donate page or QR inside the app itself.
+
+Vietnamese bank QR on the donate page (checked 2026-12-02 with `vietqr` 1.2.0 on npm, MIT, by VietQR/Casso):
+
+- From 1.2.0 the package makes the VietQR (EMVCo, NAPAS 247) payload and a plain QR image offline. No API key, no request, except `getBanks()`. `genQRCodeBase64({ bank, accountNumber, accountName, amount, memo, media })` returns an axios-like object: the result is `response.data` (`code` `"00"`, `data.qrDataURL`, `data.accountName` upper case without accents). `bank` takes a 6-digit BIN or a short name (`findBank`).
+- Make the codes at build time (static site data file), one per suggested amount plus one without an amount, and fail the build when `code` is not `"00"`. The decoded payloads were checked with OpenCV. Scanning with a real bank app is **not verified** by the author: have the account owner scan one before deploying.
+- Use PNG, not SVG, so a phone can long-press the code and save it as a photo to open in the bank app. Show it with `aspect-ratio: 1` and `image-rendering: pixelated`, on a white background in dark mode too.
+- `vietqr` draws at error correction M only. For a logo over the middle, take the payload from `generateQR({ ..., template: "text" })` (same validation, `data.qrCode`) and draw it with `qrcode` (npm, 1.5.4 checked) `toDataURL(payload, { errorCorrectionLevel: "H", margin: 2, scale: 8 })`. A whole-number `scale` keeps modules even under `pixelated`. A logo of 20% of the width (about 5% of the area) laid over with CSS decoded fine from a screenshot (OpenCV). The saved PNG has no logo, which scans even more easily.
+- `navigator.clipboard` is undefined on plain http other than localhost (a LAN IP preview), so show copy buttons only when it exists.
+- `<a download>` with a data URL may do nothing in Zalo or Facebook in-app browsers (**not verified**), so also tell people to long-press the code.
+- Amount buttons that swap the image: on load, sync the image with the checked radio, because reload and Back restore the radio but not the `hidden` state.
