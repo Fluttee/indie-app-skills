@@ -85,6 +85,14 @@ Pattern (added 2026-12-02, checked in desktop Chrome only; sessionStorage inside
 - Do not put the donate link on pages the app opens directly (home, privacy, terms), and not in content the app also renders natively (blog bodies sent as JSON). Older app versions without the tag then need several taps to reach it.
 - Never show the donate page or QR inside the app itself.
 
+Versions already in the stores do not tag (decided and done 2026-12-03, not yet observed on a device). List every place the app opens the site and where each link comes from, then cover what can change without a release:
+
+- Links read from Remote Config (privacy, terms, profile): set the remote values with `?from=app`. Only builds that already read that key get it, so check which release added the key. A link hardcoded in an older build cannot be changed.
+- Links inside content the app downloads (post body HTML, schedule JSON with a "view on website" `url`): add `from=app` when building those JSON files, only to links the app opens in the browser. Leave the links the app routes itself (post slugs, in-app pages, same-post anchors): the app compares their path, and an anchor link with an added query may stop scrolling to the anchor. Mirror the app's routing rules exactly. A broad prefix rule leaves browser-opened pages (category lists) untagged. Never tag the `url` the app shares with other people.
+- Hardcoded links in older builds (a "website" button) stay untagged until users update. Weigh that leftover against waiting for the release before the donate link goes live.
+- Keep the in-code tagging as the main rule for new builds. A list of `?from=app` values in config misses links added later, and a remote value typed without it would leak.
+- When Remote Config was empty before, adding one parameter must leave the others on their local defaults: check that the app treats a missing parameter as "use local", not as invalid.
+
 Vietnamese bank QR on the donate page (checked 2026-12-02 with `vietqr` 1.2.0 on npm, MIT, by VietQR/Casso):
 
 - From 1.2.0 the package makes the VietQR (EMVCo, NAPAS 247) payload and a plain QR image offline. No API key, no request, except `getBanks()`. `genQRCodeBase64({ bank, accountNumber, accountName, amount, memo, media })` returns an axios-like object: the result is `response.data` (`code` `"00"`, `data.qrDataURL`, `data.accountName` upper case without accents). `bank` takes a 6-digit BIN or a short name (`findBank`).
