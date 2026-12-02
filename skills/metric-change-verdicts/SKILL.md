@@ -51,6 +51,12 @@ Readers want how much it moved, not the number before (owner feedback, 2026-12-0
 - "Active users" for a period must be the distinct count for that window (GA4 7-day and 28-day active users), not the sum of daily users. Read the earlier period's count at the date 7 or 28 days before.
 - Adding per-app distinct counts counts one person in two apps twice: say it in a footnote.
 - Sum of daily users divided by distinct users gives "days each", a cheap stickiness number.
+- Pitfall: when a per-item series already has its 7 and 28 day windows replaced by the distinct counts, dividing that series' windows by the distinct counts always gives 1.0. Build "days each" from the summed daily track, the same way for one item and for the total, and test that a one-item total and its item show the same value (found on production, 2026-12-02).
+
+## Change text next to an arrow
+
+- The arrow carries the direction, so drop the sign: "↑ 14%", "↓ 55%", "↑ $1.69", not "↑ +14%". From 100% up, "↑ 3.6×" reads better than "↑ 260%". Use one helper for every place that shows a change (page tables, tiles, email) so they never drift apart.
+- An `aria-hidden` arrow plus an unsigned number tells a screen reader nothing about direction: add a visually hidden "up" or "down" next to the arrow (2026-12-02; not yet checked with a screen reader).
 
 ## Data loading
 
