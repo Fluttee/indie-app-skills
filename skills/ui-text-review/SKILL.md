@@ -32,6 +32,7 @@ A proposal is ready only when it names the code behind the text (`path:line`) an
 ## Checks before proposing
 
 - **Facts**: find the constant, rule, default or payload behind the sentence. Check whether the old text was already wrong.
+- **Client constant vs server config**: if the number in the text is an app constant while the server reads the same value from remote config, the text (and any logic using it) drifts when the config changes. Read the config in the app with the server's default and bounds as fallback, and reload it where the screen stays mounted (pull to refresh, retry a failed read on resume). Check that the copy still reads well at the bounds (e.g. "0 optional days"). Seen 2026-12-01.
 - **Concepts**: one word per concept; do not merge two because they look alike.
 - **Screen context**: open the widget or page. Does the new text duplicate a neighbour, or did it carry context nothing else gives (where a button goes, what is sent, which device)?
 - **Picked mockups**: removing a heading, a hint or a footer changes the screen layout, not only the text. Check the design files for the string first; if a picked mockup has it, ask the owner instead of dropping it (seen 2026-12-01: a heading and a hint dropped as "repeats" were both in the approved mockup).
