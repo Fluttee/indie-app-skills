@@ -1,0 +1,74 @@
+---
+name: traffic-source-tracking
+description: Measure where users come from for an app and its marketing website - web visits per day and per source, installs per channel on Google Play and the App Store, and channels that have no clickable link. Covers one tagged link per channel, a share page that forwards utm_source to the Play referrer, App Store campaign links (pt and ct), reading Cloudflare Web Analytics, adding a separate GA4 property for the website without mixing it into the app's Firebase reports, the privacy-page text, and a monthly baseline. Use when the owner asks "user đến từ đâu", "track nguồn", "đo kênh nào hiệu quả", "where do my users come from", "add Google Analytics to the site", "campaign link iOS", or before a marketing push across several channels.
+---
+
+# Traffic source tracking
+
+Four questions, four places to read them. None of them names a person: every tool here counts groups (source, page, device, country), and an app without a login cannot join a web visitor to an app user.
+
+| Question | Where it is measured | Works on |
+| --- | --- | --- |
+| How many people open the site, from where, which day | Cloudflare Web Analytics (no setup if the site is on Cloudflare), GA4 web for per-post sources | Web |
+| Which channel brings Android installs | Play install referrer from a tagged link, read in Play Console and Firebase "First user source" | Android |
+| Which channel brings iOS installs | App Store campaign link (`pt` + `ct`), read in App Store Connect App Analytics | iOS |
+| Channels with no clickable link (short videos, word of mouth, teachers) | A per-channel QR, or an in-app "how did you hear about us" question | Both |
+
+## 1. One tagged link per channel
+
+- Give every channel one short source name: lowercase, digits and `_`, at most 32 characters (`fb_group`, `threads`, `youtube`, `web_qr`, `app_share`). Keep the list in the project's marketing doc and reuse it everywhere.
+- Put the tag on every link a post carries, not only the download link: blog and guide links get `?utm_source=<channel>` too, otherwise the web visit from that post is counted as direct (section 3).
+- Store links go through one share page on the site (for example `/app?utm_source=<channel>`). The page checks the value against `^[a-z0-9_]{1,32}$` and forwards it: Google Play as `&referrer=utm_source%3D<channel>`, App Store as `&ct=<channel>` with the account's `pt` (section 2). Details of the share page, App Links and in-app browsers are in `landing-page-seo` section 7 and `web-app-install-banner`.
+- A QR on a video end card or poster encodes the same share link with its own source, so a scan is still counted.
+- Without `utm_medium`, GA4 puts these visits under the default channel "Unassigned". Reading the "Session source" dimension is enough for a small team, and links stay short.
+
+## 2. App Store campaign links (iOS installs)
+
+Checked against Apple's App Store Connect Analytics help on 2026-12-03:
+
+- A campaign link is the App Store product URL plus `pt=<provider token>` and `ct=<campaign token>` (and `mt=8`). `pt` identifies the developer account and never changes. `ct` is the campaign, one per channel. A campaign token is at most 40 bytes.
+- The provider token appears only after generating a campaign link once in App Store Connect (App Analytics, Acquisition, Campaigns). There is no API for campaign links, so generate one by hand, copy `pt`, and build the other links in code.
+- App Analytics reports impressions, product page views and downloads per `ct`. The link opens the viewer's own storefront whatever country the link names.
+- Smart App Banners and StoreKit product pages (SKOverlay, SKStoreProductViewController) can carry the same tokens. Apple's docs do not show the exact Smart App Banner meta format (open developer forum question, 2026), so test before relying on it.
+- Not verified: how long after the tap a download is still credited, and whether only users who share analytics with developers are counted (App Analytics data in general is opt-in). Expect smaller numbers than Play Console.
+- The App Store link in the share page must carry `ct` as well, or iOS installs from every channel land in "App Referrer" or "Web Referrer" without a campaign.
+
+## 3. Website visits
+
+### Cloudflare Web Analytics (read first)
+
+Visits tab, filter "Exclude bots", pick the range (checked 2026-12-03):
+
+- Gives visits per day, referrer host, path, country, OS, device and browser.
+- Ranges such as 30 days show rounded numbers (5.2k, 100) and a stepped daily chart: treat them as estimates and use 24 hours for an exact count.
+- Visits from in-app browsers (Facebook, Messenger, Zalo, TikTok) often arrive with no referrer and land in "None (direct)". A social channel can look ten times smaller than it is.
+- Not verified: whether the Path dimension keeps `?utm_source=`. A community answer says Web Analytics does not support UTM. It has no custom events.
+
+### GA4 for the website (when per-post sources matter)
+
+Decided and set up 2026-12-03 for a site whose app already reports to a Firebase GA4 property:
+
+1. **Separate property, same GA4 account.** A web stream inside the app's property mixes web users into the app's active-user totals, and every saved exploration then needs a platform filter. Web and app users are not joined without a login anyway.
+2. Create the property: name it after the domain plus "web", local time zone and currency, then add a Web stream for the live URL with enhanced measurement on (outbound clicks show store-button taps).
+3. Settings the create flow left at defaults: event data retention is 2 months, raise it to 14 in Data retention. Google signals stays off unless turned on, leave it off.
+4. The "Set up a Google tag" panel offered a `gtm.js?id=GTM-...` container snippet with only `gtag('js')` and no `config`. Whether it sends page views without more container setup was not verified, so use plain `gtag/js?id=G-...` with `gtag('config', 'G-...')`, which does.
+5. Load it from one small file after the theme script on every page, including the template layout: [references/ga4-web-loader.js](references/ga4-web-loader.js). It skips other hosts (localhost, previews) and pages the app opens in its in-app browser, so app users reading the privacy page are not counted as web visitors. Add the file to the build's copy list, asset versioning and cache headers like the other root scripts. New hand-written pages must add the line too.
+6. Privacy page, analytics section: say the site uses Google Analytics to see where visitors come from and which pages they read, that it sets the `_ga` cookie, that it is not used for ads, how long data is kept, and that the cookie can be blocked in the browser. Bump the page's update date and its sitemap `lastmod`. The owner chose no consent banner (common for small sites in Vietnam). The 2025 Vietnamese personal data law was not checked for whether one is required.
+7. Verify after deploy: open the live site with `?utm_source=test_ga4`, check the network panel for a `g/collect` request with `en=page_view` and the right `tid`, then GA4 Realtime. With an ad blocker, the request to google-analytics.com was blocked and the tag retried through `www.google.com/g/collect` (204), which still counted. "First user source" in Realtime fills in later.
+
+## 4. App side
+
+- Firebase Analytics reads the Play install referrer by itself, so "First user source" splits Android installs by `utm_source`. On iOS nearly everything shows as direct.
+- An in-app question after onboarding ("How did you hear about the app?", a short list plus "Other") logged as one event with a `source` parameter covers channels with no link. Not built or measured yet: it adds a step to onboarding and the answers are self-reported.
+
+## 5. Baseline and monthly check
+
+- Write the first numbers into the project's metrics doc with the date and the range: visits, top 5 sources, top 5 pages, OS split from Cloudflare, plus installs per source from Play Console and App Store Connect.
+- Re-read the same views at the end of each month and add a column. Compare shares (Google vs direct, one channel vs another), not raw counts, while traffic is small.
+- Leave a checklist item for the post-deploy test and tick it when Realtime shows the test source.
+
+## Never
+
+- A web stream inside the app's GA4 property when the app's reports are already in use.
+- A store link without a channel tag in a post, a QR or a share page.
+- Personal data in a source name or URL parameter.
