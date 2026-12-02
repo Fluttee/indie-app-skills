@@ -72,6 +72,10 @@ Future<bool> openLink(
 - When it returns `false`, show a short message (and, for mail, copy the address).
 - Audit with a search for `launchUrl` and `LaunchMode.externalApplication`. Every external use should be a store page, mail or another app.
 
+## Links from downloaded content to other people's sites
+
+Data the app downloads (a notice, a source, a news item) can point to an official website or to a Facebook, TikTok, Zalo or YouTube post. Open the social ones with `externalApplication`, so the user's signed-in app shows them (Facebook in an in-app browser often asks to sign in), and every other site with the in-app browser helper like the rest of the app. Decide by host: equal to the domain or ending with `.<domain>` (so `m.facebook.com` counts and `notfacebook.com` or `facebook.com.example.vn` do not), and unit test both sides. Short hosts worth listing: `fb.com`, `fb.me`, `fb.watch`, `vt.tiktok.com` (via `tiktok.com`), `youtu.be`. Not verified on a device: a government site with a broken TLS certificate or a PDF may show an error in the in-app browser, where the user still has an "open in browser" control (decided 2026-12-03).
+
 ## Own site with a donation or outside-payment link
 
 App Store guideline 3.1.1 and Google Play's payments policy let an app take money for itself (tips, donations to the developer, unlocks) only through in-app purchase, and forbid links or buttons that lead there to other payment ways (from the guideline text, not re-read for this note; the US storefront has its own exceptions). A page of the app's website opened over the app counts. So a website with a bank QR or donate page must hide that link when the page came from the app.
@@ -81,6 +85,7 @@ Pattern (added 2026-12-02, checked in desktop Chrome only; sessionStorage inside
 - App: the open-link helper adds `from=app` to every URL whose host is the app's own site, keeping the other parameters and the fragment (`uri.replace(queryParameters: {...uri.queryParametersAll, 'from': 'app'})`). Leave other hosts, `mailto:` and social links unchanged. Unit test the tagging and that the helper passes the tagged URI to the launcher.
 - Website: a small script in `<head>` (not deferred, so nothing flashes) reads `from=app`, saves a flag in `sessionStorage`, sets `data-from-app` on `<html>` and removes the parameter with `history.replaceState`. CSS hides `[data-from-app] [data-donate-link]`. The donate page itself redirects to `/` when the flag is set, so a typed or pasted link does not show it either.
 - If `sessionStorage` throws, keep the parameter in the address, so a reload still hides the link.
+- `sessionStorage` is per origin. When the app opens two of the owner's sites that link to each other (the app site and a personal or maker site), both need the same head script, and each one adds `from=app` to its links to the other site while the flag is set. Match by exact hostname (`new URL(href).hostname === "<other-site>"`), not an `href^=` prefix: a link written without the trailing slash misses a `"https://<site>/"` prefix (done 2026-12-03, checked in desktop Chrome).
 - `sessionStorage` is per tab. A `target=_blank` link with `noopener` starts without the flag, so keep internal links in the same tab.
 - Do not put the donate link on pages the app opens directly (home, privacy, terms), and not in content the app also renders natively (blog bodies sent as JSON). Older app versions without the tag then need several taps to reach it.
 - Never show the donate page or QR inside the app itself.
