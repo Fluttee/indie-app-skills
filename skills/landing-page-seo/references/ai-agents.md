@@ -25,6 +25,10 @@ Cheap additions so AI search tools and agents can find and read a static landing
 
 2. `/llms.txt` ([llmstxt.org](https://llmstxt.org)): an H1 with the site name, a `>` summary, a few facts as bullets, then `##` sections of `- [Title](absolute URL): note`. Generate it from the same data as the sitemap (posts, generated pages) so it never goes stale. Only list pages that exist and are indexable. Point to machine-readable feeds (JSON, Atom) if the site has them.
 
+   With Nunjucks (Eleventy), autoescape turns `'` and `"` in titles and descriptions into `&#39;` and `&quot;` in the plain-text file: use `| safe` on them (seen 2026-12-02).
+
+   Add it when the site is built, with the sitemap, not later: a blog shipped without it while the owner's other sites had it (2026-12-02). A site checklist item, not an extra.
+
 3. Charset: a non-English `llms.txt` served as `text/plain` without a charset, under `X-Content-Type-Options: nosniff`, may be shown as Latin-1 (garbled diacritics). Set it in `_headers`:
 
    ```
