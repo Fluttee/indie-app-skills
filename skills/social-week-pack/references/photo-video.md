@@ -42,6 +42,10 @@ Keep originals out of the repo. Commit a `mask.sh` that rebuilds the masked copi
 - Length: about 15 s for 11 scenes worked. Sheets the viewer must read get about 2 s, mood photos 0.7 to 1 s, the last photo 2 s.
 - Keep every version under review (`make_video_v2.sh`, `..._v2.mp4`) and give the owner local paths. Delete the unused versions only after the owner approves one.
 
+## Maker post images (checked 02/12/2026)
+
+For a "I built this app" post on a text-first network (Threads), images with no text worked better than captioned store shots: one real photo of the result (masked), then app captures in a phone frame on a light background, 1080x1350 each. One small HTML page renders a frame per capture (`?src=<capture>`, a Dynamic Island only on portrait captures) with the same headless Chrome screenshot as the stickers. When the app is already released, do not copy a sample's pre-launch lines ("still polishing", "sneak peek"): the owner rejected that tone.
+
 ## Photo library
 
 - Keep every photo the owner sends in one shared folder: `raw/` gitignored (originals with personal data), `masked/` committed, one `mask.sh` with a block per photo, one `stickers.html`. Each video folder then only lists its scenes and sources a shared `video_lib.sh` (stickers, push in, sheet, text box, TikTok and Zalo outputs).
