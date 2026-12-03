@@ -85,6 +85,7 @@ Follow `references/revenuecat.md`. The traps:
 - Reuse objects that already exist from the Test Store setup; do not create duplicates.
 - Dashboard, new project (checked 2026-12-03): the project comes with a Test Store app and its `test_` SDK key (API keys page, masked until Show key). The get-started wizard suggests products `monthly`, `yearly`, `lifetime` and an entitlement named after the app: when the app expects other IDs, take "Go to dashboard" and create them by hand.
 - Test Store product price and duration cannot be edited after saving: a wrong one means a new product ID. The price field follows the browser locale (`2,99` with a comma locale), so read the input's value before Create Product.
+- A Test Store subscription runs on a short clock: a yearly bought at 10:25 UTC showed "Active · renews in 1 hour" in the customer profile (checked 2026-12-03), so the app shows today as the renewal date. Not a bug. Test purchases are hidden until "Show sandbox data" on the customer page.
 - In the offering editor, New Package adds the package at the top. The first offering created was marked current (a check icon in the list); confirm it, and do not rely on package order if the app orders plans itself.
 - A pack of credits or points bought again and again is **Consumable**, with no entitlement. The server adds the credits from the webhook or a REST sync, never the app.
 
