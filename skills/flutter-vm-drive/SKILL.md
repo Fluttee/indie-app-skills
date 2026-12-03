@@ -133,6 +133,8 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 - Android: `adb exec-out screencap -p > <file>.png` (set `ANDROID=1` for `shot`).
 - For store images with captions, see the store-listing-aso skill.
 - Hide the DEBUG banner without a code change: evaluate `WidgetsApp.debugAllowBannerOverride = false`, then hot reload so the app rebuilds. A hot restart resets it, set it again after one (verified 2026-11-21, Flutter 3.47, iOS simulator).
+- When the working tree holds someone else's uncommitted code, a hot reload would compile it into the app. Rebuild without new code instead: evaluate `WidgetsApp.debugAllowBannerOverride = false; WidgetsBinding.instance.reassembleApplication();` (verified 2026-12-03, Flutter 3.50.1, iOS simulator).
+- `xcrun simctl launch booted <bundle id>` on an app already running under `flutter run` brings it to the front without restarting it, and the VM service stays connected (verified 2026-12-03, iOS simulator).
 
 ## 5. Screen recordings (verified 2026-11-21, Xcode 26, iOS simulator)
 
