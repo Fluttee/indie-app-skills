@@ -15,6 +15,16 @@ Build the answer table from what the app really sends off the device: auth provi
 - A name from a social sign-in that the backend stores (for example in the auth user's metadata) is Personal info > Name, optional.
 - A crash reporter (Crashlytics, Sentry) is App info and performance > Crash logs, plus Diagnostics for the device model and OS it attaches, and Device or other IDs for its install id. Purpose Analytics. Data processed only on the device (camera frames for a QR scan, a keyboard) is not collected. (Mapping decided 2026-11-10 from the field names, not checked against a provider's own Data safety page.)
 
+## Ads SDK (AdMob)
+
+Used on 2026-12-03 for an app with the Google Mobile Ads SDK and the `AD_ID` permission, from Google's own AdMob data disclosure page (read the page again before relying on it). Not yet reviewed by Google at the time of writing.
+
+- Ads: "Yes, my app contains ads". Advertising ID: Yes.
+- Collected and shared by the SDK: Location > Approximate location (derived from the IP address), App activity > App interactions, App info and performance > Diagnostics, Device or other IDs.
+- Purposes for those types: Advertising or marketing, Analytics, Fraud prevention, security and compliance.
+- Unlike a backend or a crash reporter that works for the developer, the ads SDK's data counts as shared.
+- The privacy policy needs an Ads section naming AdMob and the consent form.
+
 ## Delete account URL
 
 Required for any app that lets users create an account (except permanently private and enterprise apps). Entered in Play Console, Policy and programs, App content, Data safety, in the data deletion step.

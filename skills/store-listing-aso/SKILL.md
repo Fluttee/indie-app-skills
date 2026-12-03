@@ -80,6 +80,8 @@ Run [references/console-check.md](references/console-check.md) read-only. The mo
 
 Data safety answers and the Delete account URL page: [references/data-safety.md](references/data-safety.md). An app that makes accounts needs a public deletion page before the form can be finished.
 
+When the user asks the agent to fill the console (listing text and graphics, a translation, Data safety, trader status, countries): [references/play-console-filling.md](references/play-console-filling.md). It covers why inherited graphics look grey in a translation, how the asset library assigns uploads, and the "Save draft" step Data safety needs after each dialog.
+
 First release on a new personal Play account (closed test of 12 testers for 14 days) and the foreground service declaration: [references/play-first-release.md](references/play-first-release.md).
 
 First App Store submission (version page items that block Submit, first-upload binary rejections): [references/app-store-first-release.md](references/app-store-first-release.md).
