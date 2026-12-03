@@ -104,6 +104,7 @@ See `references/flutter.md` for code. Check each and propose before editing:
 - **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
 - **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk once subscriptions are sold: store the expiry with the flag (`references/flutter.md`, "Entitlement cache").
 - **Log in before selling.** With accounts, call `Purchases.logIn(userId)` and block purchases until it succeeds, or the purchase lands on an anonymous id the server never sees (`references/flutter.md`, "Accounts").
+- **Server plan with store Pro.** When the server holds the plan, Pro in the app is the store's entitlement or the server plan with its grace. Serialize `logIn` and `logOut`, and wait for both sources before saying Pro ended (`references/flutter.md`, "Accounts" and "Server plan and store Pro together").
 - **Intro offers on iOS** show for everyone: check eligibility before showing the offer price (`references/flutter.md`, "Offers on the paywall").
 - **Purchase error copy and placement.** A declined payment on Play maps to "not allowed to purchase", which blames the device. Show one error surface, and clear it when the user picks another plan (`references/flutter.md`, "Purchase errors on the paywall").
 

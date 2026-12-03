@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod-3-gotchas
-description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider". Also: why `asData` is null during some reloads while `.value` keeps the old value.
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider". Also: why `asData` is null during some reloads while `.value` keeps the old value. Also: `container.read(p.future)` hanging because nothing listens to the provider, and a notifier field that keeps a "closed" flag across rebuilds.
 ---
 
 # Riverpod 3 gotchas
@@ -159,6 +159,21 @@ A widget test overrides an autoDispose `NotifierProvider` with a fake it keeps i
 
 - In the test, keep the provider alive as the app does: make the test's home a `Consumer` that watches the provider (the screen that opens the sheet watches it in the app).
 - Or return a new fake from the factory each time, and reach it through `container.read(provider.notifier)` (not tried yet).
+
+## 14. A provider nobody listens to: `container.read(p.future)` can hang
+
+Checked on riverpod 3.4.3 (2026-12-03), in a `ProviderContainer` test that timed out before the fix.
+
+- An `AsyncNotifier` whose `build` watches other providers was read with `await c.read(p.future)` and nothing listening. A watched provider changed (a stream emitted), the rebuild did not run while unlistened, and the future never completed: 30 s timeout, then "disposed during loading state" on teardown.
+- In tests, listen first, as the widget that shows it does in the app: `c.listen(p, (_, _) {}); await c.read(p.future);`.
+- An async `build` that returns early while a watched provider is still loading (`if (other.isLoading) return null;`) completes `.future` with that early value. A test that wants the real answer awaits the other provider's `.future` first.
+
+## 15. A notifier's own fields survive its rebuilds
+
+Checked on riverpod 3.4.3 (2026-12-03), in a test that failed without the field.
+
+- A rebuild runs `build` again on the same `Notifier` / `AsyncNotifier` instance, so a field set outside `build` stays. Fields `build` should clear, it clears at its start.
+- Use it for a "closed" flag saved to storage: `dismiss()` sets the state to null and then awaits the write. A rebuild that lands before the write (a watched plan or entitlement changes) reads the old stored value and brings the notice back. Keep the closed key in a field too, and check it in `build` before storage.
 
 ## 4. Related mocktail trap: a new named parameter with a default
 

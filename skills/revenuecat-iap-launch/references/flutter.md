@@ -107,6 +107,17 @@ For apps with their own sign-in, where a server reads purchases by user id:
 - Do not allow a purchase until `logIn` has succeeded for the current user. A purchase made before it (offline at start, a failed login) lands on the anonymous `$RCAnonymousID`, and the webhook cannot match it to an account. Keep the wanted user and the logged-in user apart, and log in again before each purchase if they differ.
 - Listen to `addCustomerInfoUpdateListener` before the first `logIn`, and push `logIn`'s returned `customerInfo` too, so a Pro from another device shows at once.
 - On account switch, a cached Pro of the previous user must not count. With Riverpod, an `AsyncValue` keeps the old value while it reloads for the new user: read `value.isReloading ? null : value.value` (a plain refresh of the same user keeps its value). Checked with Riverpod 3.x.
+- Run `logIn` and `logOut` one after another through one chain (`_chain = _chain.then(...)`): a sign-out then a quick sign-in can otherwise finish out of order and leave the SDK on the wrong id. Keep the wanted user id, and drop any `CustomerInfo` (from the listener or `logIn`) that arrives while the SDK is not logged in as that id, so another account's Pro never shows. `logIn` returns false offline: then show no store Pro at all (the stream stays unanswered) rather than a cached one. Checked 2026-12-03 on purchases_flutter 12.1.0 in unit tests with a fake SDK, not on a device.
+- With a PIN or lock screen before the account loads, log in only once the app's auth state is "signed in", and log out only on a real sign-out: the states in between (starting, locked) must do neither.
+
+## Server plan and store Pro together
+
+For apps where the server holds the plan (a `plan` row with an end date, filled by a webhook or a REST sync). Checked 2026-12-03 on purchases_flutter 12.1.0 and riverpod 3.4.3 in unit and widget tests, not on a device.
+
+- Pro in the app = the store's active entitlement on this device, or the server's plan up to its end plus the same grace the server uses. The store part opens Pro right after a purchase, before the server knows. Re-evaluate when the grace ends with a timer (cap it at a day; a long `Timer` can overflow on some platforms).
+- Cache the server plan with the user id, and check the id when reading it back.
+- A "Pro ended" notice waits until the server has been read in this session and the store has answered. A plan cached on the device may miss a renewal, and the store may have a purchase the server has not synced yet: either one shows the notice to someone who still pays. Offline, it says nothing. Remember a closed notice per account and end date, and stop showing it some weeks after the end.
+- The delete account dialog says that deleting does not cancel the store subscription (only when Pro comes from a store, not a plan given by hand).
 
 ## Offers on the paywall (12.x)
 
