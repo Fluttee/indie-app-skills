@@ -83,6 +83,9 @@ Follow `references/revenuecat.md`. The traps:
 - Entitlement identifier must equal the app config string character for character.
 - The offering must be **current/default**, and the first package is usually the preselected one on the paywall. Put lifetime first when it is the main offer.
 - Reuse objects that already exist from the Test Store setup; do not create duplicates.
+- Dashboard, new project (checked 2026-12-03): the project comes with a Test Store app and its `test_` SDK key (API keys page, masked until Show key). The get-started wizard suggests products `monthly`, `yearly`, `lifetime` and an entitlement named after the app: when the app expects other IDs, take "Go to dashboard" and create them by hand.
+- Test Store product price and duration cannot be edited after saving: a wrong one means a new product ID. The price field follows the browser locale (`2,99` with a comma locale), so read the input's value before Create Product.
+- In the offering editor, New Package adds the package at the top. The first offering created was marked current (a check icon in the list); confirm it, and do not rely on package order if the app orders plans itself.
 - A pack of credits or points bought again and again is **Consumable**, with no entitlement. The server adds the credits from the webhook or a REST sync, never the app.
 
 ### 4b. Server-side Pro (apps with accounts)
