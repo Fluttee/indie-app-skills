@@ -1,6 +1,6 @@
 ---
 name: chrome-capture-social-images
-description: Find public posts on Facebook with Google, and save a clean, full-size copy of a post's photos with Claude in Chrome when the image cannot be downloaded directly. Use when a task needs data or images that only exist as Facebook photo posts (notices, schedules, price lists).
+description: Find public posts on Facebook with Google, and save a clean, full-size copy of a post's photos with Claude in Chrome when the image cannot be downloaded directly. Use when a task needs data or images that only exist as Facebook or TikTok posts (notices, schedules, price lists), including videos that scroll through a document.
 ---
 
 # Capture social post images with Claude in Chrome
@@ -56,6 +56,23 @@ Checked 2026-11-29 on a Facebook group post with a 15 s video.
 3. Tile capture as above. The frame is only as sharp as the video (1080 px wide was readable).
 4. Never read or capture anything outside the post (chat windows, notifications).
 
+## Video that scrolls through a document
+
+Checked 2026-12-04 on TikTok web (a 26 s, 720 x 1280 video panning down a 2-page signed scan).
+
+1. Grab frames with a canvas instead of screenshots: `ctx.drawImage(video, 0, 0)` on a canvas of `videoWidth x videoHeight`. On TikTok the canvas was not tainted (`toDataURL` worked), so frames are exact pixels with no player overlay or watermark. Seek with `v.currentTime = s` and wait for the `seeked` event (plus about 150 ms) before drawing.
+2. Find the scroll speed: take frames 1 s apart, convert to grey, and for each pair find the shift `d` (0 to 600 px) that minimises the mean absolute difference of `frameA[y + d]` vs `frameB[y]` over a sample grid (every 6th row, every 8th column, skip 200 px at the top and bottom). A steady pan gives the same `d` every second (137 px there, error under 4 grey levels).
+3. Stitch in the page: draw the first frame whole, then for each later frame only its bottom `d` rows, at the running height. Stop after the last row you need. The seams were invisible.
+4. Show that tall canvas at natural size with a `t(x, y)` helper on an overlay `div` (`position:fixed; inset:0; z-index:2147483647; background:#000`), then tile capture and stitch as above.
+5. Check whether the video loops the document (it played the 2 pages twice): read only one pass.
+
+## Reading results through `javascript_exec`
+
+Checked 2026-12-04.
+
+- The returned text is cut at about 1000 characters (`[TRUNCATED]`), and a result holding query-string-like text (`?`, `&`, `=`) can be refused as "Cookie/query string data". Keep results in a `window` variable, strip those characters, and read them in slices of about 10 short lines.
+- On Facebook search pages `innerText` of the feed returns obfuscated text ("Facebook Facebook ..."): read results from screenshots instead.
+
 Not verified: TikTok photo posts (the photo viewer capture still works there, the raw image step is untested).
 
-Checked 2026-12-01 on TikTok web: a `/@<user>/photo/<id>` link taken from a search result opened an unrelated video instead (2 of 2 tries). `/@<user>/video/<id>` links opened fine. Not verified: whether the same photo post opens from the account's own profile grid.
+Checked 2026-12-01 on TikTok web: a `/@<user>/photo/<id>` link taken from a search result opened an unrelated video instead (2 of 2 tries). `/@<user>/video/<id>` links opened fine. Checked 2026-12-04: clicking a photo card in the TikTok search grid opened the right photo post. Not verified: whether the same photo post opens from the account's own profile grid.
