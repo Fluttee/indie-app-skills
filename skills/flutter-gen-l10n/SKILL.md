@@ -87,6 +87,8 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 - **Sweep the whole suite per language** after adding languages (checked 2026-11-26, Flutter 3.50.1): change the default `locale` of the shared pump helper to `de`, then `ru`, `fr`, `hi`, run all tests, and search the output for `overflowed by` with the `Row:file:///...` line under it. Tests that find English text fail and can be ignored. Overflows still show up, mostly in the existing "fits at 320dp / 2x text" tests. Restore the helper afterwards. Typical fixes:
   - a button beside an `Expanded` text: cap it at a share of the row (`LayoutBuilder`, `maxWidth: constraints.maxWidth * 0.45`) with a one-line ellipsized label
   - `Text + Spacer + Text` (dates such as `DateFormat.MMMd` give "26. Nov." in de): two `Flexible` ellipsized texts with `spaceBetween`
+  - a one-word button label (ru "Отправить") cannot wrap, as Flutter does not hyphenate, and an ellipsis cuts the only word: put it under the cap in `FittedBox(fit: BoxFit.scaleDown)` so it shrinks only when it does not fit (checked 2026-12-04, Flutter 3.50, widget test at text scale 2 on 360 px)
+- **Keep the sweep in the suite**: let the large-text tests loop over `AppLocalizations.supportedLocales` instead of a hand-picked list. A list of three (en, de, ar) missed a Russian overflow that the full list caught at once; 13 languages took the large-text tests from about 30 s to 100 s (checked 2026-12-04)
 - A test that catches its own overflow with `expect(tester.takeException(), isNull)` prints no widget path. Comment that line out for one run to get the `Row:file:` location.
 
 ## 10. Moving from intl_utils
