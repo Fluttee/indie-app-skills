@@ -5,7 +5,7 @@ description: Upload and schedule a long-form YouTube video in desktop YouTube St
 
 # Upload and schedule in YouTube Studio
 
-Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribers, desktop Studio in Vietnamese, Chrome on macOS). Rules quoted from YouTube Help were read on 2026-11-24. Items marked "inferred" come from one case.
+Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribers, desktop Studio in Vietnamese, Chrome on macOS), and again 2026-12-03 on a second one (6 min, published at once, filled by an agent through a browser extension). Rules quoted from YouTube Help were read on 2026-11-24. Items marked "inferred" come from one case.
 
 ## The upload dialog only saves on Save or Schedule
 - Observed: the dialog showed "Saving..." the whole time. A second tab reading the draft from the server still saw the file name as the title and no description. After the owner closed the tab, nothing typed had been kept.
@@ -18,6 +18,7 @@ Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribe
 - Inferred: the test inside the upload dialog caused the save failure. Not tested again to prove it.
 - Help (2026-11-24): up to 3 titles and/or thumbnails, desktop only, needs advanced features. Not for Shorts, made-for-kids, mature-audience or private videos. The winner is judged by watch time share. Without a clear winner the first variant stays, so put the preferred one first.
 - A scheduled video counted as allowed in this case, although it stays private until the publish time.
+- Observed 2026-12-03: on a video published Public straight from the upload dialog, the same test set on the details page showed "Running" after Save, with the 3 thumbnails stacked in the thumbnail section.
 
 ## Not ready to publish yet
 - Schedule keeps the video private until the chosen time and keeps everything typed. It needs no manual switch at publish time.
@@ -31,6 +32,7 @@ Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribe
 
 ## Comments
 - A pinned comment can only be posted once the video is public. Plan to post and pin it right after the scheduled time.
+- A long multi-line comment (about 30 lines of sources with links) typed into the comment box kept its line breaks and posted fine (2026-12-03). Pin it from the comment menu, then confirm the dialog.
 - Pinning needs advanced features on the channel.
 
 ## Chapters (Help, checked 2026-11-24)
@@ -47,3 +49,11 @@ Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribe
 - Altered or synthetic content ("AI use"): the listed cases are realistic people, altered real events or places, realistic made-up scenes, and music as the main element. Plain color correction and cropping of real footage were treated as not covered. Re-check the Help page at upload time.
 - Tags: comma separated in one field, 500 characters in total.
 - Subtitles uploaded in an earlier, failed session were still attached in the next session.
+- Checks (2026-12-03, 6 min video): the copyright check finished in about 2 minutes, the community guidelines check took a few minutes more. Wait for both before choosing Public.
+- "AI use" is now a Yes/No question titled "Sử dụng AI" in the Vietnamese UI, on the details step (seen 2026-12-03).
+
+## Filling it through a browser extension (2026-12-03)
+- The extension file upload tool takes at most 10 MB per call, so the owner drops the video file into the dialog. Thumbnails and the SRT go in through the extension.
+- Never click a button that opens the native file picker. Set the hidden file input instead: the thumbnail input sits in the Thumbnail section. For subtitles, choose Upload file, keep "With timing", then set the input with id `captions-file-loader` without pressing Continue.
+- Title and description are contenteditable boxes. Select all in the title box and type over the file name. Multi-line description text typed in one go kept its line breaks.
+- Stop at the visibility step and let the owner review and press Save or Publish.
