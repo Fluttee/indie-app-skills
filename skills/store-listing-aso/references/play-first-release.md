@@ -9,6 +9,8 @@ Checked 2026-11-10 against Play help pages, not yet walked through in a Console 
 - Then Dashboard, "Apply for production", with a questionnaire: how testers were recruited, what they tested, what changed from their feedback. Keep notes during the test.
 - Testers join with the Google account they use on Play (an email list or a Google Group), through the opt-in link; the app then installs and updates from Play. A tester guide should cover the opt-in link, leaving, first run and how to send feedback.
 - The first upload can be versionCode 1; every later upload needs a higher one.
+- Google Group testers (checked 2026-12-04 against the Directory API docs): a personal `name@googlegroups.com` group has no API, so a service cannot create it, add members or check membership. Only Workspace or Cloud Identity groups have the Admin SDK (`members.insert`, `members.hasMember`), and Play's help names Workspace groups "on the same domain as the developer account" (a Gmail developer using another domain's group is not verified). For a personal group, membership is checked by hand: the owner opens `https://groups.google.com/g/<name>/members`; a tester opens `https://groups.google.com/g/<name>`, where a Join group button means not joined yet. A tester who installs from Play has both joined and opted in.
+- One shared group for many apps has been banned by Google as spam on tester-exchange platforms: one group per app.
 
 ## App content forms to expect
 
