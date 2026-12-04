@@ -34,7 +34,7 @@ git diff            # review, then commit
 
 1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove the packages and native parts of the others, row by row in `FEATURES.md`. Do it before the first release: an unused SDK still ships and can still need store forms.
 2. Fill `.env` from `.env.example` with **public client values only** (URLs, publishable keys, ad unit ids). `.env` is bundled into the app and tracked. Never a secret, a service role key or a signing key.
-3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app.
+3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Purchases: App Store product IDs are unique across the whole Apple developer account and a clash blocks a later App Transfer for good, so every App Store product ID starts with the iOS bundle id (`<bundle_id>.pro_monthly`), never the template's or another app's short IDs (`revenuecat-iap-launch`, "Plan the catalog"). Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app.
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright.
 5. Before the first real screen, pick state management with `flutter-state-management-choice` (`docs/STATE_MANAGEMENT.md`).
 6. Icon and splash: `assets/branding/README.md`, then `tool/branding.sh`.

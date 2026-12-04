@@ -56,12 +56,15 @@ rg -n "${EX[@]}" -i "appl_|goog_|test_[A-Za-z0-9]{10,}|revenuecat|entitlement_id
 - Skip weekly unless the market already uses it: weekly auto-renew draws 1-star reviews and refund requests in price-sensitive markets.
 - Lifetime only is the simplest launch: no renewal, expiry, EULA or base plan handling.
 - Use the **same product ID on both stores** when the app config has one ID per plan.
+- **App Store product IDs are unique across the whole developer account**, not per app (Play's are per app). Short IDs like `monthly`, `pro_yearly` or `lifetime` collide with any other app on that account, and Apple refuses them at Create ("already used by another subscription or in-app purchase associated with this provider"). Seen 2026-12-04 on a company account with many apps.
+- **A clash also blocks an App Transfer for good.** Apple's App transfer criteria: "In-App Purchase product IDs on the app can't be the same as product IDs on any apps in the recipient's account." IDs cannot be renamed and a deleted ID is never freed, so the only ways out are keeping the app on its account or a new app that users install again. This matters most for an app on a borrowed (company or client) account that should move to the owner later (`apple-app-transfer`).
+- **Rule: every App Store product ID starts with the bundle id**, e.g. `<bundle_id>.pro_monthly`. Play can keep short IDs (per app). The app and the server map both stores' IDs to one plan. Before fixing the catalog, list the IDs already on the Apple account and on any account the app may move to. When one app teaches a rule like this, tell the owner at once about every other app on the same account, not only in that app's TODO.
 - No free trials or intro offers unless the paywall can show the offer price and period. Apple rejects paywalls that hide trial terms.
 - Pricing method and plan order: `references/pricing.md`.
 
 ### 2. Store setup
 
-Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type.
+Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type. App Store IDs start with the bundle id (see "Plan the catalog"): check them against every app on the account before Create.
 
 - Google Play: `references/google-play.md` (one-time product, purchase option, subscription and base plan, license testing, internal testing).
 - App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, prices per storefront, review screenshots in the local currency, `.p8` key, sandbox, EULA, rejections 2.1(b) and 3.1.2(c)).

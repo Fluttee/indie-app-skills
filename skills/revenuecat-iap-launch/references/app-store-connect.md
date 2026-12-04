@@ -16,7 +16,7 @@ Enroll in the **App Store Small Business Program** (15% instead of 30%). It is o
 |---|---|
 | Type | **Non-Consumable** |
 | Reference Name | internal, e.g. `Pro Lifetime` |
-| Product ID | `lifetime` (same as Play and the app config). Deleted IDs cannot be reused. |
+| Product ID | `<bundle_id>.lifetime`. Unique across the whole developer account, not per app; deleted IDs are never freed; a clash with the recipient account blocks an App Transfer for good (`SKILL.md`, "Plan the catalog"). |
 | Price | local price tier |
 | Localization | display name and short description in the app language |
 | Review Information | paywall screenshot + note for the reviewer |
@@ -37,7 +37,7 @@ Cancelling a submission (App Review > the submission > Cancel Submission) pulls 
 ## Subscriptions
 
 1. **Monetization > Subscriptions**: create a Subscription Group (e.g. `Pro`) with a localization.
-2. In the group, one Auto-Renewable subscription per period: `monthly` (1 month), `weekly` (1 week) if sold. Each needs price, localization and a review screenshot.
+2. In the group, one Auto-Renewable subscription per period: `<bundle_id>.monthly` (1 month), `<bundle_id>.weekly` (1 week) if sold. Never a bare `monthly`: another app on the account may hold it (Create fails with "already used by another subscription or in-app purchase associated with this provider"), and it blocks a later App Transfer to an account that has it. Each needs price, localization and a review screenshot. The Subscription Duration is a native select that ignores clicks from browser automation: set it through the select's value setter and a `change` event.
 3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
 

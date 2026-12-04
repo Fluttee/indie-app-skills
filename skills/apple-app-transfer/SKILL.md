@@ -21,7 +21,7 @@ The cheap moment is before users exist. After a release, each fix needs a migrat
 ## Transfer rules (App Store Connect Help)
 
 - Both Account Holders; recipient's Apple Account and Team ID; both accepted the latest agreements; neither account pending or changing
-- One released version, no pre-order, no version in Processing for Distribution, Waiting for Review, In Review, Accepted, Pending Developer Release or Pending Apple Release. In-app purchase product IDs cannot clash with the recipient's
+- One released version, no pre-order, no version in Processing for Distribution, Waiting for Review, In Review, Accepted, Pending Developer Release or Pending Apple Release. In-app purchase product IDs cannot clash with the recipient's: "In-App Purchase product IDs on the app can't be the same as product IDs on any apps in the recipient's account" (App transfer criteria, read 2026-12-04). IDs cannot be renamed and a deleted ID is never freed, so a clash blocks the move for good (stay, or a new app users install again). Prevent it before the first product: every App Store product ID starts with the bundle id (`<bundle_id>.pro_monthly`), and the recipient account never gets a product with an ID of an app that may move to it
 - Before: TestFlight off, every build and tester removed, Test Information cleared
 - 60 days to accept; metadata frozen while pending; up to 2 business days of processing; the app stays on sale
 - Moves: bundle ID, App ID, ratings, reviews, updates to users. Does not: TestFlight, promo codes, certificates, profiles, APNs keys
