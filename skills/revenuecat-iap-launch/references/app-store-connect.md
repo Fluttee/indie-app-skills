@@ -30,6 +30,8 @@ How to submit them together (checked Nov 2026): the version page had no In-App P
 3. On the version page (build selected) press **Add for Review** into the same draft
 4. The Draft Submission panel lists every item and enables **Submit for Review** once nothing is missing
 
+Before step 3, check the version number. For a new app, App Store Connect starts the version page at **1.0** ("1.0 Prepare for Submission", seen 2026-12-04). The page lists only builds with the same version string (`CFBundleShortVersionString`). If the builds carry a shared app version such as `1.1.0`, edit the version number on the page to match before selecting the build. The page can be edited until the first submission. The rename itself was not tried here yet.
+
 The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
 Cancelling a submission (App Review > the submission > Cancel Submission) pulls every item out of it: the products and the group turn **Developer Rejected** and the version too. Pressing Add for Review on the version page alone then sends only the app. To resubmit after a cancel (for example to change a review screenshot), redo steps 1 to 4 for every product, the group and the version, and check the draft lists all of them before Submit for Review. If an app-only submission already went out, cancel it and redo the full draft.
