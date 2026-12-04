@@ -4,6 +4,8 @@ The dashboard changes often. Labels below come from the docs as of Oct 2026.
 
 If the project already has a Test Store setup (the app uses a `test_` key), an entitlement and offering may exist. **Reuse them, attach the new store products, do not create duplicates.**
 
+Changing a product ID after Test Store products exist (checked 2026-12-04): a product identifier cannot be renamed, so create new Test Store products, attach them to the entitlement, and point each offering package at the new product (Offering > Edit > Product). The package identifiers can stay. The display name must be unique within the app: a new product with the same display name as an old one is refused ("already has a product with ... as its display name"), so give it a different one. The Test Store price field is a number input (type `4.99`, a dot) and cannot be edited after saving. Keep the old products attached to the entitlement so old test purchases still count. Redeploy any server code that lists product IDs, or new purchases are ignored.
+
 ## 1. Add the store app
 
 **Project > Apps & providers > + New**
