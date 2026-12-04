@@ -90,7 +90,8 @@ A strict site-wide `_headers` policy (`script-src 'self'; style-src 'self'`) bre
 ## Sitemap and theme
 
 - Starlight adds `@astrojs/sitemap`, which writes `sitemap-index.xml` for the docs. Keep a hand-written `sitemap.xml` and list both in `robots.txt`.
-- Starlight saves the theme under `localStorage['starlight-theme']`. A hand-written site with its own theme key does not share the choice with the docs unless one of them is changed.
+- Starlight saves the theme under `localStorage['starlight-theme']` (`''` for Auto). A hand-written site with its own theme key does not share the choice with the docs unless one of them is changed: write both keys on every click and read either.
+- Starlight's theme menu has Dark, Light and Auto. For a two-state Light/Dark button (no Auto), override it: `components: { ThemeSelect: './src/components/ThemeSelect.astro' }` in the `starlight()` config, with a `<button>` holding `<Icon name="sun">` and `<Icon name="moon">` from `@astrojs/starlight/components`, hidden per `[data-theme]` in a `:global()` style. Its script flips `document.documentElement.dataset.theme`, saves the key(s), and follows the system's `change` only while nothing is saved. Keep Starlight's `ThemeProvider`: its inline pre-paint script already resolves no saved value to the system theme. Starlight renders `ThemeSelect` twice (header, mobile menu footer), so bind every button. Checked with Starlight 0.43.1, Astro 7.4, 2026-12-04 (build and a CDP click test).
 - Map `--sl-color-*` (white, gray-1 to gray-6/7, black, accent-low/accent/accent-high) to the site's palette in a `customCss` file, for `:root` (dark) and `:root[data-theme="light"]`.
 
 ## Known noise
