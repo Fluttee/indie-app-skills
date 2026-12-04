@@ -63,7 +63,7 @@ Run the checklist in [references/audit-checklist.md](references/audit-checklist.
 Use one `@graph`. Details and templates: [references/structured-data.md](references/structured-data.md).
 
 - `WebSite` with `name`, `alternateName`, `url`, so search shows the brand as the site name instead of the domain.
-- `SoftwareApplication` (desktop) or `MobileApplication` with `operatingSystem`, `applicationCategory`, `offers` only when price is decided, `downloadUrl` only when real.
+- `SoftwareApplication` (desktop) or `MobileApplication` with `operatingSystem`, `applicationCategory`, `offers` only when price is decided, `downloadUrl` only when real. Free with a paid plan: an `offers` array, one `Offer` per plan and period with a `name` ("Free" at 0, "Pro, monthly" ...), prices in the store's base currency, with `isAccessibleForFree` kept true. Show the same plans on the page (a comparison table, values from the paywall's own numbers), say the store shows the local price, and link the FAQ's "Is it free?" to it.
 - `FAQPage` whose text equals the visible FAQ. Run [scripts/check_faq_jsonld.py](scripts/check_faq_jsonld.py) after every FAQ edit (`--item details` or another class or tag when FAQ items are not `.faq-item`).
 - Never invent `aggregateRating` or `review`. Google shows app rich results only with real ratings; fake ones risk a manual action.
 - Tell the user that since 2023 Google shows FAQ rich results only for well-known government and health sites. FAQ schema is cheap to keep in sync but has no guaranteed benefit; check current Google docs before promising one.
@@ -134,6 +134,8 @@ Run the acceptance checks below, take screenshots, and send the diff to an indep
 ## Failure handling
 
 - Headless Chrome screenshots at 390px look cut off: headless has a minimum window width. Compare with the live site at the same size before calling it a layout bug.
+- To see a phone width in headless Chrome anyway, put the page in an iframe of that width on a small host page (served on another local port) and screenshot the host: the iframe's viewport is exactly the width, so the page's media queries apply (Chrome 2026-12, 360 px). A URL with `#anchor` gave a blank screenshot, and a short window (80 px tall) hung: take a tall full-page shot and crop it (`sips -c <h> <w> --cropOffset <y> 0`). Bound each run with `timeout`.
+- A new header nav link can wrap the nav onto two lines at the widths just above the breakpoint that hides it. Shoot the header at the breakpoint + 1 px and a few widths above, add `white-space: nowrap` to the links, and move the hide breakpoint up if needed (2026-12-04).
 - `wrangler dev` serving a build folder returns 404 for every path after that folder was deleted and rebuilt: restart it. A watch rebuild that keeps the folder does not trigger this (wrangler 4.170.0, 2026-12-02).
 - Live site does not change after merge: the host may deploy another branch, or the build failed. Ask the user to check the deployments page; do not guess.
 - `rm` or destructive commands blocked: list the files and the command, let the user run it with `!`.
