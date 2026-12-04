@@ -65,6 +65,8 @@ Benefits must not mention a price or a trial, Google rejects them.
 | Resubscribe | **Allow** |
 | Price | bulk edit like the lifetime product |
 
+The **Set prices** dialog opens in the developer account's local currency (seen 2026-12-04: VND). Switch it to USD before typing a USD price, or the number is read as the local currency. Leave the other countries to Play's conversion unless a country needs a hand price.
+
 **Save > Activate** the base plan. An inactive base plan is invisible to the app. Skip **Offers** (trials, discounts) unless the paywall can show offer terms.
 
 Use one base plan per subscription product. If the app strips `:basePlanId` to match IDs, two base plans on one product collapse to the same ID.
@@ -144,7 +146,7 @@ A purchase refunded before the notifications were connected stays active in Reve
 
 - `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin turns it off under IAM & Admin > Organization Policies.
 - RevenueCat does not recognise the package: the Play app has no store listing or no uploaded build yet.
-- Pub/Sub permission error when connecting from RevenueCat: change Pub/Sub Editor to Pub/Sub Admin.
+- RevenueCat **Connect to Google** fails with code `7628` ("Your Google service account credentials do not have permission to add Google Play as a publisher to your Google Cloud Pub/Sub topic"): RevenueCat has usually made the topic already. Grant **Pub/Sub Publisher** on that topic to `google-play-developer-notifications@system.gserviceaccount.com` (Real-time developer notifications, step 2), then press Connect again. Verified 2026-12-04: the service account kept Pub/Sub Editor and Monitoring Viewer, no Pub/Sub Admin needed. Raising the service account to Pub/Sub Admin is the older advice; prefer the topic-only grant.
 - Play Console "Test notification couldn't be sent": the topic lacks Pub/Sub Publisher for `google-play-developer-notifications@system.gserviceaccount.com` (see Real-time developer notifications, step 2).
 - Paywall shows prices but Buy fails with "The item you were trying to buy could not be found" (`responseCode: 4`, `ITEM_UNAVAILABLE`): the buying account is usually missing from **Settings > License testing**. Tick it and save, then retry after a few minutes. Full checklist in `SKILL.md`, "Diagnosing item not found on Play purchase".
 

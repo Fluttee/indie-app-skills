@@ -38,7 +38,10 @@ Cancelling a submission (App Review > the submission > Cancel Submission) pulls 
 
 1. **Monetization > Subscriptions**: create a Subscription Group (e.g. `Pro`) with a localization.
 2. In the group, one Auto-Renewable subscription per period: `<bundle_id>.monthly` (1 month), `<bundle_id>.weekly` (1 week) if sold. Never a bare `monthly`: another app on the account may hold it (Create fails with "already used by another subscription or in-app purchase associated with this provider"), and it blocks a later App Transfer to an account that has it. Each needs price, localization and a review screenshot. The Subscription Duration is a native select that ignores clicks from browser automation: set it through the select's value setter and a `change` event.
-3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades.
+3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades. Monthly and yearly of the same tier go on the **same level**: a switch between them is then a crossgrade. Levels are for tiers (Basic below Pro).
+   - A yearly plan: pick the Subscription Duration **1 year** (charged once a year, up front). App Store Connect also offers a plan billed monthly with a 12-month commitment; do not pick it for a paywall that sells one yearly charge (decided 2026-12-04).
+   - With price, availability, localization and review screenshot all filled, the status still reads **Prepare for Submission** (seen 2026-12-04). It changes only once the products are added to a version's review.
+   - Review screenshot: capture the paywall from an account without the subscription (an account with it shows no Buy). The upload saves at once: the Save button stays disabled afterwards, and the image is still there after a reload. Keep the capture and how it was made in the app repo.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
 
 ## Rejections around purchases

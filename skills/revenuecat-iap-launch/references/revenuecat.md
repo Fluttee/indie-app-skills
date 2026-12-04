@@ -21,6 +21,8 @@ Play credentials can take up to 36 hours to validate. Steps 2 to 4 work meanwhil
 
 **Product catalog > Products > + New product**, pick the store app. Import when credentials are valid, otherwise enter manually.
 
+App Store products: Import needs an App Store Connect API key on the iOS app (the In-App Purchase key is not enough). Without it, Import says "No new products available to import": create them by hand with the exact product IDs. Their status then reads "Could not check" (seen 2026-12-04). Not verified yet: whether a sandbox purchase works in that state.
+
 | Plan | Identifier | Type |
 |---|---|---|
 | Lifetime (Play) | `lifetime` | **Non-consumable** |
