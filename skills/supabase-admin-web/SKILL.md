@@ -1,0 +1,54 @@
+---
+name: supabase-admin-web
+description: Build a small web admin (moderation, users, settings) on top of a Supabase project without a server or service key, using the admin's own JWT, TOTP MFA (aal2) and SECURITY DEFINER admin_* functions with an audit log. Covers the sign-in stage machine (admin check before MFA, enroll, challenge), supabase-js auth event traps, one jsonb read per screen, action functions with reasons and a log table, safe search, CSV export, static hosting with a strict CSP, and testing on live data without harming it. Use when a user asks "make an admin panel for my Supabase app", "admin with 2FA", "react-admin is ugly", "how do admins moderate reports", or "web dashboard for my team".
+---
+
+# Supabase web admin
+
+A static SPA (Vite + React + Tailwind + shadcn/ui + supabase-js) that signs in as the admin and calls SQL functions. No backend, no service key in the browser. Built and run against hosted Supabase on 2026-12-05 (supabase-js 2.120, Vite 8, React 19, shadcn CLI 4.24, TypeScript 7).
+
+## Activation triggers
+
+- A web admin, back office or moderation panel for a Supabase app
+- Admin sign-in with 2-step codes (TOTP, `aal2`)
+- Choosing between react-admin, admin kits and a custom build
+
+## Server side
+
+1. **Admin check in one helper** that needs both a row in `private.admins` and `auth.jwt() ->> 'aal' = 'aal2'` (see [[supabase-rls-hardening]] item 17). A `require_admin()` wrapper raises 42501 so every function starts with `perform private.require_admin();`.
+2. **One `admin_me()` that works at `aal1`** and returns `{admin, aal}`. The client calls it right after sign-in, so a person who is not an admin never reaches the MFA screens.
+3. **Reads: one SECURITY DEFINER function per screen returning jsonb** (`admin_overview`, `admin_reports(status, type)`, `admin_users(query, filter)`, `admin_user(id)` ...), `set search_path = ''`, capped (100 to 200 rows) and sorted on the server. Emails come from `auth.users` only through these functions. Revoke execute from `public, anon`; grant to `authenticated`. Revoke private helpers from `public, anon, authenticated` (a test that no private function is executable by `anon` catches a forgotten one).
+4. **Actions: one function per action** that checks its own rules (allowed values, limits, "already done"), needs a reason of 3 to 500 characters for anything that hurts a user, and writes one row to an `admin_actions` table (`admin_id default auth.uid()`, action, target, reason, details jsonb). RLS: admins read, nobody writes directly. Never delete rows from it, not even test rows: an agent's auto mode treats that as removing an audit trail and blocks it.
+5. **Search with `ilike`**: escape `\`, `%` and `_` in user input (`replace(replace(replace(q,'\','\\'),'%','\%'),'_','\_')`), or `%` matches everything.
+6. **Lookups by a text target id** (`reports.target_id` text pointing at bigint or uuid rows): cast the text once with a regex guard (`case when t ~ '^[0-9]{1,18}$' then t::bigint end`) and compare to the key. `id::text = target_id` skips the primary-key index.
+7. **Private data stays private**: a reported chat message shows the copy saved on the report and the sender, not the conversation.
+
+## Client sign-in stage machine
+
+`loading → signed_out → not_admin | enroll | challenge → ready` (+ `error`):
+
+- After a session: `admin_me` → `mfa.listFactors()` (`data.totp` holds verified factors only, `data.all` everything) → none verified: enroll; else `mfa.getAuthenticatorAssuranceLevel()` → `aal2` ready, otherwise challenge.
+- `mfa.challengeAndVerify({ factorId, code })` saves the new session before it resolves; the next AAL read is `aal2`.
+- Enroll: first unenroll leftover `unverified` TOTP factors (an abandoned QR), check each result, and pass a unique `friendlyName` (a timestamp). Guard the effect with a ref keyed to an attempt counter (StrictMode runs it twice) and offer "Try again".
+- `onAuthStateChange`: never await Supabase calls inside the callback (wrap in `setTimeout(..., 0)`); supabase-js fires `SIGNED_IN` again when the tab regains focus, so skip it for the same user once ready, and do not drop a ready screen on a network error.
+- A failed OAuth return has `error_description` in the query or hash and no auth event: show it and `history.replaceState`.
+- **Risk:** the first TOTP factor can be enrolled at `aal1`, so anyone with an admin's password before they scan the code can enroll their own. Have each new admin sign in and scan right after the `private.admins` row is added.
+
+## Client screens
+
+- A small `useRpc(fn, args, key)` hook: a run counter drops older answers; a new key clears `data` so rows from the previous filter cannot be acted on.
+- One `ActionDialog` for every change: one-line confirm, a reason box when needed (match the server's length, e.g. 200 for a ledger note), stays open on an error, blocks double submit. When one confirm runs two calls (act, then resolve the report), a failure in the second must not reopen the first: warn and reload.
+- Filters and search in the URL (`?filter=`, `?q=` with a 300 ms debounce); make the box follow `q` when a nav link clears it.
+- CSV export of user text: prefix cells starting with `= + - @` (and tab, CR) with `'` against formula injection.
+- Dates in UTC with a "UTC" label when the app's day boundary is UTC.
+- TanStack Table v9 (2026) changed its API (`useTable` with `tableFeatures`, column helpers typed by features). For server-sorted lists under a few hundred rows, a typed wrapper over the shadcn table is simpler.
+- shadcn `init -t vite -b radix -p nova` gives Lucide + Geist and writes `cn` from the `cn` package (shadcn's own replacement for clsx + tailwind-merge). The generated Sonner needs `next-themes`; set `theme="light"` and drop it for a light-only app.
+
+## Hosting
+
+Static files on Cloudflare Workers assets with `not_found_handling: "single-page-application"`, its own subdomain (not a subpath: separate origin for the session, its own CSP and deploys). `_headers`: `script-src 'self'`, `connect-src 'self' https://<ref>.supabase.co`, `img-src 'self' data:` (the TOTP QR is a data: SVG), `style-src 'self' 'unsafe-inline'` (Radix inline styles), `frame-ancestors 'none'`, `X-Robots-Tag: noindex`. See [[web-strict-csp-static-site]].
+
+## Testing on live data
+
+- SQL tests for every function: non-admin and `aal1` get 42501, seeded data for each list, the message report returns no body.
+- In the browser, try each action once on the owner's own account and undo it (+1 then -1). Do not try actions that reach other users (hide an app, publish a quest, flip a switch): open the dialog and cancel. Say which test rows stay.
