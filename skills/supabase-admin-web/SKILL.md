@@ -49,7 +49,7 @@ A static SPA (Vite + React + Tailwind + shadcn/ui + supabase-js) that signs in a
 Static files on Cloudflare Workers assets with `not_found_handling: "single-page-application"`, its own subdomain (not a subpath: separate origin for the session, its own CSP and deploys). `_headers`: `script-src 'self'`, `connect-src 'self' https://<ref>.supabase.co`, `img-src 'self' data:` (the TOTP QR is a data: SVG), `style-src 'self' 'unsafe-inline'` (Radix inline styles), `frame-ancestors 'none'`, `X-Robots-Tag: noindex`. See [[web-strict-csp-static-site]].
 
 - **Google sign-in on the web needs the web client's secret in Supabase**, while the mobile app's native ID-token sign-in works without it, so an app can ship with no secret set. Check before testing: `curl "https://<ref>.supabase.co/auth/v1/authorize?provider=google"` answers 400 `Unsupported provider: missing OAuth secret` when it is missing. Google Cloud no longer shows old secrets: add a new one on the client and paste it into the provider (verified 2026-12-05).
-- **Auto deploy from Git** (Workers Builds, verified 2026-12-05): root directory `/<admin folder>`, build `npm run build`, deploy `npx wrangler deploy`, build watch include path `<admin folder>/*` (taken as relative to the repo root; not verified until a first build runs) so app-only commits do not rebuild it, preview builds off.
+- **Auto deploy from Git** (Workers Builds, verified 2026-12-05): root directory `/<admin folder>`, build `npm run build`, deploy `npx wrangler deploy`, build watch include path `<admin folder>/*` (relative to the repo root, not the root directory: a merge touching it started a build) so app-only commits do not rebuild it, preview builds off.
 
 ## Testing on live data
 
