@@ -1,6 +1,6 @@
 ---
 name: web-app-install-banner
-description: Add a top "install the app" banner to an app's website on phones, covering what Apple's Smart App Banner misses (all Android browsers, Chrome/in-app browsers on iOS) without showing two banners in Safari or shifting the layout. Use when the user asks for an "app banner", "smart banner", "banner tải app / cài đặt" on the mobile web, or asks why the iOS banner does not show in Chrome, Zalo, Facebook or other in-app browsers.
+description: Add a top "install the app" banner to an app's website on phones, covering what Apple's Smart App Banner misses (all Android browsers, Chrome/in-app browsers on iOS) without showing two banners in Safari or shifting the layout, plus a small delayed bottom card shown after scrolling or a few seconds, kept within Google's rules on intrusive popups. Use when the user asks for an "app banner", "smart banner", "banner tải app / cài đặt", a "popup tải app" shown after a delay or on scroll on the mobile web, or asks why the iOS banner does not show in Chrome, Zalo, Facebook or other in-app browsers.
 ---
 
 # Web app install banner
@@ -66,6 +66,20 @@ Fixed height plus `overflow: hidden` keeps large system font scaling from spilli
 - Accessibility: `role="region"` + `aria-label`, close button with `aria-label`, CTA at least 44px tall.
 - z-index above the sticky header, below toasts and the skip link.
 - Test with device emulation (`page.setUserAgent` + `setViewport({ isMobile: true })`). Plain `chrome --headless --window-size` ignores the viewport meta and renders a wide page.
+
+## Delayed bottom card (a second, in-context prompt)
+
+Built 2026-12 on the same kind of static site, tested in desktop Chrome with same-origin iframes at 360px and 412px (forcing the platform flag by hand). Install results not measured yet.
+
+- **Google rule, read 2026-12-05** (Search Central page "Interstitials and dialogs"): a dialog is intrusive when it obstructs the content, usually for promotion. The page says nothing about timing, so a full-screen popup shown after a delay or on scroll falls under it like an instant one. Banners that use a small fraction of the screen, including app install banners linking to the store, are listed as fine. So "popup after 30 s" means a small card, never a modal or dimmed overlay.
+- **Trigger**: 40% scroll depth or 30 s on the page, whichever comes first. If the tab is hidden when the timer fires, wait for `visibilitychange`. Remove the scroll listener and clear the timer only once the card is really shown.
+- **One prompt at a time**: skip the card while the pinned top banner above is showing (`data-app-banner` set). That leaves mostly iOS Safari, whose Smart App Banner is not pinned. Two prompts at once cover too much of a phone screen.
+- **Do not repeat the page's own ask**: when a download block is on screen, wait and let the next scroll try again, rather than giving up for the page.
+- **Frequency**: once per browser session (`sessionStorage`), hide 7 days after close and longer (30) after a store tap (`localStorage`, both in try/catch).
+- **Layout**: `position: fixed` at the bottom with side margins, max width about 480px, slide in with `transform`/`opacity` only (no CLS), `transition: none` under `prefers-reduced-motion`, and a timeout fallback for removal since `transitionend` never fires without a transition. While shown, add bottom padding to `body` through a root attribute so the footer links stay reachable. Under 400px wide, hide the icon or the text column gets too narrow (a 145px tall card at 360px went down to 75px).
+- **Accessibility**: `inert` until it has slid in, close button 44x44, `role="region"` with a label.
+- **Attribution**: its own Play `referrer` source and its own App Store `ct` (see `traffic-source-tracking`), so its installs count apart without a before and after baseline. App Store Connect hides a campaign until at least 5 Apple accounts have installed from it (text in the campaign link dialog, 2026-12). Send the click analytics event with `transport_type: 'beacon'`, because the store link leaves the page at once.
+- **Testing gotcha**: sites with `scroll-behavior: smooth` animate `window.scrollTo(...)`, so a scripted jump to the bottom passes the 40% point on the way and shows the card before reaching the download block. Use `scrollTo({ top, behavior: 'instant' })` to test the "block in view" skip. A deferred script with top-level `const` cannot be re-run by appending it again (redeclaration error): eval only the card's block in tests.
 
 ## Not verified yet
 
