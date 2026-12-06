@@ -72,6 +72,7 @@ Checked 2026-12-04.
 
 - The returned text is cut at about 1000 characters (`[TRUNCATED]`), and a result holding query-string-like text (`?`, `&`, `=`) can be refused as "Cookie/query string data". Keep results in a `window` variable, strip those characters, and read them in slices of about 10 short lines.
 - On Facebook search pages `innerText` of the feed returns obfuscated text ("Facebook Facebook ..."): read results from screenshots instead.
+- Checked 2026-12-06 on a TikTok profile page: `a[href*="/video/"]` also matched links in the logged-in account's own notification panel, which carry other accounts' post ids. Scope the query to the profile grid or open posts by clicking the grid, and never read the notification panel.
 
 Not verified: TikTok photo posts (the photo viewer capture still works there, the raw image step is untested).
 
