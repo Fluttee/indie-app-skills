@@ -17,6 +17,7 @@ Collected 2026-12-01 from third-party release notes and general knowledge, not y
 Each of these stops Submit for Review on a first version:
 
 - Screenshots for each required device size (see [screenshots.md](screenshots.md)), name, subtitle, description, keywords, support URL.
+- Promotional Text (170 characters) does not block Submit, so it is easy to leave empty. Fill it with the rest, or ask the owner. It can be saved while the version is Waiting for Review, with no new submission (seen 2026-12-06).
 - Privacy Policy URL (App Information).
 - Copyright (version page), for example `2026 <Company or developer name>`.
 - Content Rights: whether the app shows third-party content. Ask the owner, do not guess.
