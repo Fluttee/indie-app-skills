@@ -20,7 +20,8 @@ Each of these stops Submit for Review on a first version:
 - Privacy Policy URL (App Information).
 - Copyright (version page), for example `2026 <Company or developer name>`.
 - Content Rights: whether the app shows third-party content. Ask the owner, do not guess.
-- Age Rating questionnaire. Ratings are 4+, 9+, 13+, 16+ and 18+ since 2025, and an app with ads must answer Yes to advertising (see admob-ads-launch).
+- Age Rating questionnaire. Ratings are 4+, 9+, 13+, 16+ and 18+ since 2025, and an app with ads must answer Yes to advertising (see admob-ads-launch). The questionnaire's rating can be overridden to a higher one: match the app's other stores and site (for example 18+ when the Play target audience is 18 and over) and ask the owner.
+- Availability: China mainland asks new apps for a security assessment and an AI content (AIGC) declaration, shown as banners on the version page (seen 2026-12-05). Turn China off in Pricing and Availability unless the owner has them; the banners stay but do not block the other countries. Ask the owner.
 - App Privacy: the data types answers must be **published**, not only saved (see [data-safety.md](data-safety.md) for the Play side, and the SDKs' own privacy pages).
 - Pricing and Availability: set a price, Free included. Nothing is submittable until a price is set.
 - App Review Information: contact name, email, phone, and a demo account with steps when features sit behind sign-in.
@@ -28,6 +29,13 @@ Each of these stops Submit for Review on a first version:
 - In-app purchases go in the same submission as the version: see revenuecat-iap-launch.
 
 The Add for Review step and the Draft Submission panel list everything still missing. Use that list as the final checklist instead of guessing.
+
+Filling the page through browser automation (seen 2026-12-05):
+
+- Before Add for Review, read back every text field by its `name` (`description`, `promotionalText`, `keywords`, `notes`, `demoAccountName`, ...). A review note had landed in `description`, the public description, and nothing on the page flagged it. Set a field through the textarea's native value setter plus `input` and `change` events, Save, reload and read it again.
+- The screenshot tabs (iPhone, iPad, iPhone Duo) did not switch on a coordinate click: the upload went to the visible iPhone tab and failed with "File dimensions are invalid". A JS `click()` on the tab's `[role=tab]` element switched it. Read the "n of 10 App Screenshots" count on each tab after uploading.
+- The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
+- A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
 
 ## After submitting
 
