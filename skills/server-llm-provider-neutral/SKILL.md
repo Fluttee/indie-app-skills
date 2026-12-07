@@ -5,7 +5,7 @@ description: Call a text model from a backend (Supabase Edge Function or any ser
 
 # Provider-neutral server LLM call
 
-Checked 2026-12-07 on a Supabase project (Postgres 17 migration with a throwaway-Postgres RLS suite, Deno 2.9 Edge Functions with unit tests on fake fetch). The migrations ran on the hosted project (Vault extension 0.3.1 present by default). **Not verified yet**: a live call to any provider, `vault.create_secret` on the hosted project, and the preset endpoints below.
+Checked 2026-12-07 on a Supabase project (Postgres 17 migration with a throwaway-Postgres RLS suite, Deno 2.9 Edge Functions with unit tests on fake fetch). The migrations ran on the hosted project (Vault extension 0.3.1 present by default). Verified 2026-12-08: `vault.create_secret` on the hosted project, and live calls in the OpenAI format to NVIDIA (`https://integrate.api.nvidia.com/v1`, `nvidia/nemotron-3-ultra-550b-a55b`): a connection test and a full draft. **Not verified yet**: a live Anthropic-format call and the other preset endpoints below.
 
 ## Shape
 
@@ -28,7 +28,10 @@ Checked 2026-12-07 on a Supabase project (Postgres 17 migration with a throwaway
 - Send no output-cap field in the OpenAI format: hosts disagree (`max_tokens` vs `max_completion_tokens`, reasoning models reject one). Bound the output from the prompt instead.
 - Send no sampling parameters (`temperature`, `top_p`) in the Anthropic format: newer API versions reject them.
 - `anthropic-version`: `2026-10-21` per Anthropic's docs in late 2026; a code reviewer suggested the older `2023-06-01`. Unverified which one third-party Anthropic-format hosts accept: test with one real call before release.
-- `redirect: "error"` on fetch, so a redirect never carries the key to another host. Add a timeout (`AbortSignal.timeout`) well under the function's wall clock.
+- `redirect: "error"` on fetch, so a redirect never carries the key to another host. Add a timeout (`AbortSignal.timeout`) under the function's wall clock: a Supabase Edge Function may run 150 s on the Free plan, 400 s on paid plans (Supabase docs, 2026-12), and only self-hosting changes it. 140 s left room to record the failure.
+- Report a timeout as its own error, not as a network failure: on timeout Deno's `fetch` (and `res.text()`, the signal covers the body) rejects with a `DOMException` named `TimeoutError` (checked with Deno 2.9). Wrap both. Otherwise a slow model reads as "can't reach the endpoint".
+- **Extra request fields** set by the admin (a JSON object column) and spread into every body **before** the request's own fields (`{...extra, model, messages}`), so `model`, `messages`, `system` and `max_tokens` (Anthropic) always win; drop `stream`, the reply is read as one JSON body. Reject those keys and non-objects in the setter too, so the admin sees why. This is how a provider-specific option reaches one host without code for it. Size check: Postgres measures `jsonb::text`, which adds a space after `:` and `,`, so give the page a lower limit than the column check. Warn on the page that the field is not for secrets: it shows on the page and in the admin log.
+- **Reasoning models can run past the timeout.** NVIDIA Nemotron 3 Ultra on `integrate.api.nvidia.com` thinks by default: a 7-answer draft (about 770 tokens in) ran past 90 s. With the extra field `{"chat_template_kwargs": {"enable_thinking": false}}` the same draft took about 8 s and 350 output tokens (verified 2026-12-08). The connection test (one word out) took under 1 s either way, so a passing test does not prove the real call fits.
 - Ask for one JSON object and parse leniently: take the text between the first `{` and the last `}`, drop unknown keys, enforce length limits on the server (cut at a sentence end, then a space).
 
 ## Key in Supabase Vault, edited from an admin web
