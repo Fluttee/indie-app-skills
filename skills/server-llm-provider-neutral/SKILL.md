@@ -73,6 +73,7 @@ A form of format + endpoint + model + "Set, ends in 1234 / Replace key" was judg
 
 ## Gotchas
 
+- **Supabase refuses an `UPDATE` or `DELETE` without `WHERE` in any function a client calls** (verified 2026-12-07 on a hosted project: the `authenticator` role has `session_preload_libraries = supautils, safeupdate`). The error is `UPDATE requires a WHERE clause`, even inside a `SECURITY DEFINER` function, so a one-row settings table still needs `where id`. A plain local Postgres has no safeupdate, so tests pass and the hosted call fails. Guard: after loading the migrations in the test database, split each `pg_proc.prosrc` in the app schemas on `;` and fail on `update`/`delete from` statements with no `where`. Top-level backfills in a migration are fine: they run as `postgres` through the CLI, not through the API.
 - Postgres `greatest(null, 0)` is `0`, not null (`greatest` ignores nulls). To keep "not reported" apart from zero, write `case when x >= 0 then x end`.
 - Adding parameters to a function the deployed code already calls: drop the old signature and create the new one with the extra parameters **defaulted**; the old call with named args (PostgREST) keeps working. Push the migration before deploying code that sends the new arguments.
 - Compare hosts on the client exactly as the server does (same regex, no `new URL()` normalization of case or `:443`), or the page allows a save the server rejects.
