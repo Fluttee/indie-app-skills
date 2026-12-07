@@ -38,6 +38,7 @@ A static SPA (Vite + React + Tailwind + shadcn/ui + supabase-js) that signs in a
 
 - A small `useRpc(fn, args, key)` hook: a run counter drops older answers; a new key clears `data` so rows from the previous filter cannot be acted on.
 - One `ActionDialog` for every change: one-line confirm, a reason box when needed (match the server's length, e.g. 200 for a ledger note), stays open on an error, blocks double submit. When one confirm runs two calls (act, then resolve the report), a failure in the second must not reopen the first: warn and reload.
+- **Resetting a form after a save by keying it on `updated_at`: give each sibling its own key** (`form-${at}`, `check-${at}`). Two siblings with the same key made React 19 leave the old form mounted beside the new one after the reload, with its confirm dialog still open and busy: Cancel and X did nothing, the page stayed locked (seen 2026-12-07, React 19.3, Radix Dialog). Remounting alone, with unique keys, closes the dialog fine.
 - Filters and search in the URL (`?filter=`, `?q=` with a 300 ms debounce); make the box follow `q` when a nav link clears it.
 - CSV export of user text: prefix cells starting with `= + - @` (and tab, CR) with `'` against formula injection.
 - Dates in UTC with a "UTC" label when the app's day boundary is UTC.
