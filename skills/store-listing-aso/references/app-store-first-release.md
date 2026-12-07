@@ -38,6 +38,22 @@ Filling the page through browser automation (seen 2026-12-05):
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
 - A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
 
+## Guideline 2.1 "Information Needed" on a first submission
+
+Seen 2026-12-06 on a new app (sign-in, a PIN lock, subscriptions): not a bug report. Apple asked, in a reply and in the Notes field:
+
+1. A screen recording on a physical device with the latest OS, starting at app launch: registration, login, account deletion, paid features (and reporting and blocking when there is user content)
+2. The app's purpose and audience
+3. How to reach the main features, with credentials
+4. The external services it uses (auth, data, payments, ads, AI)
+5. Regional differences, or that there are none
+6. Papers for regulated or third-party content, if any
+7. What In-App Purchase sells
+
+To avoid the round trip, put 2 to 7 in Notes before the first submission and keep a short recording ready. Put any extra unlock step (a PIN, a code) on the first line of Notes: the server log showed the reviewer signed in and left after 17 s, before the PIN screen.
+
+The recording: the device's own Screen Recording (Control Center); a Mac cannot start it, and QuickTime's device source did not show up through AppleScript. A TestFlight build buys in the sandbox at no cost. Do sign-out and sign-in after the sync part if a build has a known bug there, cancel a sandbox subscription before recording again on the same Apple ID, and compress the file before attaching (`ffmpeg ... -vf "scale=720:-2,fps=30" -c:v libx264 -crf 26`: 376 MB HEVC became 9 MB). Not verified yet: whether a recording on an older OS or in another language is accepted.
+
 ## After submitting
 
 - Removing a version from review is reported to put it at the back of the queue. Get the submission complete first. Not verified.
