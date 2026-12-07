@@ -1,6 +1,6 @@
 ---
 name: youtube-studio-upload
-description: Upload and schedule a long-form YouTube video in desktop YouTube Studio without losing the typed metadata, and set up Test & Compare (A/B titles and thumbnails) where it actually saves. Covers the upload dialog that sticks on "Saving...", scheduling instead of private when the owner does not want to publish yet, premieres on a new channel, chapter rules, posting time for a US audience from another time zone, and checking the saved state from a second tab without overwriting the owner's edits. Use when uploading or scheduling a video, when Studio says it could not save the video, when setting up Test & Compare, or when the user says "lên lịch video", "không lưu được video", "đặt A/B test", "đăng giờ nào", "có nên công chiếu".
+description: Upload and schedule a long-form YouTube video or a Short in desktop YouTube Studio without losing the typed metadata, and set up Test & Compare (A/B titles and thumbnails) where it actually saves. Covers the upload dialog that sticks on "Saving...", scheduling instead of private when the owner does not want to publish yet, premieres on a new channel, chapter rules, posting time for a US audience from another time zone, and checking the saved state from a second tab without overwriting the owner's edits. Use when uploading or scheduling a video, when Studio says it could not save the video, when setting up Test & Compare, or when the user says "lên lịch video", "không lưu được video", "đặt A/B test", "đăng giờ nào", "có nên công chiếu".
 ---
 
 # Upload and schedule in YouTube Studio
@@ -11,6 +11,7 @@ Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribe
 - Observed: the dialog showed "Saving..." the whole time. A second tab reading the draft from the server still saw the file name as the title and no description. After the owner closed the tab, nothing typed had been kept.
 - So fill every step, then end with **Save** (Private, Unlisted or Public) or **Schedule**. Do not close the dialog or reload the tab before that.
 - Keep the metadata in a text file in the project, so a lost dialog costs only time.
+- Observed 2026-12-06 (a Short, filled by an agent): pressing Escape closed the dialog at once, with no warning. This time the draft kept the title, description and audience answers; reopening it with "Edit draft" in the content list continued the flow. One case against the 2026-11-29 loss above, so do not count on it: never press Escape inside the dialog.
 
 ## Test & Compare: set it on the details page
 - Observed: with a title and thumbnail test set inside the upload dialog, Schedule failed with "we couldn't save your video" (a browser alert). After removing the test, scheduling worked.
@@ -56,4 +57,19 @@ Checked 2026-11-29 on one long-form video (7.5 min, new channel with 0 subscribe
 - The extension file upload tool takes at most 10 MB per call, so the owner drops the video file into the dialog. Thumbnails and the SRT go in through the extension.
 - Never click a button that opens the native file picker. Set the hidden file input instead: the thumbnail input sits in the Thumbnail section. For subtitles, choose Upload file, keep "With timing", then set the input with id `captions-file-loader` without pressing Continue.
 - Title and description are contenteditable boxes. Select all in the title box and type over the file name. Multi-line description text typed in one go kept its line breaks.
-- Stop at the visibility step and let the owner review and press Save or Publish.
+- Stop at the visibility step and let the owner review and press Save or Publish, unless the owner has handed publishing over.
+
+## Shorts (2026-12-06, two 29 to 30 s vertical videos, agent with publishing handed over)
+- To get the file in through the extension, encode an upload copy under 10 MB (two-pass x264 at about 2.5 Mbps fits 30 s of 1080x1920). A vertical video under 3 minutes was filed under the Shorts tab with no extra setting.
+- Related video (the link to a long video shown on the Short) is on step 2, "Video elements", as "Related video": Add, then pick from the channel's videos.
+- Schedule time field: select-all shortcuts can select the whole page. Click the field (find it by its ref, not by coordinates), press End, then shift+Home, Delete, type `21:00`, Return. Zoom on the field to confirm before pressing Schedule.
+- Radio buttons in "Show more" (paid promotion, AI use) are easier to set by element ref than by coordinates; read their checked state back with page script before moving on.
+- Triple-click in the title box opened a translation extension popup in that browser; use click plus select-all instead.
+- To publish a scheduled video now: on its details page open the visibility box, expand "Save or publish", pick Public, press Done, then Save at the top. A radio click by coordinates once did nothing (the box still said Scheduled after Done); clicking by element ref worked. Confirm in the content list that it says Public.
+- Not checked yet: whether the related video link raises clicks to the long video.
+
+## Reading a new Short's numbers (2026-12-06 to 12-07, three Shorts on a new channel)
+- Per Short, the overview shows "Stayed to watch / Swiped away", views in the last 60 minutes and the traffic source. Reach shows the YouTube search terms.
+- Observed: the Shorts feed showed each new Short to a few hundred people and stopped within hours when most swiped away (1.9%, 6% and 15.7% stayed). Upload spacing did not change this; the stay rate did.
+- On a tiny channel, audience reports (country, age, other channels watched) say "not enough data". The country report in advanced mode lagged about 2 days. The channel Research tab (searches across YouTube, top videos in the niche, title patterns) works at any size.
+- A question from the owner about posting is not an instruction to post: publish or change visibility only when the owner says so for that video. Measure it after about 10 Shorts.
