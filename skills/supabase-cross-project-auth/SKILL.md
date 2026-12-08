@@ -60,6 +60,9 @@ App design that worked when the data project is a per-user choice (built 2026-12
 - Keep the choice on the device per account, answer from it at once, and re-read the saved copy in the background (start, app shown, after a key change). With nothing kept, read first and retry with backoff. Wait at most a few seconds before starting sync on the pending source, so a first offline start still captures locally
 - Copies of identity-project rows that the data project's policies check (devices, key salt): write them at registration, and on a 42501 copy them again from the identity project and retry once, at most once a minute. A changed key salt there must clear the rows, as on the identity project
 - A seq cursor kept per account counts the old project's rows: clear it when the data project changes
+- A setup screen's connection check: a `security definer` status RPC on the data project (schema version, whether the caller is the owner), granted to `authenticated` only, called on a temporary client with the identity token and disposed after. What Supabase Cloud answers (checked 2026-12-08): wrong publishable key 401 `{"message":"Invalid API key"}` with no `code` (supabase-dart then sets `code` to `'401'`); a token from an issuer not added in Third-Party Auth 401 `PGRST301`; no token (anon) `42501`; RPC not created yet 404 `PGRST202`
+- Refuse a secret key on that screen (`sb_secret_...`, or a legacy JWT whose payload has `role: service_role`) before anything is sent
+- A copy of the config sealed with a key no device has now (every device changed the key, none kept the config) cannot be opened: say so and let the user set it again, instead of waiting forever
 
 Not verified: self-hosted Docker (PostgREST `JWT_JWKS`, Realtime `API_JWT_JWKS` should take the identity project's JWKS; static, so a key rotation needs a manual update).
 
