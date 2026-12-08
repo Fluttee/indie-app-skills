@@ -1,6 +1,6 @@
 ---
 name: flutter-supabase-session-storage
-description: Where supabase_flutter keeps the signed-in session on each platform, and how to stop a restored backup or a reinstall from starting signed in with an old session. Covers a Keychain LocalStorage on iOS and macOS (this-device items, dropped on a fresh install), Android Auto Backup rules that leave out the legacy shared_preferences file while settings in DataStore are still restored, and the web. Use when adding Supabase Auth to a Flutter app, when a new phone or a reinstall opens already signed in, or before choosing backup rules on Android.
+description: Where supabase_flutter keeps the signed-in session on each platform, and how to stop a restored backup or a reinstall from starting signed in with an old session. Covers a Keychain LocalStorage on iOS and macOS (this-device items, dropped on a fresh install), Android Auto Backup rules that leave out the legacy shared_preferences file while settings in DataStore are still restored, and the web. Use when adding Supabase Auth to a Flutter app, when a new phone or a reinstall opens already signed in, or before choosing backup rules on Android. Also how to tell a session ended by another device (refused refresh) from a sign-out made here.
 ---
 
 # Supabase session storage in Flutter
@@ -54,3 +54,13 @@ App settings written with `SharedPreferencesAsync` go to **DataStore** (`files/d
 ## Web
 
 `localStorage` stays in that browser. Nothing to do for backups.
+
+## Telling a sign-out made elsewhere from one made here
+
+Read in the source of `supabase_flutter` 2.18.3 and `gotrue` 2.27.3 on 2026-12-08; the app behavior is covered by widget tests, not yet seen on a device.
+
+- At `Supabase.initialize` the stored session is set at once (`setInitialSession`), even when expired; the refresh runs later (`recoverSession`). So the first frame sees a session, and a session revoked while the app was closed ends after that.
+- A refresh the server refuses for good (not `AuthRetryableFetchException`) makes the SDK drop the session and emit `signedOut` by itself (`_callRefreshToken`). A password change elsewhere, a sign-out with scope `others`, or a deleted session all end up there. No need to tell the user to sign out: say it reconnects.
+- `onAuthStateChange` gives the same `signedOut` for a sign-out the app made. To tell them apart, mark it explicitly: a small object that notes "a session was seen" on each build with a session, "signing out here" at the start of the app's own sign-out and account delete (cleared when they fail or are cancelled), and on the first build with no session says "ended elsewhere" when a session was seen and no sign-out here was marked. Keep the answer until the next session.
+- Do not infer it from the auth view model's state or from whether it exists: a root listener (a store or plan provider) often builds it at launch, and a launch with no session would then look like a revoked one.
+- Worth doing when a sign-out costs the user something (local data cleared, a second secret such as an encryption PIN needed again): the login screen then says why, and what comes next.
