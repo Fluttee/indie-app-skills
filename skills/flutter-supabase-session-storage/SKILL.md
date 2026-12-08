@@ -57,7 +57,7 @@ App settings written with `SharedPreferencesAsync` go to **DataStore** (`files/d
 
 ## Telling a sign-out made elsewhere from one made here
 
-Read in the source of `supabase_flutter` 2.18.3 and `gotrue` 2.27.3 on 2026-12-08; the app behavior is covered by widget tests, not yet seen on a device.
+Read in the source of `supabase_flutter` 2.18.3 and `gotrue` 2.27.3 on 2026-12-08. Seen on a macOS debug build on 2026-12-08: the login-screen line shows for Sign Out Other Devices with the app open and at launch, and not for a sign-out made here.
 
 - At `Supabase.initialize` the stored session is set at once (`setInitialSession`), even when expired; the refresh runs later (`recoverSession`). So the first frame sees a session, and a session revoked while the app was closed ends after that.
 - A refresh the server refuses for good (not `AuthRetryableFetchException`) makes the SDK drop the session and emit `signedOut` by itself (`_callRefreshToken`). A password change elsewhere, a sign-out with scope `others`, or a deleted session all end up there. No need to tell the user to sign out: say it reconnects.
@@ -73,3 +73,17 @@ Added 2026-12-08 from a second app (supabase_flutter 2.x, go_router, Riverpod 3)
 - Going back after a new sign-in with go_router: in a `routerDelegate` listener, keep `(userId, router.state.uri)` only while a user is signed in, so the redirect to the login screen never overwrites it. On the lost event, save that pair. In `redirect`, a signed-in user on a public route goes to the saved place only when the user id matches, else home; clear it either way.
 - Say it on the login screen, not where the event arrives: the event and the redirect come in either order. Keep a provider flag; the login screen watches it, and in a post-frame callback shows a snackbar and clears it.
 - A note after an account delete: take `ScaffoldMessenger.of(context)` before the awaits and show the snackbar after `signOut()`. The root messenger keeps it across the redirect to the login screen.
+
+## Noticing a session revoked while the app sits open
+
+Verified 2026-12-08 on a macOS debug build (supabase_flutter 2.18.3) with a phone revoking it; the phone side is covered by widget tests only.
+
+- When another device revokes a session (deletes its `auth.sessions` row, or signs out with scope `others`), the revoked device's access token keeps working locally until it expires (up to the JWT expiry, 1 hour by default). RLS that also checks the session (a `session_is_active()` function: `exists` on `auth.sessions` where `id = auth.jwt() ->> 'session_id'` and `user_id = auth.uid()`) refuses its reads and writes at once, but nothing tells the app: realtime `postgres_changes` just stops delivering, with no error.
+- So an app left on screen keeps its signed-in UI until something asks the server: a pull, a refused write, a realtime reconnect, or the SDK's token refresh near expiry. To end it sooner, ask the RPC and, on `false`, call `refreshSession()`: the server refuses the refresh and the SDK signs out by itself (see above).
+- When to ask, cheaply, from a widget wrapping the signed-in screens with an `AppLifecycleListener`:
+  - a one-shot `Timer` 5 minutes after the last check, rescheduled when each check ends (not when it starts, or a check that hangs past the interval stops the chain), only while shown (`onShow` starts it, `onHide` cancels it);
+  - `onResume`, at most once a minute: on desktop it fires on every window focus (`inactive` to `resumed`), on mobile after `onShow` when coming back;
+  - a timeout on each check (30 s), so a hung call gives way;
+  - after the await, reschedule only when `mounted`: the check may have signed out and disposed the widget.
+- Load: one tiny RPC per device every few minutes while the app shows. Measured: a Mac left on Home, untouched, signed out about 3 minutes after the revoke.
+- In widget tests, a check that never completes leaves its timeout `Timer` pending, which fails the test ("A Timer is still pending even after the widget tree was disposed"): pump past the timeout before the test ends.
