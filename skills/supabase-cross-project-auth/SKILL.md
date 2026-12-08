@@ -47,6 +47,10 @@ Storage on the data project (verified 2026-12-08, Cloud Free):
 - SQL cannot delete files: `delete from storage.objects` (and from `storage.buckets`) raises 42501 from `storage.protect_delete`. The `storage.allow_delete_query` setting only drops the row and leaves the file. Retention and wipes go through the Storage API (list, then remove)
 - Right after a delete, one download still returned the old bytes (cache); a fresh read gave 404
 - Free plan: 1 GB of files, 50 MB per file (supabase.com, read 2026-12-08)
+- Errors (storage_client 2.8.1): the HTTP status is often 400 while the body holds the real one, and `StorageException.statusCode` reads the body. A refusal by RLS is `statusCode` "403" ("row-level security"), a missing object "404" with `error` `not_found` / `NoSuchKey`, a missing bucket "404" "Bucket not found". Map them to the app's own errors in one place
+- `list(path:)` returns folders as entries with `id == null` and files with an id; it pages by `limit` and `offset` (sorted by name). Read every page before removing, or the pages move
+- Orphan sweep pattern (verified end to end 2026-12-08): the app lists its folder, keeps files older than a margin (the blob is uploaded before its row; a day covers a device offline in between), asks the table which ids still have rows, and removes the rest through the API. Throttle it per run, and only after a run that went through
+- A refused upload (a device or key copy missing on the data project) can repair the copies from the identity project and retry once, as for rows: verified after a wipe
 
 Gotchas (verified):
 
