@@ -1,6 +1,6 @@
 ---
 name: supabase-auth-emails
-description: Supabase Auth emails (Confirm signup, Magic Link, Reset Password) in an app that signs in by code. Covers which template a sign-up or a code request sends, why a sign-up for an existing email sends nothing, a button that mail apps keep, changing the templates (free tier needs a custom SMTP) through the CLI or the Management API, the code length, and a password reset by code that signs in too early in a Dart app. Use when a user "did not get the email", when editing the auth email templates, or when adding a code or a link to them.
+description: Supabase Auth emails (Confirm signup, Magic Link, Reset Password) in an app that signs in by code. Covers which template a sign-up or a code request sends, why a sign-up for an existing email sends nothing, a button that mail apps keep, changing the templates (free tier needs a custom SMTP) through the CLI or the Management API, the code length, a password reset by code that signs in too early in a Dart app, and setting a password while signed in with the Reauthentication code instead of a sign-out (reauthentication_needed). Use when a user "did not get the email", when editing the auth email templates, or when adding a code or a link to them.
 ---
 
 # Supabase Auth emails
@@ -68,4 +68,14 @@ Checked 2026-11-11 against `gotrue` 2.27.3 (`supabase_flutter` 2.18.3) source an
 - Fix: while the reset runs, the auth repository reports no user (`currentUser` null, auth events held), then emits the current user when it ends. If the save fails, sign out on the device (`signOut(scope: SignOutScope.local)`) and show the error: the code is used up, so the user asks for a new one. `same_password` means the user already knows that password, so count it as done.
 - `onAuthStateChange` is an async `ReplaySubject`: events arrive a few microtasks later and every new listener gets the whole history. On each event, emit the client's current user instead of the user in the event, and drop repeats, so a late or replayed sign-in never brings back a signed-out user.
 - A crash between the code and the new password leaves the recovery session saved: the user is signed in with the old password next launch. Inherent.
+
+## Set or change the password while signed in (Reauthentication email)
+
+Built 2026-12-08 against `gotrue` 2.27.3. The SDK calls were read in its source; the live email and nonce check are **not verified yet**.
+
+- With "Secure password change" on, `updateUser(UserAttributes(password: ...))` from a session over about 24 hours old fails with code `reauthentication_needed` (GoTrue `UserUpdate`). A fresh session (under a day) needs nothing.
+- Do not answer it with "sign out and sign in again". In an app where a sign-out clears local data or needs a second secret (an encryption PIN) to come back, users lose data that way.
+- Instead: `auth.reauthenticate()` (needs a session) emails a code with the **Reauthentication** template, then `updateUser(UserAttributes(password: ..., nonce: code))`. A wrong, used or expired code fails with `reauthentication_not_valid`. The send shares the email rate limit: an early resend fails with "you can only request this after N seconds", and the code already sent still works, so count that as sent.
+- In the dialog: retry the save with no code first, and only on `reauthentication_needed` send the code and show a code field with a 60 s resend wait. Keep the code field `readOnly` while saving, not disabled: a disabled field cannot take focus back after a wrong code.
+- The default Reauthentication template already has `{{ .Token }}` ("Enter the code: {{ .Token }}") **(not verified on a hosted project)**. Check it in the dashboard (Authentication, Emails, Reauthentication) and set a subject that names the app.
 
