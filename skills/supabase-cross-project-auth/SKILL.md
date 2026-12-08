@@ -48,6 +48,19 @@ Gotchas (verified):
 - A global sign-out on the identity project does not end the token on the data project; it works until `exp`
 - Realtime: insert only after the channel's system message "Subscribed to PostgreSQL". An insert sent right at `SUBSCRIBED` was missed once
 
+Client wiring (supabase-dart 2.16.5, realtime_client 2.13.2, read in their source on 2026-12-08; the past-one-hour run on a device is not checked yet):
+
+- Realtime calls the `accessToken` callback only to connect and join. Heartbeats and rejoins send the token it already has, which expires. Listen to the identity client's `onAuthStateChange` and call `data.realtime.setAuth(token)` on `tokenRefreshed` and `signedIn`
+- Close both when the data client is replaced: cancel that listener, then `await data.dispose()`
+- supabase_flutter's app lifecycle handling (realtime disconnect and reconnect) covers `Supabase.instance.client` only, not a second `SupabaseClient`
+
+App design that worked when the data project is a per-user choice (built 2026-12-08, unit tested, device test pending):
+
+- Never fall back to the identity project while the choice is unknown. Give the repositories a "pending" data source that throws a retryable error for row and device-copy calls and forwards identity-only calls (session, push tokens) to the identity project
+- Keep the choice on the device per account, answer from it at once, and re-read the saved copy in the background (start, app shown, after a key change). With nothing kept, read first and retry with backoff. Wait at most a few seconds before starting sync on the pending source, so a first offline start still captures locally
+- Copies of identity-project rows that the data project's policies check (devices, key salt): write them at registration, and on a 42501 copy them again from the identity project and retry once, at most once a minute. A changed key salt there must clear the rows, as on the identity project
+- A seq cursor kept per account counts the old project's rows: clear it when the data project changes
+
 Not verified: self-hosted Docker (PostgREST `JWT_JWKS`, Realtime `API_JWT_JWKS` should take the identity project's JWKS; static, so a key rotation needs a manual update).
 
 ## B: same-UUID user
