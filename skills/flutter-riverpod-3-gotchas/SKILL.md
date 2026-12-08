@@ -185,6 +185,16 @@ Checked on flutter_riverpod 3.4.3 (2026-12-06), in `ProviderContainer` tests tha
 - Find them: `rg -n 'watch\(\s*<name>Provider' lib` (also `.select(` forms), then check each match's declaration for `.autoDispose`.
 - Test: override the autoDispose provider with a subclass whose `build` registers `ref.onDispose(counter)`. Listen to the helper provider (or read it), close the listener, `await container.pump()`, and expect the counter at 1.
 
+## 17. Optimistic toggles (like, follow, save) kept in a notifier map
+
+Done on flutter_riverpod 3.4.3 (2026-12-08), with `ProviderContainer` tests on a repository whose calls finish only when the test completes them.
+
+- Pattern: a keep-alive `Notifier<Map<id, ({bool on, int count, bool pending})>>` beside autoDispose list providers. Rows call `apply(item)` to show the tap; the toggle sets the guess, saves, then sets the server count or puts the old value back and rethrows.
+- Two quick taps race: both calls run, can land out of order, and the first failure's rollback overwrites the second guess. Ignore a tap while that id is `pending`.
+- Clearing the map only on pull-to-refresh leaves old counts: an autoDispose list read again when the screen reopens still shows the count from the tap. Clearing it whenever one list loads is wrong too, because another list still cached (another sort, a home section) loses the tap. Rule that works without timestamps: a settled tap applies only while the row disagrees with it; once a read agrees (same `on`), the row's own count is newer and wins.
+- Left open by that rule: a change made on another device shows only after a refresh.
+- Run the save through the notifier's own `ref`, and in sheet helpers read the repository from `ProviderScope.containerOf(context)` before the first `await`, not from a row's `WidgetRef` (see 8).
+
 ## 4. Related mocktail trap: a new named parameter with a default
 
 Not Riverpod, but it bites in the same change. When a repository method gains `{bool flag = false}`, mocktail records each call with the default filled in. So:

@@ -22,6 +22,7 @@ A static SPA (Vite + React + Tailwind + shadcn/ui + supabase-js) that signs in a
 5. **Search with `ilike`**: escape `\`, `%` and `_` in user input (`replace(replace(replace(q,'\','\\'),'%','\%'),'_','\_')`), or `%` matches everything.
 6. **Lookups by a text target id** (`reports.target_id` text pointing at bigint or uuid rows): cast the text once with a regex guard (`case when t ~ '^[0-9]{1,18}$' then t::bigint end`) and compare to the key. `id::text = target_id` skips the primary-key index.
 7. **Private data stays private**: a reported chat message shows the copy saved on the report and the sender, not the conversation.
+8. **A moderation action closes every open report on its target**, inside the same function. When N open reports hide something automatically (a "3 reports hide it" rule), an action that resolves only the report the admin opened leaves the rest open: "Show again" says done while the item stays hidden. Hide resolves them, Show dismisses them, both with the admin's reason; the page then just reloads instead of resolving one report (done 2026-12-08, checked in the RLS test file).
 
 ## Client sign-in stage machine
 
