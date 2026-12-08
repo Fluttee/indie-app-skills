@@ -10,7 +10,7 @@ For apps with accounts where the server decides who is Pro or adds credits from 
 
 ## Parse
 
-- Skip `environment != "PRODUCTION"` unless a server flag allows sandbox (on while testing, off before release). Otherwise test purchases grant real Pro on the live server.
+- Skip `environment != "PRODUCTION"` unless the buyer is on a server list of test accounts (a secret like `REVENUECAT_SANDBOX_USERS`, account ids). Never use one on/off flag for everyone: the Test Store public key (`test_...`) ships inside the app bundle when it sits in a bundled `.env`, release builds included, so anyone can make a Test Store "purchase" and the server grants real Pro or consumables. A list also lets license testers keep testing on the production server after release. (Found in a code review 2026-12-08, fix written and unit tested; not yet exploited or deployed.)
 - User: `app_user_id`, then `aliases`, then `original_app_user_id`; take the first that is a real account id (anonymous ids start with `$RCAnonymousID`).
 - Product: `new_product_id` (a plan change), else `product_id`. On Play it is `productId:basePlanId`: strip after `:` before matching.
 - Kind: by product id, or by `entitlement_ids` containing the Pro entitlement.
@@ -48,7 +48,7 @@ Webhooks need the paid Pro plan. Verified on 2026-11-30 against a Test Store acc
 - Response, under `subscriber`:
   - `subscriptions.<product>`: the latest period, with `expires_date`, `refunded_at`, `is_sandbox`, `store_transaction_id`, `price {amount, currency}`. Play keys may be `productId:basePlanId`.
   - `non_subscriptions.<product>`: a list of every consumable bought, with `id` (RevenueCat's), `store_transaction_id`, `is_sandbox`, `price`. Whether a refunded consumable stays listed with `refunded_at` is not verified; treat `refunded_at` as a refund if present.
-- Map each entry to the same apply call as a webhook event: a Pro period becomes grant to `expires_date`, or refund when `refunded_at` is set. Each consumable becomes a grant. Key on `store_transaction_id`, so syncing again gives nothing twice. Skip `is_sandbox` unless the sandbox flag is on.
+- Map each entry to the same apply call as a webhook event: a Pro period becomes grant to `expires_date`, or refund when `refunded_at` is set. Each consumable becomes a grant. Key on `store_transaction_id`, so syncing again gives nothing twice. Skip `is_sandbox` unless the account is on the sandbox test list (see the webhook rules above).
 - Keep a purchase with the account that bought it. RevenueCat moves a purchase to whoever restores it on the same store account, so the sync of a second account lists the first one's transaction. In the apply function, a grant for a transaction owned by another user returns "duplicate"; a refund or an end still applies to the owner. Also set Project settings, General, "Transferring purchases seen on multiple App User IDs" to "Keep with original App User ID" (the default is "Transfer to new App User ID"; checked 2026-11-30).
 - Renewals reach the server only when the user opens the app. A daily scheduled sync covers the rest (built and run on 2026-11-30):
   - pg_cron calls a private function that reads the function URL and a shared secret from Vault and posts with pg_net, header like `x-sync-secret`. The function compares it in constant time and refuses when its own copy is shorter than 32 characters, so a missing secret never opens the path.

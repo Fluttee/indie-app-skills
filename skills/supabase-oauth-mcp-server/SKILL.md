@@ -38,6 +38,7 @@ Measured with such a token:
 ## Consent page and config
 
 - Consent URL = Site URL + `authorization_url_path` + `?authorization_id=`. The page signs the user in, calls `auth.oauth.getAuthorizationDetails(id)`; if the result has no `authorization_id` the user already consented and it carries `redirect_url`. Approve/deny with `{ skipBrowserRedirect: true }`, then `location.assign(redirect_url)`.
+- **Check the way back before showing Allow.** With dynamic registration on, any client registers its own name and `redirect_uri`, so the page must not trust either. Parse `redirect_uri` with `new URL`; allow `https:`, `http:` only to `localhost`, `127.0.0.1` or `[::1]` (Claude Code), and an app's own scheme (`cursor://`, `vscode://`); refuse `javascript:`, `data:`, `vbscript:`, `file:`, `blob:`, `intent:`, `ms-msdt:` and similar. Check `redirect_url` again before `location.assign`. Show the scheme with the host when it is not https, so a fake "Claude Code" name stands out. (Written and reviewed 2026-12-08, not tried with a hostile client.)
 - **Origin rule:** `getAuthorizationDetails` and approve answer `400 unauthorized request origin` unless the browser's Origin is the Site URL's. Adding `http://localhost:*` to Redirect URLs does not help, so the consent step can only be tried on the real domain. `listGrants` and `revokeGrant` work from any origin.
 - Management API fields: `oauth_server_enabled`, `oauth_server_allow_dynamic_registration`, `oauth_server_authorization_path`, `hook_custom_access_token_enabled`, `hook_custom_access_token_uri` (`pg-functions://postgres/public/<fn>`), `security_update_password_require_reauthentication` (`secure_password_change`). Grant the hook function to `supabase_auth_admin`.
 - `secure_password_change` on still lets a recovery flow set a password (`verifyOtp` type `recovery`, then `updateUser`): the session is fresh.
@@ -52,7 +53,8 @@ Measured with such a token:
 
 ## Stable URL through a Worker
 
-A Cloudflare Worker with static assets: `main` + `assets.binding` + `assets.run_worker_first: ["/mcp", "/mcp/*", "/.well-known/oauth-protected-resource/mcp"]`, so only those paths run code. Forward to `https://<ref>.supabase.co/functions/v1/<fn>` with `redirect: 'manual'`, drop `host` and `cookie` from the request and `set-cookie` from the response. In `_headers`, `! Content-Security-Policy` under a path detaches the site-wide CSP so the page's own one replaces it (verified with `wrangler dev`).
+A Cloudflare Worker with static assets: `main` + `assets.binding` + `assets.run_worker_first: ["/mcp", "/mcp/*", "/.well-known/oauth-protected-resource/mcp"]`, so only those paths run code. Forward to `https://<ref>.supabase.co/functions/v1/<fn>` with `redirect: 'manual'`, drop `host` and `cookie` from the request and `set-cookie` from the response. Do not forward a sub-path with `%2f`, `%5c` or `%2e` in it: `URL` keeps encoded slashes, and a gateway that decodes them could reach another function.
+- Every tool that creates rows (add an app, post a reply) needs a per-day limit, not only the costly ones: a prompt-injected agent loops whatever it is allowed to call. In `_headers`, `! Content-Security-Policy` under a path detaches the site-wide CSP so the page's own one replaces it (verified with `wrangler dev`).
 
 ## Not verified
 
