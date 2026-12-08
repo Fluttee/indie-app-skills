@@ -38,7 +38,15 @@ final data = SupabaseClient(dataUrl, dataPublishableKey,
 
 `data.auth` throws on such a client: refresh, sign-out and session calls go to the identity client. The callback may be called often and concurrently.
 
-What works (verified): REST select and insert with RLS `auth.uid() = user_id`; Realtime `postgres_changes` with RLS.
+What works (verified): REST select and insert with RLS `auth.uid() = user_id`; Realtime `postgres_changes` with RLS; Storage (2026-12-08, storage_client 2.8.1): upload, upsert, download, list, signed URL and delete on a private bucket with RLS on `storage.objects`.
+
+Storage on the data project (verified 2026-12-08, Cloud Free):
+
+- A bucket can be made by SQL: `insert into storage.buckets (id, name, public, file_size_limit) values (...)`
+- Policies can check the path (`(storage.foldername(name))[1] = auth.uid()::text`), app tables, and `user_metadata` sent as upload metadata (`FileOptions(metadata: {...})`): a listed device id there stops uploads from unknown devices. Upsert needs an update policy too
+- SQL cannot delete files: `delete from storage.objects` (and from `storage.buckets`) raises 42501 from `storage.protect_delete`. The `storage.allow_delete_query` setting only drops the row and leaves the file. Retention and wipes go through the Storage API (list, then remove)
+- Right after a delete, one download still returned the old bytes (cache); a fresh read gave 404
+- Free plan: 1 GB of files, 50 MB per file (supabase.com, read 2026-12-08)
 
 Gotchas (verified):
 
