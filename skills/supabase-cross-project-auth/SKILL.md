@@ -54,7 +54,7 @@ Client wiring (supabase-dart 2.16.5, realtime_client 2.13.2, read in their sourc
 - Close both when the data client is replaced: cancel that listener, then `await data.dispose()`
 - supabase_flutter's app lifecycle handling (realtime disconnect and reconnect) covers `Supabase.instance.client` only, not a second `SupabaseClient`
 
-App design that worked when the data project is a per-user choice (built 2026-12-08, unit tested, device test pending):
+App design that worked when the data project is a per-user choice (built 2026-12-08, unit tested; on devices 2026-12-08, an Android phone and an iOS simulator: send and receive both ways, realtime, a push relayed through the identity project, a device removed can no longer write, a new device signed in by a device link finds the data project, switching back. Not on devices yet: key change, account delete):
 
 - Never fall back to the identity project while the choice is unknown. Give the repositories a "pending" data source that throws a retryable error for row and device-copy calls and forwards identity-only calls (session, push tokens) to the identity project
 - Keep the choice on the device per account, answer from it at once, and re-read the saved copy in the background (start, app shown, after a key change). With nothing kept, read first and retry with backoff. Wait at most a few seconds before starting sync on the pending source, so a first offline start still captures locally

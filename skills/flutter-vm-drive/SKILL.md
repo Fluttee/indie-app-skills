@@ -58,6 +58,30 @@ A Bloc or Cubit is reached the same way: the provider's element has the bloc typ
 (() { dynamic c; void v(Element e) { if (c == null && e.widget.runtimeType.toString().contains("<Name>Cubit") && ModalRoute.of(e)?.isCurrent == true) { try { c = (e as dynamic).value; } catch (_) {} } e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); return "${c.runtimeType}"; })()
 ```
 
+### Evaluate in another library's scope
+
+`evaluate` takes any library as its target, not only the root one. Pick a library that imports both the widgets and the names you need (a screen file that uses the provider), and its imports are in scope (verified 2026-12-08, Flutter 3.50.1, Riverpod 3, Android phone and iOS simulator):
+
+```python
+import sys; sys.path.insert(0, '<skill dir>/scripts'); import flutter_vm_drive as d
+d.connect()
+libs = d.call("getIsolate", isolateId=d._iso)["libraries"]
+d._root = next(l for l in libs if l["uri"].endswith("<path/to/a_screen.dart>"))["id"]
+print(d.ev("<expression>"))
+```
+
+A Riverpod container is then reached from the tree, and any provider read or called (deferred, as below):
+
+```dart
+(() { ProviderContainer? c; void v(Element e) { if (c == null && e.widget is UncontrolledProviderScope) c = (e.widget as UncontrolledProviderScope).container; if (c == null) e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); Future.delayed(Duration.zero, () => c!.read(<provider>.notifier).<method>(<args>)); return 'ok'; })()
+```
+
+A library that does not import `package:flutter/widgets.dart` (a view model) fails with "'Element' isn't a type".
+
+### A QR the other device's camera would read
+
+To pair two devices without a camera, read the QR widget's data on the device that shows it (`(e.widget as dynamic).data` on the QR view), then open that URL on the other device as its camera app would. Android: `adb shell "am start -a android.intent.action.VIEW -d '<url>' <package>"` (quoted for the device shell, or `&` in the URL splits the command). The app gets it as an app link (verified 2026-12-08, Android 13).
+
 ### Call a method without expression evaluation
 
 When `evaluate` is not available (an app already running, started without `flutter run`, so only its own VM service from the device log is reachable), `invoke` still works: it calls a method on a live object and compiles nothing. Plain HTTP GET calls to the VM service URL are enough (verified 2026-11-27, Android 13 debug APK started from the launcher):
