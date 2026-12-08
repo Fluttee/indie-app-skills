@@ -34,4 +34,10 @@ xcrun simctl openurl $U "<scheme>://<path>"               # deep link
 - An element under the keyboard reports a `0x0` frame and `tap --label` fails with "invalid frame size". Tap an empty area to close the keyboard, or read the element's `AXFrame` from `describe-ui` and tap its center by point.
 - `describe-ui` returns only the accessibility tree: a snackbar that has gone, or a spinner that lasted less than the capture delay, may not show. Take a screenshot right after the tap to catch short states.
 - The first `simctl openurl` to an app shows "Open in <app>?": tap `Open` before the app gets the link.
+- The Share sheet and a third-party keyboard are drawn by other processes: they are not in `describe-ui`. Take a screenshot and tap by point (screenshot pixels times screen points over image width) (2026-12-08, iOS 27)
+- A Settings switch (a keyboard's Allow Full Access) did not flip on a tap at its center; a short `swipe` across it did, then its confirm alert came (2026-12-08)
+- Changing a privacy setting of an app (Full Access of its keyboard) ends the running app: a `flutter run` session loses the device. Start it again after (2026-12-08)
+- Text put with `xcrun simctl pbcopy` read as no text to a keyboard extension (`UIPasteboard.hasStrings` false). Copy inside the simulator instead: `axe type '<text>'` into a field, then `axe key-combo --modifiers 227 --key 4` (Cmd A) and `--key 6` (Cmd C). The keyboard's read then shows iOS's Allow Paste alert (2026-12-08)
+- Add a keyboard: Settings, General, Keyboard, Keyboards, Add New Keyboard. The "Keyboards, N" row is in the tree several times, so `tap --label` refuses it: tap the center of its first frame from `describe-ui`
+- A Flutter debug app in the background (Safari in front): a VM service call timed out. `xcrun simctl launch $U <bundle id>` brings it forward first (2026-12-08)
 - Not verified: `swipe` was refused once ("The input was refused") while the keyboard was open; closing the keyboard first worked.
