@@ -1,6 +1,6 @@
 ---
 name: flutter-snackbar-actions
-description: SnackBar actions that navigate in Flutter, and how to widget test them. Covers the stale context when the SnackBar outlives the screen that showed it, how many frames to pump before a SnackBar action can be tapped, and why one `pump(duration)` does not finish a route animation. Use when a SnackBar has an action like "Retry", "Undo" or "Open settings", when a widget test cannot tap a SnackBar action, or when a test does not find a pushed screen. Also covers a persistent SnackBar (an offline bar) that must not block or eat other messages, and SnackBars shown from inside a modal bottom sheet or dialog.
+description: SnackBar actions that navigate in Flutter, and how to widget test them. Covers the stale context when the SnackBar outlives the screen that showed it, how many frames to pump before a SnackBar action can be tapped, and why one `pump(duration)` does not finish a route animation. Use when a SnackBar has an action like "Retry", "Undo" or "Open settings", when a widget test cannot tap a SnackBar action, or when a test does not find a pushed screen. Also covers a persistent SnackBar (an offline bar) that must not block or eat other messages, and SnackBars shown from inside a modal bottom sheet or dialog, and two buttons (Undo and Send Now) on one SnackBar at large text.
 ---
 
 # Flutter SnackBar actions
@@ -117,3 +117,14 @@ Scaffold(
 
 - The body loses the same height it lost when the buttons ended its `Column`, so a short screen or large text behaves as before. Give the body its own scroll for those.
 - The keyboard covers the slot instead of squeezing the body further (the Scaffold takes the larger of the keyboard and the slot, not both; from the layout, not measured).
+
+## 7. Two buttons on one SnackBar (Undo and Send Now)
+
+Checked 2026-12-09 with Flutter 3.50.1 in widget tests, in 13 languages at large text (not yet on a device).
+
+`SnackBar` takes one `action`. A second button put in `content` beside the text, with the first left as the action, worked at the usual size but not on a phone at large text: the text shrank to about 70 px and the `Row` overflowed by 17 px. What worked:
+
+- Put both buttons in `content` and set no `action`, so they wrap together. Style them as the action is: `TextButton.styleFrom(foregroundColor: theme.snackBarTheme.actionTextColor ?? theme.colorScheme.inversePrimary)`.
+- Each `onPressed` hides the bar first (`messenger.hideCurrentSnackBar(reason: SnackBarClosedReason.action)`), then runs its work; a follow-up message ("Not sent") comes after.
+- Lay them out with a `LayoutBuilder`: beside the text (`Row(children: [Expanded(child: text), ...buttons])`) when `maxWidth >= <beside width> * textScale`, where `textScale = MediaQuery.textScalerOf(context).scale(14) / 14`; otherwise `Column(crossAxisAlignment: stretch, children: [text, Wrap(alignment: WrapAlignment.end, children: buttons)])`. 360 logical px worked for a two-line message with two short buttons.
+- Test it per language at large text: no overflow, and the message `Text` keeps a minimum width (`tester.getSize(message).width > 100`).
