@@ -52,4 +52,11 @@ pb.releaseGlobally()
 - **Build folder:** a `flutter build macos` run recreated the whole `build/macos` folder once (2026-12-06), deleting a release export kept inside it. Keep exports you still need outside `build/macos` before a test build.
 - Cover three cases: the window open, the app hidden, and the app quit (macOS should launch it, then call the provider).
 - To see the result without taking over the screen, capture only the app's window. Find its id with `CGWindowListCopyWindowInfo` (owner name, `kCGWindowIsOnscreen`), then run `screencapture -x -o -l <id> out.png`.
+- To read and press a Flutter macOS app's widgets without clicks (2026-12-09, macOS 26, Flutter debug build), use the AX API from a tool the Terminal's Accessibility permission covers:
+  - On `AXUIElementCreateApplication(pid)`, set `AXManualAccessibility` to true. The window's tree stayed empty at first. After `AXEnhancedUserInterface` was also set (it returned error -25208) it filled in with labels, buttons and the snackbar text. Not verified which of the two did it
+  - `AXUIElementPerformAction(element, kAXPressAction)` pressed Flutter buttons (a SnackBar's actions) and the app's menu bar items, with no key or mouse event
+  - Match labels exactly: a "contains Settings…" match hit the Apple menu's "System Settings…" first and opened it
+  - Icon buttons with only a tooltip did not show in the tree. Reach their screen through the menu bar
+  - A Flutter `MenuAnchor` popup was on screen but none of its items were in the tree (also missing from Android's `uiautomator dump`). Not checked with VoiceOver
+  - A left click sent with `CGEvent.postToPid` to the app in the background did nothing in the Flutter view. Picking from such a menu needs a real click
 - To confirm the selector runs, attach to a Debug build with `lldb -p <pid> -b -o "br set -r '<Provider>.<selectorName>'" -o continue -o "bt 8" -o detach`. The backtrace shows `NSServiceListener _doInvokeServiceIn`.
