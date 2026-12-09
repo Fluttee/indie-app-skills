@@ -30,7 +30,7 @@ select
 
 Turn each user action into calls: one row insert with a push trigger is one Edge Function call; an image upload through a signing function is one or more. Compare the monthly total to the plan, and the worst case (every account at its cap) too.
 
-Free plan lines that matter (unverified figures, see above): database 500 MB, storage 1 GB, egress 5 GB a month, Edge Function calls 500K a month, Realtime 200 concurrent connections and 2M messages a month. No backups, and the project pauses after a week idle.
+Free plan lines that matter (unverified figures, see above): database 500 MB, storage 1 GB, egress 5 GB a month, Edge Function calls 500K a month, Realtime 200 concurrent connections and 2M messages a month. No backups, and the project pauses after a week idle. A paused project answers HTTP 540 (Supabase's HTTP status code docs, read 2026-12-09); postgrest-dart then gives `PostgrestException.code` `540`, Storage `statusCode: 540`, so an app can tell the user to resume it. Not verified: whether a nightly `pg_cron` write counts as the "activity" that keeps a Free project up.
 
 What broke first in the checked app: **image storage** (one active account filled a 50 MiB quota in 7 days), then **realtime connections** (one per signed-in device that keeps a channel open). Database and function calls had wide headroom.
 

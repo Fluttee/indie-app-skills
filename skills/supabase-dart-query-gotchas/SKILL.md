@@ -1,6 +1,6 @@
 ---
 name: supabase-dart-query-gotchas
-description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres; a filter on an RPC runs after the function's LIMIT; an upsert's on_conflict breaks (400, 42P10) after the primary key changes. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
+description: Traps in supabase_flutter / postgrest-dart queries that pass tests on a fake repository but show up on a real device. order() sorts newest or Z to A by default; a read stops at the API row cap; a one-to-one embed comes back as an object; text length differs between Dart and Postgres; a filter on an RPC runs after the function's LIMIT; an upsert's on_conflict breaks (400, 42P10) after the primary key changes; a PostgrestException code can be the HTTP status with PostgREST's own code only in the message. Use when a Flutter list from Supabase shows in reverse, "order by name shows Z to A", "list is upside down", a history list looks cut off, a length check passes in the app but fails on the server, or when reviewing a Supabase repository in Dart.
 ---
 
 # Supabase Dart query gotchas
@@ -81,4 +81,12 @@ Checked on 2026-11-19 against a Supabase project (PostgREST), with a hand-built 
 - Give the function an optional parameter and filter inside, before the limit: `create function list_fn(p_id bigint default null)` with `where (p_id is null or t.id = p_id)`. Call it with `rpc('list_fn', params: {'p_id': x})`; the board call without params keeps working.
 - Revoke and grant use the new signature (`list_fn(bigint)`).
 - Written from PostgREST's documented behavior (filters apply to the function's output); the fix checked in a SQL schema test on 2026-11-30, not reproduced on a large table.
+
+## 7. `PostgrestException.code` can be the HTTP status
+
+Checked on 2026-12-09 with postgrest-dart 2.9.1, against a real project and in its source.
+
+- A `.maybeSingle()` read of a table the schema cache does not have yet (a migration not run on that project) threw `PostgrestException(message: {"code":"PGRST205",...}, code: 404)`: the whole JSON body sat in `message` and `code` was the HTTP status. A check `missingTableCodes.contains(error.code)` for `PGRST205` / `42P01` missed it, so a read meant to fall back to "not there yet" failed the whole screen.
+- The source builds the code as `json['code'] ?? '$statusCode'`, and a body with no code (a plain text answer, a gateway status such as 540 for a paused project) also gives the status. So match PostgREST and Postgres codes in both `code` and `message`, and HTTP statuses in `code`.
+- Test it with a real `SupabaseClient(url, key, httpClient: MockClient(...))` that answers what the server answered, not a mocked repository. Each `http.Response` needs `request: request`, or the client fails with "Null check operator used on a null value" before your code runs.
 
