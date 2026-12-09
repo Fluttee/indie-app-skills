@@ -86,6 +86,7 @@ Follow `references/revenuecat.md`. The traps:
 - Entitlement identifier must equal the app config string character for character.
 - The offering must be **current/default**, and the first package is usually the preselected one on the paywall. Put lifetime first when it is the main offer.
 - Reuse objects that already exist from the Test Store setup; do not create duplicates.
+- Adding a package to the current offering reaches every installed build at once, including one in App Review. Before adding a new plan, check that the shipped code maps packages by known product IDs and skips the rest; a paywall that lists every package would show a plan the old build cannot unlock.
 - Dashboard, new project (checked 2026-12-03): the project comes with a Test Store app and its `test_` SDK key (API keys page, masked until Show key). The get-started wizard suggests products `monthly`, `yearly`, `lifetime` and an entitlement named after the app: when the app expects other IDs, take "Go to dashboard" and create them by hand.
 - Test Store product price and duration cannot be edited after saving: a wrong one means a new product ID. The price field follows the browser locale (`2,99` with a comma locale), so read the input's value before Create Product.
 - A Test Store subscription runs on a short clock: a yearly bought at 10:25 UTC showed "Active · renews in 1 hour" in the customer profile (checked 2026-12-03), so the app shows today as the renewal date. Not a bug. Test purchases are hidden until "Show sandbox data" on the customer page.

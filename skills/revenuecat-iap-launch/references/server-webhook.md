@@ -55,6 +55,13 @@ Webhooks need the paid Pro plan. Verified on 2026-11-30 against a Test Store acc
   - It syncs accounts whose Pro end is between 3 days ago and 1 day ahead, oldest first, one at a time, with a limit and a time budget below the Edge Function wall clock (150 s on the free plan). One account failing is counted, not fatal; the rest of a cut-short run waits for the next day.
   - An account whose Pro lapsed longer ago and renewed later is only fixed when the user opens the app.
 - When a webhook is turned on later, both paths work together, but check first that a webhook's `transaction_id` equals the REST `store_transaction_id` for each store. Otherwise a consumable is credited twice. Not verified yet.
+- A one-time unlock sold next to a subscription (a non-consumable with its own entitlement, built 2026-12-09, not yet run against real store refunds):
+  - Keep it in its own table, not as another plan in the subscription's table: code that checks "has a plan row" would grant the subscription.
+  - Each sync sends the full list of that product's transactions in `non_subscriptions`. One the account held that is no longer listed is marked refunded, reversibly: listed again, it comes back. Skip the step when `non_subscriptions` is missing from the answer, so a partial answer refunds nothing.
+  - A transaction refunded on one account may be taken by another that lists it later (the store moved it); an active one stays with its owner.
+  - A daily sync driven by subscription end dates never visits an account that has only the one-time unlock. Sync from the app whenever the SDK and the server disagree, in both directions (a purchase the server missed, a refund it has not heard of).
+  - Not verified: whether RevenueCat drops a refunded one-time purchase from `non_subscriptions` or keeps it with `refunded_at`. Treat either as a refund, and check with a sandbox refund on each store.
+  - A screen that unlocks a server-side feature must ask the server before saving, not only the SDK: the SDK can say owned while the server refuses (sync not done, another account owns the purchase).
 - The Test Store yearly subscription lasts about 1 hour (expires 1 h after purchase), which is handy for testing ends and renewals.
 
 ## Using Pro on the server
