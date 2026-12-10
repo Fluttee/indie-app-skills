@@ -78,6 +78,23 @@ With the face as the same rounded rect 4px shorter (`RRect.fromRectAndRadius`, c
 
 Fix: give the face elliptical bottom corners, `Radius.elliptical(radius, radius - depth)`. Its sides then run straight down to exactly where the button's own corners start, and the Ink grows from nothing at the sides to the full depth under the middle. The radius must be larger than the depth (`max(radius - depth, 0)`). Verified 2026-11-28 with a pixel test and on the same phone.
 
+## Outline on a face-over-edge widget
+
+A custom raised box drawn as an outer `DecoratedBox` (the edge color) with the face inset above its bottom: `border:` on the outer decoration does not show. The border paints with the outer background, under the child, so the face covers it on the top and sides. Draw the outline in a foreground box around the whole thing instead:
+
+```dart
+DecoratedBox(
+  position: DecorationPosition.foreground,
+  decoration: BoxDecoration(
+    borderRadius: shape,
+    border: Border.all(color: outline, width: width),
+  ),
+  child: raised, // edge box + inset face
+)
+```
+
+A foreground decoration does not change the child's size, so nothing shifts. Seen on an iOS simulator with Flutter 3.50.1 (2026-12-10): thin outlines on a dark theme and white outlines on a light one appeared only after this change.
+
 ## Dark theme
 
 Checked 2026-11-30 on an Android phone (Pixel 7a) in system dark mode.
