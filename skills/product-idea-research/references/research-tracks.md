@@ -20,6 +20,15 @@ Must answer:
 
 Sources: official product and pricing pages, App Store and Google Play listings, plugin marketplaces (Shopify, Chrome, Figma), Product Hunt, G2, Capterra, Trustpilot, tech news.
 
+Reading Google Play listings (checked 2026-12-08):
+
+- A plain page fetch (WebFetch, curl without JS) returns only the title and navigation shell: the listing body, rating and reviews are rendered by JavaScript.
+- What works: the npm package `google-play-scraper` (v10) in a scratch folder. `gplay.app({ appId, lang: 'en', country: 'us' })` gives installs, rating, rating histogram, last update, IAP price range, ads flag, full description and "What's new". `gplay.reviews({ appId, lang, country, sort: gplay.sort.NEWEST, num: 150 })` gives recent reviews with stars, date and whether the developer replied.
+- Small apps often return no rating (Play hides it below a minimum count) and no reviews for one language: say so, and read the description only.
+- Print descriptions in full before judging features. Cutting them short drops feature lists that sit at the end.
+- A histogram that is 100% five stars, plus developer replies on nearly every review, suggests invited reviews: learn from the reply habit, not from the score.
+- A listing is marketing copy. Its rules can differ from what the app does, so mark listing-only facts as not verified on a device.
+
 ## B. Demand and willingness to pay
 
 Objective: evidence for or against people paying to solve `<job>`, sized for `<market>`.
