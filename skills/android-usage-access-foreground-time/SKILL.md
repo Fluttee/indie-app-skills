@@ -82,6 +82,17 @@ When an uninstall has a cost (pause, block), do not trust one `isAppInstalled` r
 
 Testing an uninstall with adb (verified 2026-11-28, Samsung Android 13): `pm uninstall -k --user 0 <pkg>` then `cmd package install-existing <pkg>` only restores an app whose APK is still on the system image. A preinstalled app that the vendor store updated lives in `/data/app`: the uninstall deletes that APK, `install-existing` then reports "installed for user 0" but the app has no activities and `pm list packages` does not show it, so the app is still unusable. It had to be reinstalled from the store. To test safely, uninstall an app you can reinstall from a store, or one whose `pm path` points at `/system` or `/product`.
 
+## A companion sheet while the user is in the measured app (2026-12-10)
+
+Pattern for "open app X for N seconds, then come back": show a bottom sheet in your app, launch X, and let the sheet tell the result on the way back (seconds still needed and "Open again", or done and "Next app", plus a "Report a bug" button).
+- There is no way to bring your app back by itself: Android 10+ blocks starting an activity from the background, and overlay or Accessibility permissions are sensitive on Play. The user returns with Back, Recents or a notification. Keep a countdown notification (chronometer) for the time away.
+- Show the sheet first, then launch. If the launch fails, close the sheet: push a `ModalBottomSheetRoute` yourself (instead of `showModalBottomSheet`) so you hold the route and can `pop` or `removeRoute` it later.
+- Drive the sheet from a `ValueNotifier` plus the plan provider, not from local widget state. On return set a "checking" step until the usage sync finishes, then show what the server has. Show "not saved, try again" when the sync failed, never the old numbers as if measured.
+- Persist the open test (id, time, "measured") on the phone even when Usage Access is on, so a cold start after the system killed your app shows the sheet again. Limit that to a short window (30 minutes chosen) and skip it when Usage Access is off now. The time still counts after a kill: it comes from the usage events at the next sync.
+- How often the kill happens (verified 2026-12-10, Samsung Android 13, 6 GB RAM): opening 4 other apps (2 games, 2 shopping apps) for 60 s each, the app stayed alive every time (same pid, `oom_score_adj` 700 in the background). Phones with 2-3 GB RAM or heavy games are not verified.
+- A full screen form pushed with go_router from the sheet (a top-level route, outside the shell) lands above the pageless sheet, and popping it shows the sheet again. Verified in a widget test and on a Samsung phone, Android 13 (go_router 18.1.3, 2026-12-10).
+- Show an owner's note or test login in the sheet before the first launch of each app, and mark it seen only when the user taps Open from it, not when it shows.
+
 ## Server side
 
 Treat client-reported seconds as a claim: clamp to [0, seconds since the window start], only let the value grow, write only rows the caller owns and that are active today, and do not let a later lower reading undo a verified state. Device attestation (for example Play Integrity) is a separate layer.
