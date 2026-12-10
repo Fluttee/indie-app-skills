@@ -11,9 +11,12 @@ Decided by the owner on 2026-11-25, after a redesign where mockup decisions were
 
 1. No screen code until the design exists. Start from the product description and the screen list.
 2. Show 2 to 4 style options, each drawn after a real app the owner knows (name the app it borrows from). Not a generic "AI" style: see `mobile-ui-anti-slop`.
+   - A game in an established genre: draw every option in the look players of that genre expect (for casual puzzles: glossy 3D tiles, bright colors, rounded bold numbers), and vary palette, layout and details inside it. Flat or editorial app styles were all rejected for a casual number puzzle (2026-12-10). Keep each option distinct from any one game's colors, layout and names.
+   - When the owner likes more than one option, offer them as themes the player picks, instead of forcing one.
 3. The owner picks one. Write its tokens and rules into a spec (`docs/design/DESIGN.md` or similar).
 4. Mock every screen in that style, with its states (loading, empty, error, offline, dark mode). Then the owner reviews the full set.
 5. Only after the owner approves the full set: code, screen by screen, against the mockups.
+6. Before saying a screen is done, run it on a simulator or device and compare a screenshot with the mockup and with the reference screenshots the owner gave. The core interaction counts too (a drag, a selection, an animation), captured mid-gesture. A mockup can drift from the references without anyone noticing: in a chain puzzle, the mockup drew the chain line over the tiles, with no line following the finger and picked tiles that barely changed. The owner rejected it on the first run ("check the real UI against the demo", 2026-12-10). In that genre the bar sits under the tiles, a line runs from the last tile to the finger, picked tiles get a ring and a glow, and the result shows outside the board.
 
 ## Redesign
 

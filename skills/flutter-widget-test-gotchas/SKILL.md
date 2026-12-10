@@ -1,6 +1,6 @@
 ---
 name: flutter-widget-test-gotchas
-description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, and a pull to refresh that never fires. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
+description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, a pull to refresh that never fires, a drag that loses its first step to onPanStart, modal sheets that Back closes or that overflow a short screen, and a finder index that changes when a Stack reorders its children. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
 ---
 
 # Flutter widget-test gotchas
@@ -90,6 +90,27 @@ Checked 2026-11-29 with Flutter 3.50.1.
 ## 12. Going to the background and back: one lifecycle step at a time
 
 Checked 2026-11-30 with Flutter 3.50.1. With an `AppLifecycleListener` in the app, `handleAppLifecycleStateChanged(AppLifecycleState.paused)` then `(AppLifecycleState.resumed)` fails its assert "Invalid state transition from paused to resumed". Send every step, as the platform does: `inactive`, `hidden`, `paused`, then `hidden`, `inactive`, `resumed`, and pump after the last one.
+
+## 13. A drag loses its first step: the move past the slop goes to `onPanStart`
+
+Checked 2026-12-10 with Flutter 3.50.1. With `GestureDetector(onPanDown: ..., onPanUpdate: ...)`, the first `gesture.moveTo` that passes the drag slop is reported to `onPanStart` (its `localPosition` is where the finger is), not to `onPanUpdate`. Code that tracks the finger only in `onPanUpdate` misses that position: a chain or path drawn across cells loses the first cell it enters, in the app as in the test. Handle the position in both:
+
+```dart
+onPanStart: (d) => move(d.localPosition),
+onPanUpdate: (d) => move(d.localPosition),
+```
+
+## 14. A modal sheet that must not close: Back still closes it
+
+Checked 2026-12-10 with Flutter 3.50.1. `showModalBottomSheet(isDismissible: false, enableDrag: false)` blocks the barrier and the drag, but Android Back (`tester.binding.handlePopRoute()` in a test) still pops it with a null result. Wrap the sheet's content in `PopScope(canPop: false)`; `Navigator.pop(context, choice)` from its buttons still works.
+
+## 15. A modal sheet overflows on a short screen
+
+Checked 2026-12-10 with Flutter 3.50.1. A modal bottom sheet is at most 9/16 of the screen height by default. On the 800x600 test screen, a sheet with a title, a row of cards and two buttons overflowed ("A RenderFlex overflowed by 14 pixels"). Pass `isScrollControlled: true` (the sheet can grow to the full height) and put the content in a `SingleChildScrollView` (it scrolls when even that is not enough).
+
+## 16. `find.byType(X).at(i)` follows the paint order, which can change mid-gesture
+
+Checked 2026-12-10 with Flutter 3.50.1. A board that moves its picked tiles to the end of a `Stack` (so a picked tile's glow is not covered by the tiles painted after it; keyed children keep their state) also reorders `find.byType(TileFace)`. After the first touch, `at(1)` is another cell, and a drag aimed there silently misses. Read every target's position (`tester.getCenter`) before the gesture starts.
 
 ## More
 

@@ -39,6 +39,7 @@ $BT/aapt2 dump badging app-release.apk | grep -E 'feature'
    ```
    Add the same for each feature Play lists. If a library declares the feature with `required="true"` explicitly, also add `tools:replace="android:required"` (with the `tools` namespace). Not needed when the feature is only implied.
 3. On targetSdk 36, Android 16 ignores orientation locks on large screens (smallest width 600dp+), so marking portrait optional does not change tablet behavior.
+4. **A new portrait lock of your own:** in Flutter, lock at run time instead of in the manifest, and only on phones: before `runApp`, read `platformDispatcher.implicitView` and call `SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])` when `physicalSize.shortestSide / devicePixelRatio < 600` (skip when the size is still empty). The manifest gets no `screenOrientation`, so nothing is implied. On iOS, list only portrait under `UISupportedInterfaceOrientations` (iPhone) and keep every orientation under `~ipad`. Used 2026-12-10, Flutter 3.50.1.
 
 ## Verified
 
@@ -47,4 +48,5 @@ $BT/aapt2 dump badging app-release.apk | grep -E 'feature'
 ## Not verified yet
 
 - That Play Console clears the issue after uploading a build with the fix (expected, per public reports).
+- Fix 4 on a device: that the lock holds on phones and tablets still turn, and that aapt2 lists no implied `screen.portrait`.
 - The exact list of features Play checks. Reports so far: screen.portrait, screen.landscape, wifi.
