@@ -28,6 +28,39 @@ xcrun simctl io $U screenshot <out>.png                   # capture; shrink with
 xcrun simctl openurl $U "<scheme>://<path>"               # deep link
 ```
 
+## Drag along a path
+
+`swipe` goes in a straight line from start to end. For a path through several points (a chain on a game board, a drawn shape), send one touch down per point, then a single touch up. The app sees one finger moving:
+
+```bash
+for p in 288,276 352,339 288,339 224,339; do
+  axe touch -x ${p%,*} -y ${p#*,} --down --udid $U
+done
+axe touch -x 224 -y 339 --up --udid $U
+```
+
+- In zsh, list the points inline or in an array. A string of points in one variable is not split.
+- Each call takes a moment, so the drag is slow. Add points between two cells for a diagonal step, so the path does not cut across a corner.
+- Checked with AXe on an iOS simulator, 2026-12-10.
+
+## Check a short animation
+
+An effect that lasts under a second (a merge, confetti, a card flip) is gone before a screenshot is taken. Record the screen, then look at the frames:
+
+```bash
+xcrun simctl io $U recordVideo --codec=h264 --force out.mp4 & R=$!
+sleep 1.5                     # recording starts late
+# ... the taps or drag ...
+sleep 5                       # the app may act on the last input well after it is sent
+kill -INT $R; wait $R         # SIGINT, so the file is finished
+ffmpeg -loglevel error -i out.mp4 -vf "fps=10,scale=200:-1" fr/f%03d.png
+ffmpeg -loglevel error -i fr/f%03d.png -vf "select='not(mod(n\,3))',tile=8x3" -frames:v 1 sheet.png
+```
+
+- First look at a contact sheet of every few frames to find the moment, then tile the frames around it (`-start_number N`, `tile=6x2`).
+- Encoded frames always differ a little, so comparing file hashes does not find the changes.
+- Checked 2026-12-10 with Xcode for iOS 27 and ffmpeg from Homebrew.
+
 ## Gotchas
 
 - A row with a subtitle has one label with both lines: `--label $'<title>\n<subtitle>'` (Flutter's `ListTile` merges them).
