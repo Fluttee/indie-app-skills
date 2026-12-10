@@ -21,7 +21,7 @@ nullable-getter: false           # AppLocalizations.of(context) is not nullable
 untranslated-messages-file: build/l10n_untranslated.json
 ```
 
-- Generated code can be gitignored; `flutter test`, `flutter analyze` and builds run gen-l10n first. CI that runs `dart analyze` alone needs `flutter gen-l10n` before it.
+- Generated code can be gitignored; `flutter test` and builds run gen-l10n first, `flutter analyze` does not (checked 2026-12-09, Flutter 3.50.1). After a pull or rebase that adds ARB keys, analyze reports the new getters as undefined until `flutter gen-l10n` runs. CI that analyzes needs `flutter gen-l10n` before it.
 - Put `en` first in the supported list (`preferred-supported-locales: [en]` in `l10n.yaml`): Flutter's default locale resolution falls back to the first supported locale, and gen-l10n sorts the list alphabetically.
 - Default resolution matches by language when the country does not match: pt-PT gets the `pt` file, zh-TW gets `zh`. Name the file's variant in the language list (Português (Brasil), 简体中文) if that matters.
 - `build/l10n_untranslated.json` lists keys a language lacks; empty means complete.
