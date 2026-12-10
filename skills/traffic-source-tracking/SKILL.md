@@ -59,6 +59,14 @@ Decided and set up 2026-12-03 for a site whose app already reports to a Firebase
 ## 4. App side
 
 - Firebase Analytics reads the Play install referrer by itself, so "First user source" splits Android installs by `utm_source`. On iOS nearly everything shows as direct.
+- For a small app, read Android sources from GA4, not Play. Checked 2026-12-10 on an app with about 20 to 65 store installs a month:
+  - Play's monthly `stats/store_performance/store_performance_<package>_<yyyyMM>_traffic_source.csv` (columns Traffic source, Search term, UTM source, UTM campaign, acquisitions, visitors) put every row under `Other`.
+  - GA4 User acquisition, "First user source / medium" with a secondary dimension "Platform", listed sources with only 1 new user (`web_banner`, `fb_group`, `web_qr`...). On iOS, every new user was `(direct)`.
+  - The bucket files come gzip-compressed and UTF-16: `gcloud storage cat <path> | gunzip | iconv -f UTF-16 -t UTF-8`.
+- To read the sources by code, use the GA4 Data API `runReport` with dimensions `date`, `streamId` and `firstUserSource`, and the metric `newUsers`.
+  - It counts first opens, not installs: an install that is never opened is missed.
+  - Values are case-sensitive and may carry spaces. GA4 showed one source as two rows, so trim and lower-case the values before adding them up.
+  - Anyone can put any `utm_source` on a link. Keep the top N sources per stream and add the rest into one "other" row before storing anything per day.
 - An in-app question after onboarding ("How did you hear about the app?", a short list plus "Other") logged as one event with a `source` parameter covers channels with no link. Not built or measured yet: it adds a step to onboarding and the answers are self-reported.
 
 ## 5. Baseline and monthly check
