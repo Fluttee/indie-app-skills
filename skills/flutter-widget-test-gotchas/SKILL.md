@@ -31,6 +31,8 @@ If the screen sets a busy flag that shows a `CircularProgressIndicator` before i
 
 See also `flutter-snackbar-actions` (any endless indicator in the tree breaks `pumpAndSettle`).
 
+An attention pulse you add yourself (a ring or glow that guides the user) has the same effect if it repeats forever. Give it an end: `controller.repeat(reverse: true, count: 6)` pulses three times and stops, so `pumpAndSettle` waits out the few seconds and every existing test keeps working. With `reverse: true` and an even count the value ends where it started. Draw it still when `MediaQuery.disableAnimationsOf(context)` is true (verified 2026-12-10, Flutter 3.50.1).
+
 ## 4. A `Semantics` label merges up unless it is its own node
 
 `Semantics(label: ..., child: ...)` without `container: true` can be merged into the nearest ancestor node, so a grid of cells (or a group of radio cards under a labelled wrapper) is read as one long label and `find.bySemanticsLabel('<one cell>')` finds nothing. Give each item `Semantics(container: true, label: ..., excludeSemantics: true, child: ...)`; use `excludeSemantics` only when the label already says everything the child texts said. Seen in two screens; the merge itself is documented Flutter behavior, not re-tested in isolation.
