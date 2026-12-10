@@ -27,12 +27,14 @@ static int _imul(int a, int b) {
 ```
 
 - Keep every state value in `[0, 2^32)` with `& 0xffffffff`, and use `>>>`.
+- Bit operators (`<<`, `>>`, `&`, `|`) work on 32 bits on the web. Checked 2026-12-11 with `dart compile js` and Node: `1 << 31` is 2147483648, but `1 << 32` is 0, and so is `(1 << 32).bitLength`. A tile or score stored as a power and read with `1 << exp` breaks from 2^32 on the web only. Either cap the power at 30 (sums of a few such values still fit in 32 bits) or compute values without shifts, which stay exact up to 2^53.
 - `nextInt(max)`: `nextUint32() * max ~/ 0x100000000` stays exact while `max` is under about 2^21.
 
 ## Seed and versions
 
 - Seed from the UTC date, not the local date: `'<app>-daily-v<rulesVersion>-YYYY-MM-DD'` hashed with FNV-1a. Everyone switches at the same moment (midnight UTC is 7:00 in Vietnam, for example).
 - Put the rules' version in the seed. Any change to spawn weights, board size or chain rules changes the boards. Bump the version so a day never has two different boards. Keep the old rules if old saves must replay.
+- A rule that only the endless mode needs (for example harder spawns as its level rises) can skip the bump: make the daily mode always take the old path (step 0), and pin it with the play-out test below.
 - Build the date key from `DateTime.utc(y, m, d)`. `DateTime.utc(y, m, d - 1)` rolls over months and years correctly, so it works for "yesterday" when counting streaks.
 
 ## Undo and saves
@@ -44,4 +46,5 @@ static int _imul(int a, int b) {
 
 - Pin the generator's first outputs and a few hashes to values computed in JavaScript with `Math.imul` (Node one-liner). If a test changes, every past daily board changed.
 - Pin one real daily seed (a fixed date key and its hash) and check that two times on the same UTC day give the same board.
+- Pin a whole daily play-out: a fixed bot (for example always the longest chain, lowest on the board) plays a fixed date to the end, and the test checks the move count, the final score and a hash of the board. Record the numbers with the old rules (put the old rules file back for one run, then restore it) before changing any rule code.
 - Run the pinned tests on the web once: `flutter test --platform chrome test/<path>` (32 tests passed on VM and Chrome, 2026-12-10).
