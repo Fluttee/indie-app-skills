@@ -78,6 +78,14 @@ For example, for a Vietnamese app: Tinhte, Voz, Facebook groups for the audience
 
 Vietnamese launch site: J2TEAM Launch (<https://launch.j2team.dev/>), a place to launch a product to Vietnamese makers for feedback and votes, like a local Product Hunt. Noted as a channel 2026-11-28. Not verified yet: who may post, the form fields and how a launch day is picked. Read the site before drafting, give it its own `utm_source`, and launch on a day the maker can answer comments.
 
+Vietnamese product directory: Unikorn (<https://unikorn.vn/products/new>), for tech products made by Vietnamese makers (or a team with one). Form checked 2026-12-10:
+
+- Step 1: "Sản phẩm của tôi" or "Đề cử sản phẩm" (cannot change after submit). Enter the site URL and click "Kiểm tra" to fill the name, slug and slogan from the page meta, then rewrite them. Logo square, max 5 MB, 256x256 recommended. Name max 40, slogan max 70 and must not repeat the name. One category from a two-level list (a macOS utility fits "Tiện ích / Tối ưu hệ thống"). Description 500 to 4000 characters, answering: what it is, the problem, 3 to 5 features, who it is for, how to start (platform, install steps), how it differs. Up to 6 images, the first is the cover; 16:9 frames from a promo video work well. Name, slogan, URL and slug changes later need admin review; logo, images, tags and description do not.
+- The description is a rich text editor: typing `1. ` starts a numbered list, so type only the first number. Text like `name.app` turns into a link to that domain, so write "app <Name>" instead.
+- Step 2: video is YouTube only. Color is a fixed swatch. Pricing: Miễn phí, Freemium, Trả phí, Mã nguồn mở, Doanh nghiệp. Technologies come from a fixed list (Swift and SwiftUI exist, AppKit did not). Tags max 5: typing shows matches and Enter picks the first match, not the typed text; click the match, or click "Tạo tag" for a new one. The GitHub field may hold a `https://github.com/` prefix, clear it before typing. "Liên kết khác" takes name plus URL pairs (download page, stores).
+- Step 3: a Cloudflare Turnstile check and "Gửi sản phẩm", which accepts the terms. Leave that click to the maker.
+- After launch the dashboard has an AI review score, feedback, roadmap and updates tabs.
+
 ## Packaging channels (desktop apps)
 
 Homebrew cask after the app is signed and notarized (Apple Developer, 99 USD per year). Notarization also removes the "Open Anyway" friction that hurts conversion from every other channel.
