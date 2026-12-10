@@ -42,4 +42,12 @@ xcrun simctl openurl $U "<scheme>://<path>"               # deep link
 - Text put with `xcrun simctl pbcopy` read as no text to a keyboard extension (`UIPasteboard.hasStrings` false). Copy inside the simulator instead: `axe type '<text>'` into a field, then `axe key-combo --modifiers 227 --key 4` (Cmd A) and `--key 6` (Cmd C). The keyboard's read then shows iOS's Allow Paste alert (2026-12-08)
 - Add a keyboard: Settings, General, Keyboard, Keyboards, Add New Keyboard. The "Keyboards, N" row is in the tree several times, so `tap --label` refuses it: tap the center of its first frame from `describe-ui`
 - A Flutter debug app in the background (Safari in front): a VM service call timed out. `xcrun simctl launch $U <bundle id>` brings it forward first (2026-12-08)
+- Seed an app's saved data (`UserDefaults`, Flutter `shared_preferences`) to reach a screen without playing to it. `xcrun simctl spawn $U defaults write <bundle id> ...` writes the simulator's shared domain, not the app's own file, so a key the app already wrote keeps its old value. Write the app's file by its path, with the app stopped, then launch it:
+  ```bash
+  xcrun simctl terminate $U <bundle id>
+  P=$(xcrun simctl get_app_container $U <bundle id> data)/Library/Preferences/<bundle id>
+  xcrun simctl spawn $U defaults write "$P" <key> -string '<value>'
+  xcrun simctl launch $U <bundle id>
+  ```
+  `plutil -p "$P.plist"` lists the keys (Flutter's async prefs API has no `flutter.` prefix). Writing while the app runs is not seen: it keeps what it read. A `flutter run` session ends with the terminate: start it again (2026-12-10)
 - Not verified: `swipe` was refused once ("The input was refused") while the keyboard was open; closing the keyboard first worked.
