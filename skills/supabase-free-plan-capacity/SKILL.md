@@ -1,6 +1,6 @@
 ---
 name: supabase-free-plan-capacity
-description: Estimate how many users a Supabase project on the Free plan can carry and stretch it without upgrading. Covers measuring real usage with SQL, the limits that break first (storage, realtime connections, function calls), per-account caps that keep the project-wide sum under the plan, closing realtime channels while a mobile app is in the background when push already delivers, a polling fallback while the feed is down, and the auth_rls_initplan policy rewrite. Use when a user asks "can the Free plan handle N users", "storage is too small", "how do I get more realtime connections without Pro", or "fix the Auth RLS Initialization Plan warnings".
+description: Estimate how many users a Supabase project on the Free plan can carry and stretch it without upgrading. Covers measuring real usage with SQL, the limits that break first (storage, realtime connections, function calls), per-account caps that keep the project-wide sum under the plan, closing realtime channels while a mobile app is in the background when push already delivers, a polling fallback while the feed is down, the auth_rls_initplan policy rewrite, and pg_cron history that never cleans itself. Use when a user asks "can the Free plan handle N users", "storage is too small", "how do I get more realtime connections without Pro", or "fix the Auth RLS Initialization Plan warnings".
 ---
 
 # Supabase Free plan capacity
@@ -12,6 +12,7 @@ Checked 2026-11-09 to 2026-11-10 on a hosted Free project (Flutter app, `supabas
 - "Is the Free plan enough for N users a day?", "storage is too small, what now?"
 - "More realtime connections without Pro?"
 - The performance advisor lists `auth_rls_initplan` warnings.
+- The database grows with no real users, or `cron.job_run_details` is the largest table.
 
 ## 1. Measure, then scale
 
@@ -61,6 +62,26 @@ Nothing raises the 200 on Free. Hold fewer:
 - Gotcha: re-running an older idempotent migration that `create`s or `alter`s the same policies brings the bare form back. Note in the new migration which ones to run it after, and keep the query above as a test that runs after all migrations.
 - A freshly added index is listed by the advisor as "unused" until queries hit it: expected, not a reason to drop it.
 
-## 5. When to leave Free
+## 5. pg_cron history and run count
+
+Checked 2026-12-11 on a hosted Free project, pg_cron 1.6.4.
+
+- **pg_cron never deletes `cron.job_run_details`.** Each run adds a row; a job every minute is 1,440 rows a day. With 9 jobs (about 128 runs an hour) the table reached 76k rows and 15 MB in a month: the largest table in the database, bigger than all app data. Add a daily cleanup in a migration:
+  ```sql
+  do $$
+  begin
+    if exists (select 1 from pg_extension where extname = 'pg_cron') then
+      perform cron.schedule('clean-cron-history', '50 6 * * *',
+        $q$delete from cron.job_run_details where end_time < now() - interval '7 days'$q$);
+      delete from cron.job_run_details where end_time < now() - interval '7 days';
+    end if;
+  end $$;
+  ```
+  Role `postgres` can delete there, but the table owner is `supabase_admin`, so `vacuum full` as `postgres` is expected to be skipped (not tested). Deleted space is reused by new rows anyway.
+- **Fewer runs.** When an insert trigger already does the work (for example a push call through `pg_net`), the catch-up job can run every 5 minutes instead of every minute. Jobs on the same schedule can share one job calling a wrapper function; give each step its own `begin ... exception when others then raise warning ... end` block so one failing does not roll back the other (the cron history then shows success, the error is only in the Postgres log).
+- **`pg_net` timeout only stops waiting.** `net.http_post(..., timeout_milliseconds := 5000)` recorded a timeout in `net._http_response`, yet the Edge Function kept running and claimed its rows 6 s after the insert, before the next catch-up run. A timeout there is not a lost call.
+- Not verified: the dashboard home chart of Postgres requests seemed to count cron log lines (runs x 2 matched the chart with no app traffic).
+
+## 6. When to leave Free
 
 Rough rule from the checked app: about 20 accounts at a 50 MiB image quota fill 1 GB of storage; about 70 active users with 2 to 3 devices reach 200 realtime connections. Options then: Pro (more storage, 500 connections, daily backups), self-hosted Supabase on a VPS (no plan limits, but you run TLS, SMTP, backups and updates), or an S3-compatible bucket for blobs if the app already signs URLs through a function. Moving off Supabase means rewriting the data layer, policies and realtime: weeks, not days.
