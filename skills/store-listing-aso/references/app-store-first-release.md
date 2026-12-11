@@ -25,7 +25,7 @@ Each of these stops Submit for Review on a first version:
 - Availability: China mainland asks new apps for a security assessment and an AI content (AIGC) declaration, shown as banners on the version page (seen 2026-12-05). Turn China off in Pricing and Availability unless the owner has them; the banners stay but do not block the other countries. Ask the owner.
 - App Privacy: the data types answers must be **published**, not only saved (see [data-safety.md](data-safety.md) for the Play side, and the SDKs' own privacy pages).
 - Pricing and Availability: set a price, Free included. Nothing is submittable until a price is set.
-- App Review Information: contact name, email, phone, and a demo account with steps when features sit behind sign-in.
+- App Review Information: contact name, email, phone, and a demo account with steps when features sit behind sign-in. When sign-in is required, also a link to a demo video in Notes: see "Demo video before the first submission" below.
 - Export compliance for the build: see ios-export-compliance.
 - In-app purchases go in the same submission as the version: see revenuecat-iap-launch.
 
@@ -37,6 +37,22 @@ Filling the page through browser automation (seen 2026-12-05):
 - The screenshot tabs (iPhone, iPad, iPhone Duo) did not switch on a coordinate click: the upload went to the visible iPhone tab and failed with "File dimensions are invalid". A JS `click()` on the tab's `[role=tab]` element switched it. Read the "n of 10 App Screenshots" count on each tab after uploading.
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
 - A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
+
+## Demo video before the first submission (apps with required sign-in)
+
+The owner's rule (2026-12-11): any app that needs sign-in gets a demo video recorded, uploaded and linked in Notes **before** Submit for Review. Apple does not require it. Do it anyway:
+
+- A reviewer who signs in and meets a step they do not expect (an email code, a PIN, a passcode, a permission) stops there. They do not try further: they reject under 2.1 and ask for a recording. That costs a full review round (seen 2026-12-06, below).
+- Do it even when sign-in has no code or PIN. A video that walks through the app shows the reviewer the submission is complete and careful.
+
+How:
+
+1. Record on a real device with the build being submitted, from app launch: sign-up, sign-in, any code or PIN step, the main features, paid features (In-App Purchase in the sandbox), sign-out, account deletion. The script and recording tips are in the next section.
+2. Compress it (the `ffmpeg` line below), upload it where a link opens without sign-in (an unlisted video, or a file shared as "anyone with the link"), and open the link in a private window to check.
+3. On the first line of Notes: the unlock step if any (for example "PIN: 123456"). Then the video link with one line saying what it shows, then the answers to the 2.1 questions below.
+4. Read Notes back after saving (see "Filling the page through browser automation").
+
+Not checked yet: whether a review with the link up front passes without a 2.1 question. Write it down here after the next first submission.
 
 ## Guideline 2.1 "Information Needed" on a first submission
 
@@ -50,7 +66,7 @@ Seen 2026-12-06 on a new app (sign-in, a PIN lock, subscriptions): not a bug rep
 6. Papers for regulated or third-party content, if any
 7. What In-App Purchase sells
 
-To avoid the round trip, put 2 to 7 in Notes before the first submission and keep a short recording ready. Put any extra unlock step (a PIN, a code) on the first line of Notes: the server log showed the reviewer signed in and left after 17 s, before the PIN screen.
+To avoid the round trip, put 2 to 7 in Notes before the first submission, with the recording's link (section above). Put any extra unlock step (a PIN, a code) on the first line of Notes: the server log showed the reviewer signed in and left after 17 s, before the PIN screen.
 
 The recording: the device's own Screen Recording (Control Center); a Mac cannot start it, and QuickTime's device source did not show up through AppleScript. A TestFlight build buys in the sandbox at no cost. Do sign-out and sign-in after the sync part if a build has a known bug there, cancel a sandbox subscription before recording again on the same Apple ID, and compress the file before attaching (`ffmpeg ... -vf "scale=720:-2,fps=30" -c:v libx264 -crf 26`: 376 MB HEVC became 9 MB). Not verified yet: whether a recording on an older OS or in another language is accepted.
 
