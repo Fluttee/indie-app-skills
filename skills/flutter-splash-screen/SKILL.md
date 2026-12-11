@@ -18,7 +18,7 @@ This skill is project-agnostic. Every name, size, color and duration below is an
 - "The splash is light while the app is set to dark", "native splash does not match the app colors".
 - "The splash only flashes for a split second" or "the splash stays too long".
 
-Not for: launcher icons (separate task), onboarding screens, or a web-only app.
+Not for: changing an existing launcher icon's artwork (`app-icon-update`; making the icons from a logo drawn in code is in step 4 here), onboarding screens, or a web-only app.
 
 ## Hand-off rules
 
@@ -98,6 +98,14 @@ Choose with the user when the project does not already decide it:
 - Precache at the size it is drawn (`ResizeImage` at `size * devicePixelRatio`) with the same `ImageConfiguration` the `Image` widget builds, or the cache misses and the logo still decodes a frame late.
 - Cap the wait (about 500 ms) and swallow every error: the first frame waits on this future.
 - SVG logo: pre-load it with the SVG package's cache API instead, or ship a PNG for the splash.
+
+#### Logo drawn in code: one widget makes the splash and the icons (checked 2026-12-11, Flutter 3.50, flutter_launcher_icons 0.14, flutter_native_splash 2.4)
+
+- A logo painted with a `CustomPainter` needs no image to precache. A test file outside `test/` (for example `tool/branding/render_logo_test.dart`, run by the branding script, not by `flutter test`) renders it with `RenderRepaintBoundary.toImage(pixelRatio: 4)` into the native splash PNGs (96 dp and the 288 dp Android 12 canvas) and into the launcher icon sources. The native splash, the first Flutter frame and the icon then share the same pixels, and the icon is made again by one command (keep that command in the branding README).
+- Keep the mark free of text: widget tests draw text with a box font, so a letter in the logo renders as boxes.
+- Launcher icon: render it at 256 logical px at 4x for the 1024 px PNG, on an opaque background, because iOS refuses transparency. Leave a small margin inside the painter for glows and shadows, or the edges get cut.
+- Android adaptive icon: `flutter_launcher_icons` with `adaptive_icon_foreground` writes `mipmap-anydpi-v26/ic_launcher.xml` with `android:inset="16%"` around the foreground. So render the foreground nearly full canvas (the mark at about 90% of it) on a clear background. A mark already shrunk to the 66% safe zone ends up about a third of the icon. Put `adaptive_icon_background` as a color, then check `values/colors.xml`: the generator appended `ic_launcher_background` with a tab and no final newline.
+- After a regenerate, uninstall the app before checking: iOS caches launch screens, and hot restart shows neither the splash nor the icon.
 
 #### Animated logo (checked 2026-11-21, Flutter 3.50, iOS simulator debug build)
 
