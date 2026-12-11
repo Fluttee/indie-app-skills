@@ -1,6 +1,6 @@
 ---
 name: cloudflare-workers-d1
-description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", "sessions expire while in use", "renew a session cookie", or hits vitest-pool-workers deprecation or D1 limit errors.
+description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", "sessions expire while in use", "renew a session cookie", "delete files from R2", "stop storing a file type", or hits vitest-pool-workers deprecation or D1 limit errors.
 ---
 
 # Cloudflare Workers + D1
@@ -134,3 +134,13 @@ Checked 2026-11-24 on Miniflare (production D1 **not verified**).
 - A blocked try writes nothing, so a flood costs reads, not the daily written-rows quota.
 - Better Auth's or other libraries' limiters only run behind their routers; see the better-auth-workers-d1 skill.
 
+## 11. Removing stored files (R2) with a migration
+
+Checked 2026-12-11 with wrangler 4.170.0 on production D1 and R2 (Free).
+
+- Order: (1) list the R2 keys of the rows to drop **before** the migration, since the migration deletes the rows that point at them; (2) download each object (`wrangler r2 object get <bucket>/<key> --remote --file <out>`) and compare its SHA-256 with the key or a stored hash; (3) apply the migration; (4) deploy the code that no longer accepts or serves the type; (5) `wrangler r2 object delete <bucket>/<key> --remote`; (6) confirm with `object get ... --pipe`, which fails with "does not exist". Check with `get` instead of parsing the delete output.
+- A local copy with the same file name may differ from the stored one (edited after upload). Compare hashes, not names, before saying "the owner still has it".
+- Keep what users need from the dropped files in the migration: e.g. move each file's path onto its parent row (`UPDATE parent SET col = (SELECT json_group_array(json_object(...)) ...) WHERE EXISTS (...)`), then delete the link rows, then the file rows (foreign key order). `json_group_array` without an ordered subquery does not guarantee order.
+- `ALTER TABLE t ADD COLUMN c TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(c) AND json_type(c) = 'array')` applied fine on D1. Narrowing an existing CHECK (removing an allowed value) needs a table rebuild in SQLite; leaving the old value allowed and refusing it in code is a cheaper choice, noted in the migration.
+- Try the migration on a scratch SQLite with seeded rows first (`sqlite3 db < 0001.sql`, seed, then `.read 000N.sql`). A test suite that applies every migration to an empty database never runs the data-moving part.
+- zsh: never name a loop variable `path` (`while read key path`). zsh ties `$path` to `$PATH`, so every command after it is "command not found".
