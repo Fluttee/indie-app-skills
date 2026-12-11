@@ -16,6 +16,17 @@ Checked 2026-11-18 on Flutter 3.50.0, Xcode with the macOS 27 SDK, a company tea
 5. `ditto -c -k --keepParent <app> <zip>`, `xcrun notarytool submit <zip> --keychain-profile <profile> --wait --output-format json`; on anything but `Accepted`, `xcrun notarytool log <id>`. Then `xcrun stapler staple <app>`, `spctl --assess --type execute`, and zip again for testers.
 6. Once per Mac: the Developer ID certificate with its private key (export a `.p12` from the Mac that made it; usually only the Account Holder can make one), Xcode signed in to an Apple ID on the team, and `xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team id> --password <app-specific password>`.
 
+## Notarize with Xcode's account, no notarytool profile
+
+**Verified 2026-12-11** (Xcode with the macOS 27 SDK, company team): on a Mac where Xcode is signed in but `notarytool` has no keychain profile (`No Keychain password item found for profile`), notarize from the archive instead of step 5. No app-specific password is needed.
+
+1. Copy the export options and set `destination` to `upload` (`plutil -replace destination -string upload <copy>`), keeping `method developer-id`.
+2. `xcodebuild -exportArchive -archivePath <out>/Runner.xcarchive -exportOptionsPlist <copy> -exportPath <dir> -allowProvisioningUpdates`: it signs and sends the app to the notary service ("Uploaded Runner", "EXPORT SUCCEEDED").
+3. `xcodebuild -exportNotarizedApp -archivePath <out>/Runner.xcarchive -exportPath <dir>`: fails until the notary service accepts, then exports the app already stapled. Retry every 30 s in a background loop; it took about 2 minutes.
+4. `xcrun stapler validate <app>` and `spctl --assess --type execute --verbose=2 <app>` (`source=Notarized Developer ID`), then zip with `ditto` as above.
+
+A script can try the `notarytool` profile first and fall back to this when the profile is missing.
+
 ## Gotchas
 
 - `keychain-access-groups` needs a provisioning profile. Signed without one (manual signing with only the certificate), every Keychain write fails with `-34018`. Automatic signing with `-allowProvisioningUpdates` gives the profile.
