@@ -1,6 +1,6 @@
 ---
 name: flutter-app-rename
-description: Rename a copy of a Flutter app or template into a new app (Android applicationId and namespace, iOS and macOS bundle ids, display names, the Dart package name and its imports) with the package_rename tool, and the gaps it leaves. Covers Apple ids that cannot hold "_", MainActivity moving with override_old_package, package_rename rewriting all of web/index.html, a failed platform still exiting 0, the stale package config the analyzer reads after the Dart rename, import order after the rename, and app names that break native files. Use when starting a new app from a template, when writing a rename script, or when "package_rename did nothing on iOS" or "analyze shows hundreds of errors after the rename".
+description: Rename a copy of a Flutter app or template into a new app (Android applicationId and namespace, iOS and macOS bundle ids, display names, the Dart package name and its imports) with the package_rename tool, and the gaps it leaves. Covers Apple ids that cannot hold "_", MainActivity moving with override_old_package, package_rename rewriting all of web/index.html, a failed platform still exiting 0, the stale package config the analyzer reads after the Dart rename, import order after the rename, and app names that break native files. Also a rebrand of an app with services already wired (Firebase app for the new package, Google Sign-In clients, assetlinks.json in a hidden folder, product ids, server-stored URLs). Use when starting a new app from a template, when writing a rename script, or when "package_rename did nothing on iOS" or "analyze shows hundreds of errors after the rename", or when changing an app's name, domain or bundle id before launch.
 ---
 
 # Flutter app rename
@@ -34,6 +34,26 @@ Checked 2026-11-30 with package_rename 1.10.1 and Flutter 3.50.1 on macOS (Andro
 7. **App name checks.** The display name goes into XML, plist, HTML and JSON. Reject `" \ & < > { }`, control characters and a leading `@` or `?` (Android string resources read `@` and `?` as references). An apostrophe was checked to build on Android. Pass the name to `perl -pi` through `$ENV{...}` rather than inside the expression, so `$`, `/` and `'` need no escaping.
 8. **Reserved words.** Reject Dart, Java and Kotlin keywords (`new`, `class`, `fun`, `in`, `is`, `object`, `val`, `when`, ...) in every id part and in the Dart name: they break the Kotlin package or the Dart import.
 9. **Tests that hold the name.** A test that expects the app title in a Dart string breaks when the title has `'` or `$`. Read the title from the l10n lookup in the test (`lookupAppLocalizations(const Locale('en')).appTitle`) instead of rewriting tests.
+
+## Rebrand of a wired app (name, domain, ids) before the first store upload
+
+Checked 2026-12-11 with Flutter 3.50.1 and firebase-tools on macOS: Android debug build, launch, App Links intent filter and the new Firebase config. Google Sign-In with the new id was not run.
+
+- Do it before the first store upload: after that the store keeps the package forever and the old domain must keep redirecting.
+- **Hidden files.** `rg` skips hidden folders, so `site/.well-known/assetlinks.json` keeps the old package and App Links stop verifying. Search with `rg --hidden -g '!.git/**'` or `git grep`.
+- **Firebase.** A new package needs a new Firebase Android app; the CLI does it without the console:
+  ```sh
+  firebase apps:create ANDROID "<Name> Android" --package-name <new.id> --project <project>
+  firebase apps:android:sha:create <app-id> <SHA-1 or SHA-256> --project <project>   # debug and upload keys
+  firebase apps:sdkconfig ANDROID <app-id> --project <project> -o android/app/google-services.json
+  ```
+  The API key stayed the same; only the app id changed. Without a client for the new package in `google-services.json` the Gradle plugin fails the build.
+- **Google Sign-In.** The Android OAuth clients in Google Cloud are keyed by package and SHA-1. Create new Android clients for the new package with the same SHA-1s rather than editing the old ones, so builds already on testers' phones keep signing in; nothing reads an Android client id. Edit the iOS client's bundle id in place (its id is in `.env` and the URL scheme). Then re-download `google-services.json` to pick up the new clients. Not run: sign-in with the new package is expected to fail until the clients exist.
+- **Product ids** that start with the bundle id change too (app, server webhook, tests). Rename before any store product exists: store product ids cannot be renamed.
+- **Server-stored URLs** (remote config): add a new migration that replaces only the exact old default, so a value edited in a dashboard wins. Never edit the old migration.
+- **Images with the name or URL**: link preview, blog previews, QR codes. Re-run their scripts and look at one of each.
+- **Keep internal names**: Dart package, class names, worker and cloud project ids. Users do not see them and some cannot change.
+- **Dates**: privacy and terms "updated" line, sitemap `lastmod`, a changed post's `updated`.
 
 ## Script shape
 
