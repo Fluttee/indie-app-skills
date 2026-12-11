@@ -90,6 +90,8 @@ Then pick the messenger when the message is ready, not when the action starts:
 - Sheet too short (a phone in landscape): a floating SnackBar taller than its `Scaffold` asserts "Floating SnackBar presented off screen". Check `messengerKey.currentContext?.size?.height` and fall back to the page's messenger below a minimum (120 logical px worked for a few lines).
 - `IgnorePointer` also blocks a `SnackBarAction` in the sheet's messages (follows from `IgnorePointer`, not tested). Keep messages with actions on the page's messenger.
 
+A simpler option, checked 2026-12-11 with Flutter 3.50.1 in widget tests and an Android release build: when the message is one short line with no action, such as "No ad right now" after a rewarded ad, show it as a line inside the sheet (`Semantics(liveRegion: true, container: true, label: text, excludeSemantics: true)` around it) instead of a SnackBar. This also covers a sheet that closes for the action and opens again after it, such as a non-dismissible "no moves left" sheet that closes to play an ad. Pass the message into the sheet that opens again, because a SnackBar shown between the two would sit under the new sheet. Test it with `find.descendant(of: find.byType(BottomSheet), matching: find.text(message))`. A plain `find.text` also finds a SnackBar hidden under the sheet, so that test passes even when the bug is there.
+
 ## 6. Buttons pinned at the bottom of a full-screen page
 
 Checked 2026-11-28 with Flutter 3.50.1 on an Android phone.
