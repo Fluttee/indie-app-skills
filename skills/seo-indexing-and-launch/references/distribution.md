@@ -86,6 +86,15 @@ Vietnamese product directory: Unikorn (<https://unikorn.vn/products/new>), for t
 - Step 3: a Cloudflare Turnstile check and "Gửi sản phẩm", which accepts the terms. Leave that click to the maker.
 - After launch the dashboard has an AI review score, feedback, roadmap and updates tabs.
 
+App ranking site: StoicRank (<https://stoicrank.com/submit>), checked 2026-12-11. Low value for a local-language consumer app: its audience is makers, and the "Visit site" button goes through its own `/out/` redirect, so it is not a direct backlink. Submit once for presence, do not chase its score.
+
+- Submit form edits are not saved as a draft (only the scan is). Fill and publish in one sitting, do not navigate away.
+- Ownership: a DNS TXT record, a meta tag or email. After publishing, the owner cannot edit the listing. Wrong numbers or facts go through the public dispute form.
+- Score: Shipping 25%, Users 25%, AI visibility 25%, Reach 20%, Agent readiness 5%. Shipping reads store release notes and gives no credit for vague notes ("some useful features", "bug fixes"). Write concrete "What's new" text. Ratings may be missed (a listing with store ratings showed 0), so check and dispute.
+- The agent readiness checks (pricing page, docs, markdown pages, changelog feed, API or MCP) are worth about 1 point in total. They are not worth new pages on an app intro site.
+
+Cloudflare "Markdown for Agents" (serve HTML as markdown on `Accept: text/markdown`) needs a Pro or higher plan, per the Cloudflare docs read 2026-12-11. On a Free zone, generate `.md` copies at build time if they are needed.
+
 ## Packaging channels (desktop apps)
 
 Homebrew cask after the app is signed and notarized (Apple Developer, 99 USD per year). Notarization also removes the "Open Anyway" friction that hurts conversion from every other channel.
