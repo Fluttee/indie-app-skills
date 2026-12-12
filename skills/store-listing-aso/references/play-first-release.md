@@ -35,3 +35,13 @@ Checked 2026-11-10 against Play help pages. The Apply for production form was wa
   - The video link took a Google Drive file shared to anyone with the link (saved without error; review result not known yet). Unlisted YouTube is the safe default; a private or sign-in link can get the app rejected.
   - Record on a device with `adb shell screenrecord --time-limit 120 /sdcard/<name>.mp4` while driving it with `adb shell input tap` and `cmd statusbar expand-notifications`. Clear media and personal notifications first, and run the overlay over a neutral app, not a home screen with a location widget.
 - Check the merged release manifest (`build/app/intermediates/merged_manifests/release/`) and `build/app/outputs/logs/manifest-merger-release-report.txt` for permissions plugins add (camera from a QR scanner, biometric from `androidx.biometric`), so the declarations match the real APK.
+
+## First upload: internal testing and the signing keys
+
+Checked 2026-12-13 on a new app in an organization account (Flutter AAB, Google Sign-In through the system account sheet, App Links).
+
+- Internal testing needs no Google review: create an email list (lists are shared by every app in the developer account, so make one per app), tick it, Save, then create the release. Testers see a temporary name `<package> (unreviewed)` until the app passes review. The join link is on the Testers tab ("Copy link").
+- A browser-automation file upload may be capped at about 10 MB; a release AAB is usually larger. Reveal the file in Finder (`open -R <path>`) and let the user drag it into the upload box.
+- Release notes are shown to testers and are offered again by "Copy from a previous release": write user-facing text ("First release."), never internal words such as "QC". Ask the owner before writing them.
+- After the upload, Protected with Play, App signing listed three keys: the key in use (classical SHA-1 and SHA-256, plus a post-quantum key, "Quantum-ready (beta)") and a "previous app signing key" created with the app. The page's own Digital Asset Links snippet showed only the previous key's SHA-256, not the key in use. Not verified which devices get which signature; with key rotation older Android versions can keep the original signature. So add both classical keys: both SHA-1 and SHA-256 to the Firebase Android app, one Google Cloud Android OAuth client per SHA-1 (same package), and both SHA-256 to `assetlinks.json`. "Copy all certificate fingerprints" copies every key's SHA-256 or SHA-1 in the order in use, post-quantum, previous.
+- Check `assetlinks.json` the way Google reads it: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<domain>&relation=delegate_permission/common.handle_all_urls`.
