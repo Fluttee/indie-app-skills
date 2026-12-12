@@ -28,6 +28,16 @@ What an owner needs to post each kind of item without asking. Each line says whe
 
 - Personal messages only, to people who already used the app. One message each, no broadcast to strangers.
 
+## Zalo Video
+
+Checked 2026-12-01 on one account, posting from the Zalo app.
+
+- **Posts come from a personal Zalo account.** Name it after the app so the copy can use the brand voice.
+- **The bio link cannot be tapped.** Show the web address and a QR with its own `utm_source` on the video itself.
+- **No scheduling.** The owner posts by hand on the day.
+- **No music library.** Mix music into the file before upload. Pick a library whose license covers use outside its own platform (Pixabay Content License does, it only bars sharing the track as a standalone file). YouTube Audio Library terms for use outside YouTube are unclear, so skip it.
+- Not verified yet: the longest video allowed, and whether links in the caption can be tapped.
+
 ## Posting by API (for a tool that posts for the owner)
 
 Read 2026-12-01. These are why the queue keeps "owner posts, ticks done" as the default.
