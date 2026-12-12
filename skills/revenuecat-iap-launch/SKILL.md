@@ -209,6 +209,9 @@ Ask before:
 - [ ] No service account JSON in the repo, `.gitignore` covers wherever it was dropped.
 - [ ] Paywall shows store prices, renewal and one-time terms, Restore, Terms and Privacy.
 - [ ] Google developer notifications connected and a Play test notification received in RevenueCat.
+- [ ] App Store Server Notifications: the RevenueCat URL is in App Store Connect > App Information, both Production and Sandbox.
+- [ ] Final sweep before calling IAP done, on every RevenueCat app of the project (iOS and Android): credentials show "Valid", and the notifications line shows "Last received" or "Connected to Google", not "No notifications received" on a store that already sells. Open App Store Connect too: RevenueCat cannot tell a missing URL from a quiet app. On 2026-12-13 one app with live subscriptions had no App Store URL for weeks: the step was in its plan, got blocked on the Reveal password, and was never handed to the owner.
+- [ ] A step the agent cannot finish (a password, a file only the owner has) goes into the project's task list as the owner's step at once, with the exact menu path. Never leave it only in chat.
 - [ ] RevenueCat Sandbox testing access lets the tester buy (revisit before iOS ships).
 - [ ] A real purchase, restore and refund were tested from the store-installed build.
 - [ ] Data safety / App Privacy declare Purchase history.
