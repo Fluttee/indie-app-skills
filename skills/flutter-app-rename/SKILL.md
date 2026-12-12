@@ -37,7 +37,7 @@ Checked 2026-11-30 with package_rename 1.10.1 and Flutter 3.50.1 on macOS (Andro
 
 ## Rebrand of a wired app (name, domain, ids) before the first store upload
 
-Checked 2026-12-11 with Flutter 3.50.1 and firebase-tools on macOS: Android debug build, launch, App Links intent filter and the new Firebase config. Google Sign-In with the new id was not run.
+Checked 2026-12-11 with Flutter 3.50.1 and firebase-tools on macOS: Android debug build, launch, App Links intent filter and the new Firebase config. Google Sign-In with the new id was run on 2026-12-12 (Android device, new clients from the step below): the account sheet showed the new app name and sign-in worked.
 
 - Do it before the first store upload: after that the store keeps the package forever and the old domain must keep redirecting.
 - **Hidden files.** `rg` skips hidden folders, so `site/.well-known/assetlinks.json` keeps the old package and App Links stop verifying. Search with `rg --hidden -g '!.git/**'` or `git grep`.
@@ -48,10 +48,12 @@ Checked 2026-12-11 with Flutter 3.50.1 and firebase-tools on macOS: Android debu
   firebase apps:sdkconfig ANDROID <app-id> --project <project> -o android/app/google-services.json
   ```
   The API key stayed the same; only the app id changed. Without a client for the new package in `google-services.json` the Gradle plugin fails the build.
-- **Google Sign-In.** The Android OAuth clients in Google Cloud are keyed by package and SHA-1. Create new Android clients for the new package with the same SHA-1s rather than editing the old ones, so builds already on testers' phones keep signing in; nothing reads an Android client id. Edit the iOS client's bundle id in place (its id is in `.env` and the URL scheme). Then re-download `google-services.json` to pick up the new clients. Not run: sign-in with the new package is expected to fail until the clients exist.
-- **Product ids** that start with the bundle id change too (app, server webhook, tests). Rename before any store product exists: store product ids cannot be renamed.
-- **Server-stored URLs** (remote config): add a new migration that replaces only the exact old default, so a value edited in a dashboard wins. Never edit the old migration.
+- **Google Sign-In.** The Android OAuth clients in Google Cloud are keyed by package and SHA-1. Create new Android clients for the new package with the same SHA-1s rather than editing the old ones, so builds already on testers' phones keep signing in; nothing reads an Android client id. Edit the iOS client's bundle id in place (its id is in `.env` and the URL scheme). Then re-download `google-services.json` to pick up the new clients. Without the new clients sign-in with the new package fails.
+- **Product ids** that start with the bundle id change too (app, server webhook, tests). Rename before any store product exists: store product ids cannot be renamed. Deploy the webhook and sync functions with the new ids at the moment the purchase backend (offerings) points to the new products: in between, a purchase succeeds in the store but the server ignores it.
+- **Server-stored URLs** (remote config): add a new migration that replaces only the exact old default, so a value edited in a dashboard wins. Never edit the old migration. If main gets a newer migration that already ran on the database before the branch merges, give the branch migration a newer timestamp, or `db push` refuses the order.
 - **Images with the name or URL**: link preview, blog previews, QR codes. Re-run their scripts and look at one of each.
+- **Domain held by another Cloudflare account** (checked 2026-12-12, wrangler 4.173): a Worker custom domain and an R2 custom domain must be in the same account as the zone. Move the Worker there (set `account_id` in `wrangler.jsonc` when you see several accounts); a bucket that stays behind keeps its old domain. A member invited as "Domain Administrator" gets 403 on every Workers call: ask for Administrator or a Workers role. After accepting an invite, run `wrangler login` again: the old OAuth token does not list the new account.
+- **Supabase hosted settings** are not read from `config.toml`: change Site URL and Redirect URLs (Authentication, URL Configuration), the hosted email templates and subjects, the SMTP sender name and any secret holding the public URL in the dashboard or CLI. Supabase CLI 3.x (3.6.0) waits silently for a confirmation on hosted commands when no terminal is attached (`functions deploy`, `db push`, `secrets set`): pass `--yes`.
 - **Keep internal names**: Dart package, class names, worker and cloud project ids. Users do not see them and some cannot change.
 - **Dates**: privacy and terms "updated" line, sitemap `lastmod`, a changed post's `updated`.
 
