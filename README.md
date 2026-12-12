@@ -14,17 +14,21 @@ skills/<name>/scripts/       # helper scripts, when a skill has them
 
 ## Install
 
-Copy or link the skills you want into a skills folder your agent reads. For Claude Code:
+With the [skills CLI](https://github.com/vercel-labs/skills), from your project folder:
 
 ```sh
-git clone https://github.com/sown-oss/indie-app-skills.git
-# all projects
-ln -s "$PWD/indie-app-skills/skills/<name>" ~/.claude/skills/<name>
-# one project
-ln -s "$PWD/indie-app-skills/skills/<name>" <project>/.claude/skills/<name>
+# one skill into this project (.claude/skills/<name>)
+npx skills add sown-oss/indie-app-skills --skill <name> -a claude-code
+# for every project
+npx skills add sown-oss/indie-app-skills --skill <name> -a claude-code -g
+# later
+npx skills check
+npx skills update
 ```
 
-The agent picks a skill from its `description`, so link only the ones that fit your stack.
+Or copy a folder by hand: `skills/<name>` into `.claude/skills/<name>` of your project, or into `~/.claude/skills/<name>`.
+
+The agent picks a skill from its `description`, so add only the ones that fit your stack.
 
 ## How the skills are written
 
