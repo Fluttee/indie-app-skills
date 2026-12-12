@@ -24,8 +24,18 @@ Checked 2026-12-03 while filling a new app on an organization Play account (stor
 - After each data type dialog's Save, also press the page's "Save draft". Leaving the step without it lost the dialog answers.
 - Purpose checkboxes come in two groups of the same labels (collected, then shared). Match a checkbox to its label from the DOM, not by position.
 - The steps cannot be clicked in the stepper: press Next to get to Preview. Preview lists what users will see: check it against the answer table before "Save".
-- The page has "Export to CSV" and "Import from CSV", useful for backing up or moving answers (not tried).
+- CSV route (used 2026-12-13 on a new app): "Export to CSV" on the empty form gives every question as a row (`Question ID`, `Response ID`, `Response value`, `Answer requirement`, label; about 780 rows). Fill `Response value` with `true` for each chosen choice, `true`/`false` for yes/no questions, a URL for URL fields, and leave the rest empty; per data type the rows are `PSL_DATA_USAGE_RESPONSES:<TYPE>:<sub>` (collected/shared, ephemeral, user control, collection purpose, sharing purpose). "Import from CSV" checks the file before importing and names each bad row. Two rejections met: `PSL_DATA_DELETION_URL` must be filled when the deletion answer is Yes, and `PSL_HAS_OUTSIDE_APP_ACCOUNTS` must stay empty. Keep the filled CSV in the repo so the next app or update imports it again.
+- The export downloads a file: ask the user first. Chrome may leave it as `.crdownload` while the page waits; the content was already complete.
+- Data safety "Save" stays disabled until Target audience is done; "Save draft" keeps the imported answers meanwhile.
 - What AdMob adds to the answers: see data-safety.md.
+
+## Order of App content items
+
+On a new app (2026-12-13): Target audience and content opens only after Sign in details is saved, and Data safety cannot be saved before Target audience. Sign in details needs the reviewer account's password, which the user types. Do Privacy policy, Ads, Advertising ID, Content rating, Government, Financial, Health, trader status, listing, store settings and countries first, then hand over.
+
+## Creating the app
+
+The package name is fixed when the app is created (Create app has a "Package name" field with "Check availability"), not at the first upload. Changing the package means a new app and filling everything again.
 
 ## App-level trader status
 
