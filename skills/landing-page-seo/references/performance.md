@@ -4,7 +4,7 @@
 
 Why: GIF stores near-full frames with 256 colors; H.264 and VP9 store only changes between frames. A screen recording compresses 8 to 18 times better. Lighthouse flags it as "Use video formats for animated content".
 
-Measured on MemStats: `demo.gif` 2.0 MB, `demo.mp4` (H.264) 241 KB, `demo.webm` (VP9) 113 KB, poster WebP 20 KB.
+Measured on a macOS app landing page: `demo.gif` 2.0 MB, `demo.mp4` (H.264) 241 KB, `demo.webm` (VP9) 113 KB, poster WebP 20 KB.
 
 ```sh
 # Even dimensions are required for yuv420p
@@ -87,7 +87,7 @@ curl -s -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 
 For Vietnamese text both `latin` and `vietnamese` subsets are needed. Weights used: `rg -o 'font-weight: *[0-9]+' styles.css | sort -u`.
 
-Measured on Ôn thi bằng lái: 15 files (5 weights x 3 subsets), 168 KB total, a browser downloads only the subsets the page uses.
+Measured on a Vietnamese landing page: 15 files (5 weights x 3 subsets), 168 KB total, a browser downloads only the subsets the page uses.
 
 ## Images
 

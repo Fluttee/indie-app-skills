@@ -7,6 +7,8 @@ description: Start a new Flutter app (Android, iOS, web) from the owner's Flutte
 
 The template: GitHub `Fluttee/Flutter-App-Template` (a template repository). Its `docs/NEW_APP.md`, `FEATURES.md`, `README.md` and `AGENTS.md` are the source of truth: read them in the new repo and follow them over this summary. Written 2026-11-30 from those docs; the flow was not re-run for this skill.
 
+That template repository is private. Without access, use the steps with your own template repository that has the same rename script, `FEATURES.md` and `AGENTS.md`.
+
 ## 1. Ask first
 
 The ids never change after the first store upload (Play and the App Store refuse it). Before anything, confirm with the owner:

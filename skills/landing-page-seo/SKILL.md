@@ -7,7 +7,7 @@ description: Audit and fix on-page SEO for a static app landing page (marketing 
 
 A small app landing page ranks on three things: the page is crawlable and unambiguous (technical), it says the words people search for (content), and other sites link to it (off-page). This skill covers the first two in the codebase. Off-page work is in `seo-indexing-and-launch`.
 
-Learned from two launches on Cloudflare Pages: an English open-source macOS menu bar app (MemStats) and a Vietnamese driving test mobile app (Ôn thi bằng lái).
+Learned from two launches on Cloudflare Pages: an English open-source macOS menu bar app and a Vietnamese driving test mobile app.
 
 ## Activation triggers
 
@@ -41,7 +41,7 @@ Run the checklist in [references/audit-checklist.md](references/audit-checklist.
 
 ### 2. Head and crawl basics
 
-- `<title>`: brand plus the main keyword, roughly 45 to 60 characters. Example: `MemStats: Free RAM Monitor for the Mac Menu Bar`.
+- `<title>`: brand plus the main keyword, roughly 45 to 60 characters. Example: `<Brand>: Free RAM Monitor for the Mac Menu Bar`.
 - `<html lang>` matches the content language (and `inLanguage` in JSON-LD). Add `hreflang` only when there are real translated pages.
 - `meta description`: what it does, for whom, the differentiator. About 150 characters.
 - `link rel="canonical"` with the absolute production URL on every indexable page. Use the form the host serves (clean `/privacy` if the host strips `.html`), and the same form in the sitemap.
@@ -72,14 +72,14 @@ Use one `@graph`. Details and templates: [references/structured-data.md](referen
 
 Symptoms: the site is indexed (`site:` finds it) but a plain brand search shows other pages. Two patterns seen:
 
-- **Collides with technical terms** ("MemStats" is also a Go runtime struct, a Fuchsia struct, a CERN class). Old docs with many links win the bare name.
-- **Is itself a generic phrase** ("Ôn thi bằng lái" means "driving test practice"). Dozens of apps and sites compete for it.
+- **Collides with technical terms** (a brand that is also the name of a Go runtime struct, a Fuchsia struct and a CERN class). Old docs with many links win the bare name.
+- **Is itself a generic phrase** (a Vietnamese brand that means "driving test practice"). Dozens of apps and sites compete for it.
 
 Fixes in code:
 - Add `alternateName` on `WebSite` and the app node: spelling variants, no-diacritics form, the domain.
-- Put the brand or the category keyword near the H1. If the H1 is a slogan, add a small line above it (`<p>`, not a second `h1`) such as "MemStats for macOS" or "Ôn thi giấy phép lái xe". Ask the user first if a project rule removed eyebrow lines. Use a solid accent color and check contrast (4.5:1).
+- Put the brand or the category keyword near the H1. If the H1 is a slogan, add a small line above it (`<p>`, not a second `h1`) such as "<Brand> for macOS" or "Ôn thi giấy phép lái xe" (the category keyword in the local language). Ask the user first if a project rule removed eyebrow lines. Use a solid accent color and check contrast (4.5:1).
 - Use the full form of abbreviations somewhere visible (title says "GPLX", the line says "giấy phép lái xe").
-- Set expectations: users will search "brand + platform" ("MemStats mac"); the bare brand may take months. Backlinks with the brand as anchor text fix it, not more on-page tweaks.
+- Set expectations: users will search "brand + platform" ("<Brand> mac"); the bare brand may take months. Backlinks with the brand as anchor text fix it, not more on-page tweaks.
 
 ### 5. Speed of the hero (Core Web Vitals)
 

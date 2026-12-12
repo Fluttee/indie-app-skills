@@ -7,7 +7,7 @@
 
 | | Domain property | URL-prefix property |
 |---|---|---|
-| Covers | the whole name entered, every subdomain, http and https | one exact prefix, for example `https://memstats.example.dev/` |
+| Covers | the whole name entered, every subdomain, http and https | one exact prefix, for example `https://app.example.dev/` |
 | Verify | DNS TXT only | HTML file, meta tag, Analytics, Tag Manager or DNS |
 | Example | `example.dev` or `app.example.dev` | `https://app.example.dev/` |
 

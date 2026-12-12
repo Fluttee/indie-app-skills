@@ -7,7 +7,7 @@
 - The URL changes if the repo is renamed (GitHub Pages does not redirect old project paths).
 - Brand reads as "github.io".
 
-A custom domain (or a subdomain of the developer's domain, for example `app.example.dev`) fixes all three. Pick the form users type: no hyphen (`memstats`, not `mem-stats`).
+A custom domain (or a subdomain of the developer's domain, for example `app.example.dev`) fixes all three. Pick the form users type: no hyphen (`rambrand`, not `ram-brand`).
 
 When moving, update every place at once: canonical, `og:url`, `og:image`, JSON-LD URLs, robots, sitemap, README, repo homepage field, app code that links to the site, list PRs. Then turn off the old host so there is one copy (old URL returns 404 or 301).
 
@@ -117,7 +117,7 @@ Both live under `/.well-known/` on the landing domain and must be served over HT
 What GitHub redirects: repo web URLs, git clone and fetch, release download URLs (as long as no new repo takes the old name).
 What it does not: GitHub Pages project URLs on `user.github.io/repo` (a custom domain on Pages is not affected), and copies of the old URL stored outside GitHub (lists, store pages, app binaries already shipped) keep pointing at the old name until edited.
 
-Naming convention that avoids most renames: display name in PascalCase (`MemStats`), URL slugs lowercase. GitHub topics must be lowercase anyway.
+Naming convention that avoids most renames: display name in PascalCase (`RamBrand`), URL slugs lowercase. GitHub topics must be lowercase anyway.
 
 Before renaming, list and update:
 

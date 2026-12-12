@@ -7,7 +7,7 @@ description: Get a new app landing page indexed, diagnose why it does not rank, 
 
 On-page SEO is necessary but not enough. A new domain with no links ranks for almost nothing, even its own name. This skill gets the site into the index, explains what the user sees in search, and builds the first links and posts with the user's approval.
 
-Learned from two launches: an open-source macOS app listed in awesome lists (MemStats) and a pre-release Vietnamese mobile app (Ôn thi bằng lái).
+Learned from two launches: an open-source macOS app listed in awesome lists and a pre-release Vietnamese mobile app.
 
 ## Activation triggers
 
@@ -59,7 +59,7 @@ Details: [references/hosting-and-domains.md](references/hosting-and-domains.md).
 When the site is indexed but not visible:
 
 1. `site:domain` finds it: indexed, the problem is ranking, not crawling.
-2. Search the brand alone and with the platform ("MemStats", "MemStats mac app"). List what ranks and why: older technical docs with the same name, store apps with similar names, big blogs.
+2. Search the brand alone and with the platform ("<Brand>", "<Brand> mac app"). List what ranks and why: older technical docs with the same name, store apps with similar names, big blogs.
 3. Explain the three usual causes with sources: name collision or generic name, domain age (weeks to months), few backlinks.
 4. Search Console Performance empty: normal for a new site. It lists only queries with impressions, lags 2 to 3 days, hides rare queries. Use URL Inspection ("URL is on Google") and the Sitemaps status instead.
 5. Keyword research: search 2 or 3 problem phrases, rate competition by who ranks, recommend a niche phrase that matches the unique feature for the home page and a separate guide page for broad phrases.

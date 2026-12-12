@@ -16,7 +16,7 @@ description: A second Flutter engine on Windows (desktop_multi_window, a second 
 
 ### Measured with a repro (2026-11-17)
 
-A runner with two `FlutterViewController`s and no plugins (https://github.com/chungxon/flutter_windows_multi_engine_repro), Flutter 3.50.0 stable, Windows 10, one Intel iGPU, Release, 5 to 8 runs per cell, so the counts are rough:
+A runner with two `FlutterViewController`s and no plugins (a minimal repro project, not published), Flutter 3.50.0 stable, Windows 10, one Intel iGPU, Release, 5 to 8 runs per cell, so the counts are rough:
 
 - Both engines drawing at once: every run failed, for skia/skia, skia/impeller and impeller/impeller. Mostly `0xC0000005` in `flutter_windows.dll`, a few in the GPU driver, otherwise `Context Lost`.
 - Not only the start: a second engine running for 4 s failed about 2 s after the first began drawing.
