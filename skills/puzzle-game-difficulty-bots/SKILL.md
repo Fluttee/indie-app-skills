@@ -1,6 +1,6 @@
 ---
 name: puzzle-game-difficulty-bots
-description: Tune the difficulty of a tile, merge or match puzzle game (endless mode that ends when no move is left) with simple bots instead of guesses. Covers which bots to run, what to measure (moves to the end, first close call, moves left on the board), turning moves into minutes, and why a difficulty ramp tied to the level can feel easy forever. Use when the owner says the game is too easy, "never gets stuck", "chơi mãi không kẹt", "quá dễ", or before changing spawn odds, board size or a difficulty ramp.
+description: Tune the difficulty of a tile, merge or match puzzle game (endless mode that ends when no move is left) with simple bots instead of guesses. Covers which bots to run, what to measure (moves to the end, first close call, moves left on the board), turning moves into minutes, and why a difficulty ramp tied to the level can feel easy forever. Use when the owner says the game is too easy, "never gets stuck", "never needed a booster", "chơi mãi không kẹt", "quá dễ", or before changing spawn odds, board size or a difficulty ramp.
 ---
 
 # Puzzle game difficulty with bots
@@ -24,19 +24,28 @@ a Flutter app with the rules in plain Dart).
 
 ## Bots to run
 
-Run the rules headless (plain Dart: `dart --packages=.dart_tool/package_config.json bot.dart`
-from the app's root, with the bot script outside the repo), 20 to 30 seeded
-games per board size:
+Run the rules headless (plain Dart: `dart run tool/<sim>.dart` from the
+app's root), 20 to 30 seeded games per board size (8 for the slow careful
+bot). Keep the bot script in the app's repo with its results in a comment:
+a script left in a scratch folder is lost, and the next tuning starts from
+nothing.
 
 | Bot | Plays | Stands for |
 |---|---|---|
 | weak | a random legal move of the shortest kind | a new player |
 | casual | a random legal move up to a middle length | most players |
 | greedy | the longest or best move, a few tiles deep | a strong player |
+| careful | the move that leaves the most moves on the board it can see (new tiles count as unseen), one move deep | a player who plays to survive, like the owner testing |
 
 One greedy bot alone misleads: in the test it ended at level 26, the casual
 one at level 12, both after about 450 moves. Moves to the end varied less
 across bots than the level reached.
+
+**Always run the careful bot** (added 2026-12-12). Greedy and random bots
+die, so the game looked tuned, but the owner played long and never got
+stuck once. The careful bot showed why: on 5×8 with the ramp ending at
+level 14, 7 of 8 games were still going after 1,500 moves (level 25). It
+is slow (it plays out every candidate move): about a minute a game.
 
 ## What to measure
 
@@ -83,6 +92,34 @@ drops: most of them on the board were made by merges (11% of the board,
 no longer came in 90 bot games. Recheck every threshold that was picked
 from bot results (celebrations, a rating prompt, a win tile). How it feels
 to real players is not measured yet.
+
+## A ramp that stops, or follows the score only, never ends a careful game
+
+Checked 2026-12-12 on the same game, careful bot, 8 games on 5×8:
+
+- **The ramp must not stop.** Once it reaches its last level, the game
+  stays at one fixed difficulty, and a careful player can survive that one
+  for good. Keep adding difficulty past it, slowly, up to a cap (here: one
+  more spawn value and a wider floor gap every level).
+- **Tie difficulty to moves too, not only the score's level.** Careful
+  players merge short chains, so their score, and so their level, climbs
+  about 3 times slower than a greedy bot's (Lv 16 after ~800 moves against
+  ~270). Use the higher of the score's level and one level every N moves.
+  The level shown on screen stays the score's.
+- **More spread stops helping.** Past about 16 spawn values (floor gap 20),
+  a wider gap (24, 28) did not end careful games any sooner. The rest is
+  noise between 8-game runs (±100 moves).
+
+| Change on 5×8 | Careful bot stuck (median move) |
+|---|---|
+| ramp ends at level 14, then flat | 1 of 8 within 1,500 |
+| ramp goes on past 14, score level only | ~1,150 to 1,340 |
+| ramp ends at level 10, then goes on, score level only | ~840 |
+| as above, plus one level every 30 moves (picked) | ~640 (4×6: ~460, was ~870) |
+
+In the picked setting greedy ended at ~210 moves (was ~265) and random at
+~260 (unchanged). 640 moves is still long (30 to 50 minutes by the guess
+below). How real players feel it is not measured yet.
 
 A shorter ramp makes the game end sooner but leaves the first 50 moves just
 as easy. Tension from the start needs fewer moves on the board, for example
