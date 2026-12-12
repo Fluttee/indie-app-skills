@@ -134,7 +134,7 @@ See `revenuecat.md` step 1. Validation can take up to 36 hours. "Invalid credent
 Without them RevenueCat never hears about refunds of one-time products, and learns about subscription changes late. Set them up after credentials are valid:
 
 1. **RevenueCat** Play app > **Google developer notifications**: pick a topic ID (or the one listed) > **Connect to Google**. RevenueCat adds its own subscription to the topic.
-2. **Google Cloud** > Pub/Sub > Topics > the topic > **Permissions > Add principal**: `google-play-developer-notifications@system.gserviceaccount.com`, role **Pub/Sub Publisher**. Grant it on the topic only, not the project. Connecting from RevenueCat does not always add it, and without it Play cannot publish.
+2. **Google Cloud** > Pub/Sub > Topics > the topic > **Permissions > Add principal**: `google-play-developer-notifications@system.gserviceaccount.com`, role **Pub/Sub Publisher**. Grant it on the topic only, not the project. Connecting from RevenueCat does not always add it, and without it Play cannot publish. Check first: `gcloud pubsub topics get-iam-policy <topic> --project=<project-id>`. On 2026-12-13, with the service account on Pub/Sub Admin, Connect to Google added the grant itself and the test notification arrived.
 3. **Play Console** > app > **Monetize with Play > Monetization setup**:
    - Tick **Enable real-time notifications**.
    - Topic name: the full `projects/<project-id>/topics/<topic>`.
