@@ -69,6 +69,21 @@ The **Set prices** dialog opens in the developer account's local currency (seen 
 
 **Save > Activate** the base plan. An inactive base plan is invisible to the app. Skip **Offers** (trials, discounts) unless the paywall can show offer terms.
 
+### First-period offer ("first month at a lower price")
+
+Checked 2026-12-13 on Play Console. Subscription > **Add offer** > pick the base plan:
+
+| Field | Value |
+|---|---|
+| Offer ID | e.g. `first-month-199` (permanent) |
+| Eligibility | New & existing subscribers > **New customer acquisition**, then "Never had this subscription" or "Never had any subscription" (stricter: a yearly subscriber cannot take the monthly offer) |
+| Phase type | **Single payment**, duration 1 month |
+| Price override | Fixed amount > Set all prices > select all > switch the currency to USD > price |
+
+- **Discounted recurring payment** needs at least 2 billing periods ("Enter a value greater than 1"), so one discounted month is a Single payment phase.
+- In RevenueCat SDKs the phase shows as `defaultOption.introPhase` with a price above 0; read `billingCycleCount` with a fallback of 1.
+- Save, then **Activate** the offer. Only eligible users get it, the store picks it as the default option.
+
 Use one base plan per subscription product. If the app strips `:basePlanId` to match IDs, two base plans on one product collapse to the same ID.
 
 The app and RevenueCat will see this product as `monthly:monthly-autorenew`.
@@ -167,9 +182,10 @@ Uploading the AAB is not enough to test purchases.
    # build/app/outputs/bundle/release/app-release.aab
    ```
    Upload to Internal testing and roll out.
+   - A new app's first review covers internal releases too. Sending more changes while that review runs made Play cancel it and start again ("Restart review", seen 2026-12-13). When a production release is already in its first review, wait for it before sending the IAP build. Creating products, the service account invite and License testing do not touch the review.
 3. **Testers**
    - Internal testing > Testers: add the Gmail, open the opt-in link, accept.
-   - Account-level **Settings > License testing**: add the same Gmail (make sure its list or email is ticked, then save), License response **RESPOND_NORMALLY**. Skipping this makes purchases fail with "item not found" even though prices load. License testers pay with test cards, and subscriptions renew every 5 minutes (up to 6 renewals) for both weekly and monthly, as of the last check.
+   - Account-level **Settings > License testing** (2026-12-13: reached from Home > Manage account > "See license testing page", URL `/console/u/0/developers/<id>/license-tester`; saving warns it affects every app on the account): add the same Gmail (make sure its list or email is ticked, then save), License response **RESPOND_NORMALLY**. Skipping this makes purchases fail with "item not found" even though prices load. License testers pay with test cards, and subscriptions renew every 5 minutes (up to 6 renewals) for both weekly and monthly, as of the last check.
    - Install **from the Play link**. `flutter run` or sideloaded builds often cannot buy.
 4. **RevenueCat**
    - Play credentials valid, products show no errors.
