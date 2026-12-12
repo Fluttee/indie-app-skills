@@ -26,6 +26,7 @@ The skill is project-agnostic. Replace every placeholder (`<bundle id>`, `<udid>
 - "Set up the IDFA explainer / privacy messages".
 - "Add a banner" or "add native ads in a list" in Flutter: banner, keyboard and dispose order, the small template's sizes, keep-alive, expiry and theme changes (`references/flutter.md`).
 - "The iOS build fails after adding the AdMob ID to `.env`": an xcconfig cannot read `#` lines (`references/flutter.md`, "iOS app ID from `.env` through xcconfig").
+- "Add an interstitial" or "ads pop up while the user reads" in Flutter: show at the transition, pace from the show callback, expire old ads (`references/flutter.md`, "Interstitial").
 - "Watch a video to turn ads off for 2 hours" in Flutter (`references/flutter.md`, "Rewarded: turn interstitials off for a while").
 
 Not for: ad placement and frequency design, mediation setup, or App Review rejections about remote config toggling ads (use `app-store-remote-config-review`). In-app purchases that remove ads: `revenuecat-iap-launch`.
@@ -64,11 +65,13 @@ Details and Dart code: `references/flutter.md`.
 
 - **Wait until the app is active (lifecycle `resumed`) before the UMP request and again before ATT.** iOS shows the ATT prompt only while the app is active, and the UMP form cannot present while something covers the app. In 11/2026, TestFlight's first-launch feedback tip covered a fresh install. The result was no ATT prompt and no ads for the whole session, and a relaunch fixed it. The wait-and-retry fix passed unit tests and review. It was not yet confirmed on a device as of 07/11/2026.
 - **Retry a failed start when the app is resumed** (throttled, for example once a minute). Banner and native slots that load only once ads are ready never trigger a retry themselves.
-- Run UMP first, with a timeout (about 10 s) so a stalled request never blocks startup.
-- **Ask for ATT after UMP whether UMP succeeded or failed.** Skip ATT only when UMP timed out, because the consent form may still appear and two prompts must not stack.
+- Run UMP first. Put the timeout (about 10 s) only on `requestConsentInfoUpdate`, never on the consent form: `loadAndShowConsentFormIfRequired` and `showPrivacyOptionsForm` complete only when the user dismisses the form (read in google_mobile_ads 9.2.0 source, 2026-11-30). A timeout around the whole flow leaves a slow reader with no ads for the session.
+- **Start the flow after onboarding on the first launch**, not over the first onboarding page (seen on an iOS simulator, 2026-11-30: the UMP and IDFA explainer covered the intro). On later launches, start it after the first frame.
+- **Ask for ATT after UMP whether UMP succeeded or failed.** Skip ATT only when the consent info update timed out, because the consent form may still appear and two prompts must not stack.
 - Then `canRequestAds`. UMP still returns `true` after a "no form(s)" failure, so ads keep loading.
 - Set `RequestConfiguration(testDeviceIds: ...)` **before** `MobileAds.initialize()` when the config has IDs.
 - Show a privacy options entry point (a settings row) only when the requirement status is `required`.
+- After `showPrivacyOptionsForm`, check `canRequestAds()` again: start the SDK if consent was just given, and drop any cached interstitial and stop new requests if it was withdrawn.
 - Check existing packages before writing a native ATT channel (`app_tracking_transparency` on pub.dev). Either works, but list the trade-off.
 
 Propose the change and wait for approval before editing.

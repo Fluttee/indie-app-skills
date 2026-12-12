@@ -6,7 +6,7 @@
 Future<void> initialize() async {
   _lifecycleListener ??= AppLifecycleListener(onResume: _handleAppResumed);
   await _waitUntilAppIsActive();
-  final consent = await _requestConsent(); // UMP update + loadAndShowConsentFormIfRequired, 10 s timeout
+  final consent = await _requestConsent(); // 10 s timeout on the info update only, none on the form
   if (consent == ConsentResult.timedOut) {
     // The form may still appear later; do not stack ATT on top of it.
     return markUnavailable();
@@ -55,6 +55,27 @@ void _handleAppResumed() {
 
 In `dispose()`, dispose the listener and complete `_appActive` so a waiting start can finish. Test it with `tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive)` before `initialize()`, then expect no UMP call until the state is `resumed`.
 
+Timeout on the info update only (checked 2026-11-30, google_mobile_ads 9.2.0). The plugin's form calls complete when the form is dismissed, so a timeout around them cuts off a user who reads longer:
+
+```dart
+Future<ConsentResult> _requestConsent() async {
+  final done = Completer<bool>();
+  ConsentInformation.instance.requestConsentInfoUpdate(
+    ConsentRequestParameters(),
+    () => done.complete(true),
+    (error) => done.complete(false),
+  );
+  final updated = await done.future
+      .timeout(const Duration(seconds: 10), onTimeout: () => false);
+  if (!updated) { /* timed out or failed: see the ATT rule above */ }
+  // No timeout here: it returns when the user closes the form.
+  await ConsentForm.loadAndShowConsentFormIfRequired((error) {});
+  ...
+}
+```
+
+Placement: on the first launch, call `initialize()` when onboarding ends, not at startup. Later launches: after the first frame.
+
 The bug this replaces:
 
 ```dart
@@ -68,6 +89,8 @@ ATT options: the `app_tracking_transparency` package, or a small method channel 
 ## Privacy options entry point
 
 Show a settings row (for example "Privacy options") only when `privacyOptionsRequired` is true, and call `ConsentForm.showPrivacyOptionsForm`. Users in the EEA need it to change consent, and the US state message only appears from it.
+
+After `showPrivacyOptionsForm` completes, read `canRequestAds()` again. When it is now true, start the SDK. When it is false, dispose any cached interstitial and stop requesting.
 
 ## Test device IDs from config
 
@@ -112,13 +135,21 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
   - Do not hide it with `Offstage` or `Visibility`: the ad keeps refreshing and counting views nobody saw.
   - Turn auto-refresh off for that unit in AdMob, so a covered banner does not refresh.
   - Not verified: an AdMob policy line on the keyboard covering a banner. None was found; the placement rules found are about ads covering content or sitting near controls.
-- **Dispose order:** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
+- **Dispose order (also when replacing a banner):** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
 - **In `Scaffold.bottomNavigationBar` (checked 2026-11-11 in a widget test):** the bar gets the screen's full height as its max, so a `Center` around the `AdWidget` stretches the bar over the whole screen. Wrap it in `Column(mainAxisSize: MainAxisSize.min)`, with a `SafeArea(top: false)` so it sits above the system bar. Show nothing (`SizedBox.shrink`) until one fills.
 - **One kind of ad per screen from remote config:** a per-screen value such as `"banner"`, `"native"` or `"off"` (unknown values fall back to the build's) keeps a screen from showing both. Picking among placements already in the reviewed build is tuning; a global `enabled` stays off-only (`app-store-remote-config-review`).
+- **In a lazy `ListView`:** add `AutomaticKeepAliveClientMixin`, so scrolling away and back does not dispose the banner and request a new one.
+- **`bottomNavigationBar` with no ad (checked 2026-11-30):** keep the bottom safe-area height. The Scaffold removes the body's bottom padding when a bottom bar exists, so a bar of height 0 puts the content under the system bar. Use a `SizedBox` of that height instead of `SizedBox.shrink` above.
 
 ## Interstitial (paced)
 
+Checked 2026-11-30, `google_mobile_ads` 9.2.0, in code and tests. Policy lines are our reading, check Google's current policy.
+
+- **Show at the transition**, together with the navigation to the result page, not on a delay after that page appears. An ad that pops up while the user reads or taps risks accidental clicks. Skip the very first natural break (for example the first finished test).
+- **Pace from the show callback:** start the cooldown in `onAdShowedFullScreenContent`, not before `show()`, so a failed show does not spend it.
+- **Expiry:** Google says a loaded interstitial expires after one hour. Record the load time and drop one older than about 55 minutes (the margin is our choice), then load a new one.
+- Load the next one in `onAdDismissedFullScreenContent`.
 - **On leaving a screen** (checked 2026-11-30 in widget tests): trigger from `PopScope.onPopInvokedWithResult` when `didPop`, after a minimum visit (for example 20 s) and at least one touch (`Listener.onPointerDown`). Capture the controller and the root navigator before the screen is gone, and show any follow-up dialog on the root navigator.
   - A back button that falls back to `go(<route>)` when nothing can pop (a deep link opened the screen) fires no pop. Have it dispatch a `Notification` subclass before the `go`, and listen for it in the exit scope with `NotificationListener`. Then start the ad in a post-frame callback: the `go` removes the page in the next frame, and a dialog pushed above that page (the offer after the ad) is removed with it.
   - Not from `dispose()`: a redirect (sign-out, expired session) also disposes the screen, and the ad would cover the sign-in page. A pop refused as too short is also checked again there a transition later, past the minimum.
@@ -139,6 +170,16 @@ Checked 2026-11-30 in widget tests and on an Android release build with sample u
 - Show a non-dismissable progress dialog while it loads, built as a `DialogRoute` and removed with `navigator.removeRoute`, so it goes even if the result comes before its first frame and even if another route is on top.
 - Result text: earned (with the end time), closed early ("watch to the end"), unavailable (offline or no fill). Grant only in `onUserEarnedReward`.
 - The first-day rule, the cooldown and the ad-free time make the interstitial and the offer hard to see on a test phone. Add a dev tools action that clears them (see `flutter-dev-tools-page`). The pacing model's `copyWith` usually cannot set a field to null, so build a new pacing value. Verified 2026-11-30 on Android with a profile build: the action, then a 20 s visit with a touch, then Back showed the test interstitial and then the offer.
+
+## Ads behind an interface, ids and app ids
+
+Checked 2026-11-30.
+
+- Put ads behind a small interface (`<AdService>`: initialize, banner, show interstitial) with a no-op implementation, and inject it. Widget tests use the no-op and never touch the plugin channels.
+- **Unit ids** come from `--dart-define=<NAME>=...`. Fall back to Google's test unit ids only when `!kReleaseMode`; a release build with no define gets no ads rather than test ads.
+- **Android app id:** a Gradle manifest placeholder (`manifestPlaceholders["<name>"]`) read from a project property. Set it with `-P<name>=...` or the env `ORG_GRADLE_PROJECT_<name>`. Default to Google's test app id.
+- **iOS app id:** an untracked xcconfig pulled in with `#include? "<file>.xcconfig"`, read in `Info.plist` as `$(<NAME>)`, defaulting to Google's test app id (see the `.env` section above).
+- Not verified: a guard that fails a release build still using the test app id (suggested in review, not implemented).
 
 ## Native ads in a scrolling list (`NativeTemplateStyle`)
 
