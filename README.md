@@ -1,4 +1,4 @@
-# 1AppFlow skills
+# Indie app skills
 
 Agent skills for building, shipping and growing small apps: Flutter (Android, iOS, macOS, Windows), Supabase, Cloudflare Workers, store listings, ads and in-app purchases, SEO and launch.
 
@@ -17,11 +17,11 @@ skills/<name>/scripts/       # helper scripts, when a skill has them
 Copy or link the skills you want into a skills folder your agent reads. For Claude Code:
 
 ```sh
-git clone https://github.com/<owner>/1AppFlow.git
+git clone https://github.com/sown-oss/indie-app-skills.git
 # all projects
-ln -s "$PWD/1AppFlow/skills/<name>" ~/.claude/skills/<name>
+ln -s "$PWD/indie-app-skills/skills/<name>" ~/.claude/skills/<name>
 # one project
-ln -s "$PWD/1AppFlow/skills/<name>" <project>/.claude/skills/<name>
+ln -s "$PWD/indie-app-skills/skills/<name>" <project>/.claude/skills/<name>
 ```
 
 The agent picks a skill from its `description`, so link only the ones that fit your stack.
