@@ -82,6 +82,8 @@ Data safety answers and the Delete account URL page: [references/data-safety.md]
 
 When the user asks the agent to fill the console (listing text and graphics, a translation, Data safety, trader status, countries): [references/play-console-filling.md](references/play-console-filling.md). It covers why inherited graphics look grey in a translation, how the asset library assigns uploads, and the "Save draft" step Data safety needs after each dialog.
 
+A game's first release: decide the countries that license games (China mainland, Vietnam, ...) with the owner before filling availability on either store: [references/game-country-licensing.md](references/game-country-licensing.md).
+
 First release on a new personal Play account (closed test of 12 testers for 14 days) and the foreground service declaration: [references/play-first-release.md](references/play-first-release.md).
 
 First App Store submission (version page items that block Submit, first-upload binary rejections): [references/app-store-first-release.md](references/app-store-first-release.md).
