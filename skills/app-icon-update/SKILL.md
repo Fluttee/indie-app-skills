@@ -47,6 +47,15 @@ Size each platform against what is visible, not against its canvas. Pick the rat
    - Android vectors: `aapt2 compile <file>.xml -o <dir>` from the SDK build-tools.
    - iOS 26 `.icon`: `xcrun actool <path>/AppIcon.icon --compile <dir> --platform iphoneos --minimum-deployment-target <ver> --app-icon AppIcon --output-partial-info-plist <dir>/p.plist`, then look at the rendered PNG. Verified on Xcode 27.1 (Nov 2026): a `<g transform>` with scale and rotate in the layer SVG compiles and renders correctly.
 
+## Placeholder icon drawn in code
+
+Checked 2026-11-30 (Flutter 3.50.1, `launcher_icons` 0.16 as a dev dependency). For an app with no artwork yet, draw a placeholder that can be regenerated:
+
+- A `flutter test` file under `tool/` (for example `tool/make_icons_test.dart`) paints with `dart:ui` `PictureRecorder` and `Canvas`, then `picture.toImage(w, h)` and `toByteData(format: ImageByteFormat.png)`, and writes the files.
+- Outputs: the 1024 px icon, the Android adaptive foreground (art inside the 66% safe zone, transparent background), and the iOS `LaunchImage` PNGs at @1x, @2x and @3x.
+- Then run the generator: `dart run launcher_icons` (the config sets the adaptive background color and, for iOS, `remove_alpha: true`).
+- Keep a README next to the script with both commands: the `flutter test` command for the script and the generator command. Commit the script, so the placeholder can be redrawn when the artwork changes.
+
 ## Keep the splash hand-off still
 
 If the native launch screen and the first Flutter frame both show the icon, they must match in size, position and rotation, or the logo jumps. When the icon artwork changes, also redo:
