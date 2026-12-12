@@ -1,6 +1,6 @@
 ---
 name: flutter-android-notification-setup
-description: Checklist for Flutter apps on Android that show notifications with flutter_local_notifications, alone or for FCM pushes (firebase_messaging). Covers the notification icon that release builds strip, the Android 13+ POST_NOTIFICATIONS runtime ask, one plugin init per isolate so taps are not lost, a cold-start tap that arrives twice, data-only pushes the app words itself, the firebase_messaging 17 token API deprecation, and action buttons that do nothing after the app is swiped away on Xiaomi. Use when adding reminders or push to a Flutter Android app, when notifications work in debug but not in release, or when a tap on a notification does nothing.
+description: Checklist for Flutter apps on Android that show notifications with flutter_local_notifications, alone or for FCM pushes (firebase_messaging). Covers the notification icon that release builds strip, the Android 13+ POST_NOTIFICATIONS runtime ask, one plugin init per isolate so taps are not lost, a cold-start tap that arrives twice, data-only pushes the app words itself, the firebase_messaging 17 token API deprecation, and action buttons that do nothing after the app is swiped away on Xiaomi. Also covers a daily reminder that needs no exact-alarm permission, desugaring and receivers for it, and the iOS and switch parts. Use when adding reminders or push to a Flutter Android app, when notifications work in debug but not in release, or when a tap on a notification does nothing.
 ---
 
 # Flutter Android notification setup
@@ -29,7 +29,7 @@ If the only ask sits behind an optional feature (for example "turn on reminders"
 
 ## 3. One plugin init per isolate (verified in code)
 
-`FlutterLocalNotificationsPlugin.initialize` keeps only the last `onDidReceiveNotificationResponse`. If reminders and pushes each call `initialize`, one of them loses its tap callback. Share one static plugin and a memoized `ready()` future, and expose taps as a broadcast stream. Reset the memo when `initialize` throws so a later call can retry.
+`FlutterLocalNotificationsPlugin.initialize` keeps only the last `onDidReceiveNotificationResponse`. If reminders and pushes each call `initialize`, one of them loses its tap callback. Share one static plugin and a memoized `ready()` future, and expose taps as a broadcast stream. Reset the memo when `initialize` throws so a later call can retry (see section 7).
 
 A notification that launched the app comes from `getNotificationAppLaunchDetails()`, which stays true for the whole process. Wait for the first frame (`SchedulerBinding.instance.endOfFrame`) before navigating.
 
@@ -62,6 +62,40 @@ An action with `showsUserInterface: false` (for example a "Copy" button) goes to
 - Trade-offs: the tap collapses the shade, and a locked phone asks to unlock first.
 - Verified on the same phone: a high-priority FCM data message still starts the app after a swipe from Recents with MIUI Autostart off, so an Autostart prompt is not needed for this.
 - Use the notification id as the request code of each PendingIntent, with `FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE`: intents that differ only in extras are one PendingIntent, and a newer notification's text would replace an older one's.
+
+## 7. Daily reminder without exact alarms
+
+Checked 2026-11-30 with flutter_local_notifications 22.3.x, flutter_timezone 4.1.1 and timezone 0.11. For a punctual reminder with exact access, see `android-delayed-notifications`.
+
+```dart
+await plugin.zonedSchedule(
+  id, title, body, scheduledDate, details,
+  androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+  matchDateTimeComponents: DateTimeComponents.time,
+);
+```
+
+- `inexactAllowWhileIdle` needs no exact-alarm permission on Android 14+. The reminder can be late while the phone is in Doze.
+- The plugin needs core library desugaring in `android/app/build.gradle.kts`: `isCoreLibraryDesugaringEnabled = true` in `compileOptions`, plus `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`.
+- Declare the plugin's `ScheduledNotificationReceiver` and `ScheduledNotificationBootReceiver` in the manifest, with `RECEIVE_BOOT_COMPLETED`, or the reminder is lost after a reboot.
+- Re-sync the schedule at each launch: the time zone may have changed (read it with `flutter_timezone`, set `tz.setLocalLocation`).
+- A lazily cached init future (`_ready ??= init()`) caches a failure forever. Reset the field to null in a `catchError` that rethrows, so the next call tries again:
+
+```dart
+Future<void> ready() => _ready ??= _init().catchError((Object e) {
+  _ready = null;
+  throw e;
+});
+```
+
+## 8. iOS and the reminder switch
+
+Checked 2026-11-30 (flutter_local_notifications 22.3.x).
+
+- Ask for permission only when the user turns the reminder on: pass `requestAlertPermission: false`, `requestBadgePermission: false` and `requestSoundPermission: false` to `DarwinInitializationSettings`, then call the plugin's iOS `requestPermissions` from the switch.
+- In `AppDelegate`, set `UNUserNotificationCenter.current().delegate = self`.
+- Ignore a second tap on the switch while the system permission dialog is open (a busy flag).
+- Treat a thrown permission request as refused: switch stays off.
 
 ## More
 
