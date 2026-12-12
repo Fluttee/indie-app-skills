@@ -46,11 +46,23 @@ Supabase Free gives 5 GB egress a month. Images are the first thing to reach it,
 
 - R2 buckets: a role limited to domains (Domain Administrator) cannot create them (Authentication error 10000). Use an account where you can.
 - The custom domain must be a zone on the **same Cloudflare account** as the bucket. SSL went from pending to active within minutes.
-- Token: **Account API token**, Object Read & Write, "Apply to specific buckets only" with just the two buckets. Endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`, service `s3`.
+- Token: **Account API token** (only a Super Administrator of the account can create or see one; a User API token works the same but stops when its owner leaves the organization, so treat it as temporary), Object Read & Write, "Apply to specific buckets only" with just the two buckets. Endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`, service `s3`.
 - Function secrets: endpoint, key pair, both bucket names, public base URL, a 32+ char hook secret. Vault: the function URL and the same hook secret for `pg_net`. Set `verify_jwt = false` for the function in `config.toml` (the cron call carries no JWT; the function checks tokens itself).
 - Deploy without Docker: `supabase functions deploy <names> --project-ref <ref> --use-api`.
 - Copy old files: list `storage.objects` with `psql`, download each with the service key from the Storage API, `wrangler r2 object put <bucket>/<old bucket>/<name> --file ... --content-type ... --remote`. Run once before the migration and again right after it.
 - Order: push the migration (backfill registry from `storage.objects`, rewrite public URLs), deploy the functions right away, then copy again. Old clients that upload to Storage break; fine only when no released client depends on it.
+
+## Moving the buckets to another Cloudflare account
+
+Done 2026-12-12 (a few files, two buckets, new custom domain on the other account's zone):
+
+1. Create buckets with the **same names** in the new account (names are per account, so both exist at once) and attach the new custom domain there.
+2. Copy object by object: `wrangler r2` has no object list command, so take the names from the registry table, then `CLOUDFLARE_ACCOUNT_ID=<old> wrangler r2 object get <bucket>/<key> --file f --remote` and `CLOUDFLARE_ACCOUNT_ID=<new> wrangler r2 object put ... --remote`. Wrangler must be logged in again to see a newly joined account.
+3. Switch the function secrets together: endpoint (new account id), key pair (token of the new account), public base URL. A key id and secret from two different tokens give `403 SignatureDoesNotMatch` on PUT; compare the stored secret digests (`supabase secrets list -o json` shows SHA-256 of each value) to find which one is wrong without reading it.
+4. Copy again (uploads made during the switch), then a migration for the public base function and the stored public URLs (`'<new base>' || substr(url, length('<old base>') + 1)`).
+5. Delete the old side last: `r2 bucket domain remove` (also removes its DNS record), `r2 object delete` each key, `r2 bucket delete` (refuses a non-empty bucket, a useful check). Set `CLOUDFLARE_ACCOUNT_ID=<old>` on every command: the bucket names are the same in both accounts.
+
+Shell gotcha: in zsh, `W="npx wrangler"; $W r2 ...` fails (no word splitting); write the command out.
 
 ## Client
 
