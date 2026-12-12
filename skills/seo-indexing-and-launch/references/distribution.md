@@ -90,6 +90,8 @@ App ranking site: StoicRank (<https://stoicrank.com/submit>), checked 2026-12-11
 
 - Submit form edits are not saved as a draft (only the scan is). Fill and publish in one sitting, do not navigate away.
 - Ownership: a DNS TXT record, a meta tag or email. After publishing, the owner cannot edit the listing. Wrong numbers or facts go through the public dispute form.
+- DNS TXT is the quickest when the maker has DNS access: no site change or deploy, and "Check now" passed within seconds of saving the record (checked 2026-12-12 on Cloudflare). For an app on a subdomain, the record name inside the parent zone is `_stoicrank.<subdomain>`, not `_stoicrank`. The site does not say whether it checks the record again later, so keep it until the listing is removed.
+- Scanning a URL alone makes an unclaimed public profile about an hour later, so scan only a site the maker wants listed.
 - Score: Shipping 25%, Users 25%, AI visibility 25%, Reach 20%, Agent readiness 5%. Shipping reads store release notes and gives no credit for vague notes ("some useful features", "bug fixes"). Write concrete "What's new" text. Ratings may be missed (a listing with store ratings showed 0), so check and dispute.
 - The agent readiness checks (pricing page, docs, markdown pages, changelog feed, API or MCP) are worth about 1 point in total. They are not worth new pages on an app intro site.
 
