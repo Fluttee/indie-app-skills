@@ -79,6 +79,7 @@ The simulator could not sign in to a sandbox account (Anisette provisioning fail
 ## Keys for RevenueCat
 
 - **Users and Access > Integrations > In-App Purchase:** create a key, download the `.p8` (one download only), note Key ID and Issuer ID.
+  - The key belongs to the developer account, not to one app. Before making a new one, check the account's other RevenueCat apps: on 2026-12-13 one key showed "Valid credentials" on three apps of the same account. Reuse it rather than piling up keys. After an App Transfer the app needs a key from the new account.
 - Optional: **Integrations > App Store Connect API**, Team Key with App Manager role, lets RevenueCat import products.
 - **App Store Server Notifications:** App Information > paste the RevenueCat URL, Version 2.
 

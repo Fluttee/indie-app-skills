@@ -107,6 +107,8 @@ The file is a private key:
 - After uploading to RevenueCat, deleting the local file is fine (or keep it in a password manager).
 - **Do not delete the service account or the key in Google Cloud.** RevenueCat uses them to validate every purchase. Rotate by creating a new key, uploading it, then deleting the old one.
 
+Who does what (the owner's flow on two apps, 2026-12-04 and 2026-12-13): the agent turns on the APIs, creates the service account, invites it in Play Console and, with the owner's go, presses Create new key (the browser saves the file to the Downloads folder; the agent checks the file name only, never opens it). The owner drops the file into RevenueCat and saves. The agent does not upload a key anywhere. Owners forget this split between apps, so say it up front.
+
 ### 4. Invite it in Play Console
 
 Account level (not inside the app): **Users and permissions > Invite new users**.
@@ -146,6 +148,7 @@ A purchase refunded before the notifications were connected stays active in Reve
 
 - `iam.disableServiceAccountKeyCreation`: an Organization policy blocks keys. An org admin turns it off under IAM & Admin > Organization Policies.
 - RevenueCat does not recognise the package: the Play app has no store listing or no uploaded build yet.
+- Right after the upload, on a new app still in review that sells only one-time products (2026-12-13): the two catalog checks passed and "Could not validate access to Google Play subscription purchases because the Google Play package name was not found" failed, with the package name correct. Not verified yet whether it clears by itself once the app is published or the 36 hours pass; press Check credentials again then.
 - RevenueCat **Connect to Google** fails with code `7628` ("Your Google service account credentials do not have permission to add Google Play as a publisher to your Google Cloud Pub/Sub topic"): RevenueCat has usually made the topic already. Grant **Pub/Sub Publisher** on that topic to `google-play-developer-notifications@system.gserviceaccount.com` (Real-time developer notifications, step 2), then press Connect again. Verified 2026-12-04: the service account kept Pub/Sub Editor and Monitoring Viewer, no Pub/Sub Admin needed. Raising the service account to Pub/Sub Admin is the older advice; prefer the topic-only grant.
 - Play Console "Test notification couldn't be sent": the topic lacks Pub/Sub Publisher for `google-play-developer-notifications@system.gserviceaccount.com` (see Real-time developer notifications, step 2).
 - Paywall shows prices but Buy fails with "The item you were trying to buy could not be found" (`responseCode: 4`, `ITEM_UNAVAILABLE`): the buying account is usually missing from **Settings > License testing**. Tick it and save, then retry after a few minutes. Full checklist in `SKILL.md`, "Diagnosing item not found on Play purchase".
