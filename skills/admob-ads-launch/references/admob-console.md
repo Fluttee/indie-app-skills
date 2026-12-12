@@ -19,6 +19,12 @@ Help pages:
 
 The page must not load consent-requiring scripts. Without the URL, the European message cannot be published.
 
+Seen 2026-12-13: an app added to AdMob before it is on a store can show `about:blank` in that column, and a message for it was still Published with that value. So read the column for every app in the message, not only new ones, and replace `about:blank`.
+
+One message per account is enough: a single European regulations message can hold every app (`%%APP_NAME%%` fills the name, the privacy URL is per app). To merge, add the apps to the message you keep and Publish: AdMob asks "You're already showing this message type on one or more of the apps you've selected", and **Confirm** turns the other messages for those apps into Draft (not deleted). Keep the languages in the kept message (Additional languages, select all).
+
+Browser automation: the message list and editor render in a cross-origin iframe. In one Chromium browser (Microsoft Edge) the extension's screenshot and page reading returned "Blocked" on these pages while Google Chrome with the same extension worked. If the page looks blank or blocked, switch browsers before concluding the page is broken.
+
 ## 1. European regulations (all apps)
 
 **Privacy & messaging** > **European regulations** > **Create**:
