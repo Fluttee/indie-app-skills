@@ -1,6 +1,6 @@
 ---
 name: flutter-widget-test-gotchas
-description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, a pull to refresh that never fires, a drag that loses its first step to onPanStart, modal sheets that Back closes or that overflow a short screen, and a finder index that changes when a Stack reorders its children. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
+description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, a pull to refresh that never fires, Hive writes that hang, a pending timer after navigation or from a staggered animation, a target hidden under a floating bar, a drag that loses its first step to onPanStart, modal sheets that Back closes or that overflow a short screen, and a finder index that changes when a Stack reorders its children. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
 ---
 
 # Flutter widget-test gotchas
@@ -86,6 +86,23 @@ Clear the mock in `tearDown` with `setMockStreamHandler(channel, null)`. Checked
 - On a short page, give the list `AlwaysScrollableScrollPhysics`, or there is nothing to pull.
 
 Checked 2026-11-29 with Flutter 3.50.1.
+
+## 9. Hive boxes: do storage writes inside `runAsync`
+
+Checked 2026-11-30 with Flutter 3.50.1 and `hive_ce`. A box opened in memory works in widget tests, but a write awaited in the fake-async `testWidgets` body can hang.
+
+- Run seeding and checks that write inside `await tester.runAsync(() async { ... })`.
+- For a tap that triggers a write, tap inside `runAsync` too and wait a few ms there (`await Future<void>.delayed(const Duration(milliseconds: 20))`) before `await tester.pumpAndSettle()`.
+
+## 10. A `Future.delayed` after navigation leaves a pending timer
+
+Checked 2026-11-30 with Flutter 3.50.1. App code that schedules a delay after a route change (for example a review prompt 1 s later) makes the test fail with "A Timer is still pending even after the widget tree was disposed", unless the test pumps past it. Schedule such a delay only when there is something to do after it (a condition checked first), so most flows start no timer.
+
+A staggered entry animation (each item waits a little before it moves) hits the same failure if it waits with `Future.delayed` before `controller.forward()`. Make the wait part of the animation instead: one controller of `delay + duration`, read through `Interval(delay / total, 1)`. No timer, and `pumpAndSettle` waits for it like any animation (used 2026-12-10, Flutter 3.50.1).
+
+## 11. `scrollUntilVisible` can leave the target under a floating bar
+
+Checked 2026-11-30 with Flutter 3.50.1. After `tester.scrollUntilVisible`, the target can sit under a floating bottom bar, and the tap hits the bar. Follow it with `await tester.ensureVisible(finder)` and `await tester.pumpAndSettle()` before tapping.
 
 ## 12. Going to the background and back: one lifecycle step at a time
 
