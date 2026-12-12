@@ -1,6 +1,6 @@
 ---
 name: flutter-network-image-cache
-description: Flutter network images that look like they reload, on relaunch or when a list item scrolls back into view. Covers which widgets cache on disk, the memory-eviction flag that causes in-session flashes, a delayed placeholder with fade-in, and disk cache cleanup. Use when images flash a placeholder or are downloaded again.
+description: Flutter network images that look like they reload, on relaunch or when a list item scrolls back into view. Covers which widgets cache on disk, a stable cache key for presigned (signed) URLs, clearing private images on sign-out, the memory-eviction flag that causes in-session flashes, a delayed placeholder with fade-in, and disk cache cleanup. Use when images flash a placeholder or are downloaded again.
 ---
 
 # Flutter network image cache
@@ -45,6 +45,16 @@ Image(
 ```
 
 Declare the return type: a ternary of the two providers infers `Object`, which `ResizeImage` rejects.
+
+## Signed URLs (`cached_network_image`)
+
+Checked 2026-12-12 with `cached_network_image` 4.1.1 and `flutter_cache_manager` 3.x.
+
+- A presigned link changes every time it is signed, so the URL is a bad cache key. Pass `cacheKey:` the URL without its query: `CachedNetworkImageProvider(url, cacheKey: url.split('?').first)`. A re-signed link then finds the same disk copy.
+- `CachedNetworkImageProvider ==` compares `cacheKey ?? url` (plus scale and size), so a provider built from a new link equals the old one: no reload and no blink when a state swaps in fresh links. The flip side: an image already shown in an error state is not retried by swapping the link.
+- `ResizeImage.resizeIfNeeded(w, h, CachedNetworkImageProvider(...))` works; the disk keeps the full file, the resize is in memory.
+- Private images stay on disk keyed by path. Call `DefaultCacheManager().emptyCache()` on sign-out and account deletion. `DefaultCacheManager` comes from `flutter_cache_manager`: add it to `pubspec.yaml` directly (it is not exported by `cached_network_image`).
+- Widget tests have no disk plugins (`path_provider`, `sqflite`). Use a static switch the test config turns off (for example `AppImages.diskCache = false` in `flutter_test_config.dart`) that returns a plain `NetworkImage`, which the test HTTP client answers with 400.
 
 ## Flash when a list item scrolls back (in-session)
 
