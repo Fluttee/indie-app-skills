@@ -52,6 +52,38 @@ For tap-to-play clips with a "playing" state (a soundboard), see `flutter-soundb
 - Send every haptic through one helper that checks the Vibration switch. Use `haptic_feedback` (`Haptics.vibrate(HapticsType.selection / light / medium / warning / success)`), because Flutter's `HapticFeedback` constants play nothing on many Android phones (`flutter-android-haptics`). Catch everything: tests have no plugin.
 - Give Sound and Vibration their own switches in Settings, on by default; store only "off" so a reset turns both back on.
 
+## 6. Every action, not only the main move
+
+Checked 2026-12-12. Effects tend to get built for the main move (a merge) and
+forgotten for the rest: boosters, undo, tiles removed by a rule. Before calling
+the feedback done, list every action and fill a table of sound, haptic and
+visual for each; an empty cell is a bug the owner will notice.
+
+- Let the state say which action made the board: next to "the last move",
+  keep "the last booster" with the board before it and the cells it picked.
+  The board widget plays the effect only when that "before" board is the one
+  it shows, so a rebuild for any other reason replays nothing.
+- Undo as a rewind: when tile widgets are keyed by tile id, do not change the
+  keys on undo. Tiles the move did not touch keep their ids, so they slide
+  back on their own; only tiles that come back are new widgets, and they can
+  fly out of the tile they had made. Change the keys only for a new game.
+- Reuse the main move's burst for a removed tile (shrink in place, then
+  bits), and lift the tiles a shuffle or swap moves (scale up and back while
+  they slide, slower than a fall).
+- A new game: key the whole board widget by a counter that the state raises
+  for each new board. Its state starts over, so the tiles drop in even when
+  the new board reuses the old ids (a restart before any move). Check for
+  that key before "fixing" a restart that seems to skip the drop.
+- Reduce motion (`MediaQuery.disableAnimationsOf`): turning off the bursts is
+  not enough. Implicit animations keep running, so give `AnimatedPositioned`
+  and its friends `Duration.zero`, and set falls and pops to none. Test it
+  with `tester.platformDispatcher.accessibilityFeaturesTestValue =
+  FakeAccessibilityFeatures(disableAnimations: true)`: positions after one
+  `pump()` already equal those after `pumpAndSettle()`.
+- Test it with the in-memory sound service: use each action in a widget test
+  and compare the list of sounds played. For motion, read a tile's position
+  partway (`pump(50ms)`) with `getCenter`, which includes the transforms.
+
 ## Not verified yet
 
 - Listening on a real iPhone and Android phone (the simulator run only showed that the engine and files load without errors).
