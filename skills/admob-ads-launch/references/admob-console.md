@@ -89,6 +89,7 @@ For devices that deny tracking, or for testers you cannot ask, use the hashed ID
 ## After release
 
 - Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
+- Android, App settings > App store details > Add: on the day the app went public on Play, searching by package name found nothing, while pasting the full listing URL (`https://play.google.com/store/apps/details?id=<package>`) found it (2026-12-13). The steps: pick the app, confirm the package name, Save. The verify step then said app-ads.txt did not match even though the file was right: that is the crawl delay below, check again after 24 hours.
 - Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
 
 ## Max ad content rating (Blocking controls)
