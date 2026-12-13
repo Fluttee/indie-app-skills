@@ -1,6 +1,6 @@
 ---
 name: dart-daily-puzzle-seed
-description: Make a daily puzzle or seeded game in Dart/Flutter give every player the same board on every app version and platform (Android, iOS, web). Covers why dart:math Random is not enough, a web-safe Mulberry32 and FNV-1a, seeding from the UTC date plus a rules version, saving the random state so undo cannot reroll, and pinning tests against a JavaScript reference. Use when building a daily challenge, a shared-seed level, a replay, or any "same puzzle for everyone" feature.
+description: Make a daily puzzle or seeded game in Dart/Flutter give every player the same board on every app version and platform (Android, iOS, web). Covers why dart:math Random is not enough, a web-safe Mulberry32 and FNV-1a, seeding from the UTC date plus a rules version, changing the daily rules later without a server (a compiled-in start date, rules of the day by weekday), saving the random state so undo cannot reroll, and pinning tests against a JavaScript reference. Use when building a daily challenge, a shared-seed level, a replay, or any "same puzzle for everyone" feature.
 ---
 
 # Same daily puzzle for everyone (Dart)
@@ -36,6 +36,23 @@ static int _imul(int a, int b) {
 - Put the rules' version in the seed. Any change to spawn weights, board size or chain rules changes the boards. Bump the version so a day never has two different boards. Keep the old rules if old saves must replay.
 - A rule that only the endless mode needs (for example harder spawns as its level rises) can skip the bump: make the daily mode always take the old path (step 0), and pin it with the play-out test below.
 - Build the date key from `DateTime.utc(y, m, d)`. `DateTime.utc(y, m, d - 1)` rolls over months and years correctly, so it works for "yesterday" when counting streaks.
+
+## Change the daily rules later, without a server
+
+Decided and built 2026-12-13 (Flutter 3.50), with a second opinion. Not yet seen in the stores: how many players stay on the old build is not measured.
+
+- Without a server and without forced updates, players on an old build keep the old rules. Two builds on the same day show different boards, and shared results stop matching. It cannot be avoided, only kept small:
+  - Days whose rule does not change keep the old seed string for good, so old and new builds agree on them. Only the days that get a new rule use a new seed (`'<app>-daily-v2-<rule>-YYYY-MM-DD'`).
+  - Compile a start date into the build (`rulesFrom`, a UTC day) and switch on the puzzle's UTC day, never on local time. Before it, every day is the old rules.
+  - Once a build with that date is public, the date can never move: two builds would then disagree on the days between. Put it about 4 weeks after submission, hold both stores on manual release (App Store manual release, Play managed publishing) and release them together. If review runs late, change the date and resubmit before anything goes public. A second release that "turns the date on" never reaches the players who only got the first one.
+  - Decide the whole weekly table at once: every rule added later is one more cutover with the same old-build problem.
+  - Put the rule name in the share text, so a mismatch shows instead of looking like the same board.
+  - Remote Config is no carrier for the date: clients that have not fetched yet disagree with ones that have. A kill switch that falls back to the old rules is fine, since old builds already show those boards.
+- Keep the rule in the saved game state (a field written only when it is not the plain rule, so old saves stay byte-identical), not in a per-day rules object: a rules object read from a static constant in many places silently gives the wrong board at the one site that was missed.
+- Drop special pieces by move count (after moves 10 and 20), not by chance: everyone gets them at the same move and no extra random draw is needed. Plain days must make no extra draw at all, or their boards change.
+- A try saved by an older build on a day that now has a rule: start it again on the day's board without using a try, keep the best result.
+- Check every rule with bots before release: zero tries stuck before the move limit for players who play normally, and a worst-case bot (leaves the fewest pairs) no worse than on plain days (skill `puzzle-game-difficulty-bots`).
+- Pin tests: the old boards of a few days before the start date, one board per rule after it, and a plain day after it that still uses the old seed.
 
 ## Undo and saves
 
