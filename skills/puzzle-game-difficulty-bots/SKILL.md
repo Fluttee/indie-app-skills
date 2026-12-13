@@ -125,3 +125,35 @@ A shorter ramp makes the game end sooner but leaves the first 50 moves just
 as easy. Tension from the start needs fewer moves on the board, for example
 more spawn values or no diagonals. That changes seeded daily boards, so it
 needs a rules version bump. Not tried yet.
+
+## Obstacles (tiles that do not merge)
+
+Checked 2026-12-14 on the same game: wood (falls, two hits to break), thick
+ice (a number frozen for two hits) and stone (never moves, tiles fall past
+it), 8 careful games and 30 greedy and random games a board size.
+
+- **Teach the bots first.** A bot that ignores obstacles leaves them alone
+  until the board locks. Score a move that hits one above a pair kept
+  (here 150 against 100 a pair), then measure.
+- **A low drop chance changes nothing.** Wood or ice in about 1 in 15
+  merges (once allowed, under a cap) gave the same results as none. About 1
+  in 4 brought the careful bot on 5×8 from ~800 to ~650 moves, with greedy
+  and random within 10% and 4×6 within 5%.
+- **Turning a tile into an obstacle can end the game at once.** One tile
+  can sit in up to 8 pairs (diagonals), so "at least N pairs before" is not
+  enough: count again after the change and undo it below a floor (2 pairs
+  here). Found by review, not by the bots.
+- **Fixed blockers need more pairs back.** Four stones on a 40-cell board
+  raised the worst bot's early dead boards from 20 to 73 in 300 seeded
+  dailies. Fewer stones (3: 54, 2: 42) or stones on the edge only (52)
+  helped little. One fewer spawn value on those boards (5 instead of 6)
+  brought it to 28; scores dropped about 25%, so the day still reads as
+  harder.
+- **Print what blocked the board at the end** (tiles that cannot chain): on
+  5×8 the careful bot ended with about 2 of them, so the obstacles take part
+  in ending games without filling the board.
+- Every place that refills the board (a merge, a booster that removes a
+  tile) must use the same spawn odds, or a seeded day drifts. Route them
+  through one helper.
+
+How real players feel these settings is not measured yet.
