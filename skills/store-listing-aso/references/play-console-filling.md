@@ -19,6 +19,20 @@ Checked 2026-12-03 while filling a new app on an organization Play account (stor
 - To change a graphic that is set: remove it from the slot (the X only unassigns it, the file stays in the library), then upload the new one while the slot is active.
 - Tablet and Chromebook screenshots were not required to save the listing.
 
+## In-app product translations
+
+Checked 2026-12-13 on one-time products. Open the product's edit page, "Manage translations", tick the languages, Apply. A language dropdown (`dropdown-button`, text "<Language> – <code>") then switches the Name and Description fields.
+
+- Set Name and Description for one language, switch, and check both after switching back. In a fast scripted loop only the first language kept its description; the rest came back empty and Save failed with "Your changes couldn't be saved". What worked: focus the field, native value setter, `InputEvent('input', {inputType: 'insertText'})`, `change`, blur, and wait about 1.5 s after each switch.
+- Save once for all languages. Products need no review: Save makes them live.
+
+## New production release with a large AAB
+
+Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send an AAB (about 70 MB). The user drops the AAB into the release page. An upload made in another tab sits in the bundle library: on the release page use "Add from library" and pick the version code.
+
+- Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
+- Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
+
 ## Data safety
 
 - After each data type dialog's Save, also press the page's "Save draft". Leaving the step without it lost the dialog answers.

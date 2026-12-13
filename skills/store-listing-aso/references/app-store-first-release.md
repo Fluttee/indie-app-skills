@@ -27,7 +27,7 @@ Each of these stops Submit for Review on a first version:
 - App Privacy > Privacy Policy URL is per localization: with a second language added, Add for Review failed with "You must enter a Privacy Policy URL in App Privacy" until the URL was set for that language too (switch the language menu next to Privacy Policy, then Edit; seen 2026-12-13).
 - App Privacy: the data types answers must be **published**, not only saved (see [data-safety.md](data-safety.md) for the Play side, and the SDKs' own privacy pages).
 - Pricing and Availability: set a price, Free included. Nothing is submittable until a price is set.
-- App Review Information: contact name, email, phone, and a demo account with steps when features sit behind sign-in. When sign-in is required, also a link to a demo video in Notes: see "Demo video before the first submission" below.
+- App Review Information: contact name, email, phone, and a demo account with steps when features sit behind sign-in. For **every** first submission, sign-in or not: a demo video in Notes (or as the Attachment) and the 2.1 answers. Ask the owner to record it while the build is processing, not after the review: see "Demo video before the first submission" below.
 - Export compliance for the build: see ios-export-compliance.
 - In-app purchases go in the same submission as the version: see revenuecat-iap-launch.
 
@@ -40,12 +40,13 @@ Filling the page through browser automation (seen 2026-12-05):
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
 - A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
 
-## Demo video before the first submission (apps with required sign-in)
+## Demo video before the first submission (every app)
 
-The owner's rule (2026-12-11): any app that needs sign-in gets a demo video recorded, uploaded and linked in Notes **before** Submit for Review. Apple does not require it. Do it anyway:
+The owner's rule (2026-12-11, widened 2026-12-13): every app's first submission gets a demo video recorded and attached (or linked in Notes) **before** Submit for Review, with the 2.1 answers below in Notes. Ask the owner for the recording at the start of the submission work, because only they can record it on a real device. Do not submit first and wait to see whether Apple asks.
 
+- 2026-12-13: an offline game with **no sign-in** (ads, 3 in-app purchases, an older Notes field with only purchase steps) got the same 2.1 "Information Needed" as the sign-in app below. So the scope is every new app, not only apps with accounts.
 - A reviewer who signs in and meets a step they do not expect (an email code, a PIN, a passcode, a permission) stops there. They do not try further: they reject under 2.1 and ask for a recording. That costs a full review round (seen 2026-12-06, below).
-- Do it even when sign-in has no code or PIN. A video that walks through the app shows the reviewer the submission is complete and careful.
+- Also re-check this when a version was pulled from review and submitted again: the questions come on the version, whatever its history.
 
 How:
 
@@ -58,7 +59,7 @@ Not checked yet: whether a review with the link up front passes without a 2.1 qu
 
 ## Guideline 2.1 "Information Needed" on a first submission
 
-Seen 2026-12-06 on a new app (sign-in, a PIN lock, subscriptions): not a bug report. Apple asked, in a reply and in the Notes field:
+Seen 2026-12-06 on a new app (sign-in, a PIN lock, subscriptions), and again 2026-12-13 word for word on a new offline game with no sign-in (ads, one-time and consumable purchases): not a bug report. Apple asked, in a reply and in the Notes field:
 
 1. A screen recording on a physical device with the latest OS, starting at app launch: registration, login, account deletion, paid features (and reporting and blocking when there is user content)
 2. The app's purpose and audience
@@ -76,3 +77,15 @@ The recording: the device's own Screen Recording (Control Center); a Mac cannot 
 
 - Removing a version from review is reported to put it at the back of the queue. Get the submission complete first. Not verified.
 - Reply to App Review in App Store Connect after the fixed build or metadata is submitted, so "fixed in this version" is true when they read it.
+
+## Adding languages or a new build to a version in review
+
+Done 2026-12-13 on a version that was Waiting for Review (version, 3 IAPs, all in one submission):
+
+- "remove this version from review" (link in the banner of the version page) puts the version and its IAPs in Developer Rejected. Metadata, localizations and the build can then be changed.
+- Add a language from the localization menu at the right of "Product Page Information" ("Add <Language>"). It also creates the App Information localization, where name and subtitle are set per language.
+- A new localization without its own screenshots did not block "Add for Review": the store uses the primary language's screenshots.
+- Change the build: in the Build section, Delete (shown on hover) the old build, then "Add Build" and pick the new one, Save.
+- Re-adding: "Add for Review" on the version creates a draft submission. Each IAP page has its own "Add for Review" menu, choose the existing draft. Then "Submit for Review" in the draft panel. The version page has no IAP section in this flow.
+- IAP localizations: "Display Name and Description" section, the + button opens a dialog with a Localization select, Display Name (max 35) and Description (max 55). Saving the dialog saves it; the page Save stays off.
+- The fields are React inputs: set them with the native value setter and dispatch `input`, `change` and `blur` (same as Play).
