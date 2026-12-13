@@ -18,7 +18,7 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - Plasmo: last release 2025-05 when checked. CRXJS: a Vite plugin, Chrome first.
 - Import from subpaths in WXT 0.21: `import { browser } from 'wxt/browser'`, `import { defineBackground } from 'wxt/utils/define-background'`.
 - Env values at build time: `vite: () => ({ envDir: '..', envPrefix: ['WXT_', '<PREFIX>_'] })` reads the app's `.env` at the repo root and exposes only those prefixes. Only public values (project URL, anon key) belong there.
-- Firefox needs `browser_specific_settings.gecko.id`; a `data_collection_permissions` entry is expected by newer AMO rules (not verified on a submission).
+- Firefox needs `browser_specific_settings.gecko.id` and `data_collection_permissions` (`{ required: ['none'] }` when nothing is collected). That key is read from Firefox 140 and Firefox for Android 142, so set `strict_min_version: '140.0'` and `gecko_android.strict_min_version: '142.0'`, or `web-ext lint` warns (checked 2026-12-14). Run `npx web-ext lint -s <firefox build>` before a submission: it is the linter AMO runs.
 
 ## 2. Architecture
 
