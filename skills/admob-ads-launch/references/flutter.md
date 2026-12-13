@@ -197,6 +197,7 @@ Checked 2026-11-10, `google_mobile_ads` 9.2.0. The sizes are read from the plugi
 
 **Lifecycle:**
 - Keep each slot alive as the list scrolls (`AutomaticKeepAliveClientMixin`). Otherwise every scroll back requests a new ad.
+- Give the slot a key (`ValueKey('<screen>-native-ad')`) when list children above it appear later (cards shown once their data loads). `ListView(children: ...)` matches unkeyed children by index, so the slot's state is thrown away and a second ad is loaded. Keep-alive does not help here. Checked 2026-12-13 in a widget test: 2 loads without the key, 1 with it.
 - Native ads do not refresh themselves, and a view of an ad loaded about an hour earlier may not count. On resume, replace an ad older than that, and keep the old one on screen until the new one fills.
 - Give each ad its own `GlobalKey` and `AdWidget`, or you get "This AdWidget is already in the Widget tree".
 - Guard loads with a generation counter, and dispose a stale or late ad.
