@@ -1,6 +1,6 @@
 ---
 name: puzzle-game-difficulty-bots
-description: Tune the difficulty of a tile, merge or match puzzle game (endless mode that ends when no move is left) with simple bots instead of guesses. Covers which bots to run, what to measure (moves to the end, first close call, moves left on the board), turning moves into minutes, and why a difficulty ramp tied to the level can feel easy forever. Use when the owner says the game is too easy, "never gets stuck", "never needed a booster", "chơi mãi không kẹt", "quá dễ", or before changing spawn odds, board size or a difficulty ramp.
+description: Tune the difficulty of a tile, merge or match puzzle game (endless mode that ends when no move is left, or levels with goals and a move limit) with simple bots instead of guesses. Covers which bots to run, what to measure (moves to the end, first close call, moves left on the board), turning moves into minutes, why a difficulty ramp tied to the level can feel easy forever, and picking move limits and stars for goal levels. Use when the owner says the game is too easy, "never gets stuck", "never needed a booster", "chơi mãi không kẹt", "quá dễ", or before changing spawn odds, board size or a difficulty ramp.
 ---
 
 # Puzzle game difficulty with bots
@@ -157,3 +157,42 @@ it), 8 careful games and 30 greedy and random games a board size.
   through one helper.
 
 How real players feel these settings is not measured yet.
+
+## Levels with goals and a move limit
+
+Checked 2026-12-14 on the same game: 30 levels with a fixed starting board,
+1 or 2 goals (make a tile, break N crates, thaw N ice, N chains of L+),
+a new random drop sequence each try, 60 careful and 200 greedy and random
+games a level. A tool picks each level's move limit and star thresholds
+from the bots and writes the level data.
+
+- **Compare the bots before trusting one.** A careful bot that added up
+  pairs kept, hits and goal progress in one score played worse than greedy
+  on every goal kind. Move limits were set from it, so levels got up to 60
+  moves and the goals looked fine. A bot that plays greedy (goal progress,
+  then longest chain, then biggest tile), counts obstacle hits before
+  length and keeps pairs only on a tie beat both. It then won most levels
+  in 4 to 8 moves: the goals were far too easy. Use the strongest bot as
+  the reference.
+- **Give the player slack over the bot.** The strong bot sees every chain.
+  The limit is set as the fewest moves where it wins its target rate, plus
+  a fifth. How that compares with real players is not measured yet.
+- **An obstacle goal above what is on the board waits on the last drop.**
+  With goal 8 ice and 6 on the board plus drops at moves 10 and 20, every
+  bot won right after move 20, so the win rate jumped from 0 to 100% at
+  one move. Ask for the obstacles on the board, and let drops only get in
+  the way.
+- **Some goals have no spread.** One long chain hits many obstacles at
+  once, and a chain-count goal gives about one chain per move. These levels
+  end near the same move every try, so a target win rate cannot make them
+  hard. Pair them with a tile goal (wide spread), or use them as easy
+  levels.
+- **Stars must be reachable.** Thresholds from the median and 80th
+  percentile of moves left can ask for more moves left than any bot kept.
+  Cap the top one at the most moves left seen, and keep two below it.
+- **Placing obstacles "not touching" can loop forever.** With diagonal
+  neighbours, at most 12 cells on a 5×8 board can avoid touching each
+  other (every other row and column). A spec with 14 obstacles retried new
+  boards without end. Loosen to "not side by side" after some tries.
+- Print a line per level as it finishes, with its time. A run that prints
+  only at the end looks the same whether it is slow or stuck.
