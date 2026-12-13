@@ -71,7 +71,12 @@ Seen 2026-12-06 on a new app (sign-in, a PIN lock, subscriptions), and again 202
 
 To avoid the round trip, put 2 to 7 in Notes before the first submission, with the recording's link (section above). Put any extra unlock step (a PIN, a code) on the first line of Notes: the server log showed the reviewer signed in and left after 17 s, before the PIN screen.
 
-The recording: the device's own Screen Recording (Control Center); a Mac cannot start it, and QuickTime's device source did not show up through AppleScript. A TestFlight build buys in the sandbox at no cost. Do sign-out and sign-in after the sync part if a build has a known bug there, cancel a sandbox subscription before recording again on the same Apple ID, and compress the file before attaching (`ffmpeg ... -vf "scale=720:-2,fps=30" -c:v libx264 -crf 26`: 376 MB HEVC became 9 MB). Not verified yet: whether a recording on an older OS or in another language is accepted.
+The recording: the device's own Screen Recording (Control Center); a Mac cannot start it, and QuickTime's device source did not show up through AppleScript. A TestFlight build buys in the sandbox at no cost. Do sign-out and sign-in after the sync part if a build has a known bug there, cancel a sandbox subscription before recording again on the same Apple ID, and compress the file before attaching (`ffmpeg ... -vf "scale=720:-2,fps=30" -c:v libx264 -crf 26`: 376 MB HEVC became 9 MB). Not verified yet: whether a recording on an older OS or in another language is accepted. On 2026-12-13 one was sent from an iPad Pro 10.5-inch on iPadOS 17 (its last OS) in Vietnamese, with that said in the reply; write the outcome here. Before recording, tell the owner not to tap their own real ads (rewarded or banner): AdMob can flag it as invalid traffic. Showing the ad offer is enough.
+
+Answering and resubmitting (seen 2026-12-13):
+
+- Notes: setting the textarea with the native value setter plus `input` showed the new text, but React put the old text back as soon as a file was chosen in Attachment. `document.execCommand('insertText', false, text)` after `focus()` and `select()` stuck: Save, reload, read back. The reply dialog's textarea takes the same call (4000 characters max). Attach the video in both places: App Review Information > Attachment and the reply's Attach File.
+- After the reply, **Resubmit to App Review** on the submission page stays disabled. Open the version page and click **Update Review** at the top: it adds the edited version back to the submission (status Ready for Review) and returns to the submission page with Resubmit enabled. Then every item shows Waiting for Review.
 
 ## After submitting
 
