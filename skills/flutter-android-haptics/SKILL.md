@@ -1,6 +1,6 @@
 ---
 name: flutter-android-haptics
-description: Flutter's HapticFeedback (selectionClick, lightImpact, mediumImpact, heavyImpact) plays nothing on many cheap Android phones, while tests and iOS look fine. Use when adding a tick, tap or answer vibration to a Flutter app, when a user reports "it does not vibrate on Android", or when picking between HapticFeedback, haptic_feedback and vibration.
+description: Flutter's HapticFeedback (selectionClick, lightImpact, mediumImpact, heavyImpact) plays nothing on many cheap Android phones, while tests and iOS look fine. Use when adding a tick, tap or answer vibration to a Flutter app, when a user reports "it does not vibrate on Android", when picking between HapticFeedback, haptic_feedback and vibration, or when a vibration setting shows on an iPad or tablet that has no motor.
 ---
 
 # Haptics that really play on Android
@@ -59,6 +59,33 @@ Future<void> performTick() async {
 ```
 
 One helper for every haptic in the app keeps a new feature from calling `HapticFeedback` directly again.
+
+## Hide vibration settings on devices without a motor
+
+iPads, most Android tablets, web and desktop cannot vibrate. A Vibration switch there does nothing, and owners notice it (reported on an iPad, 2026-12-14). Checked in `haptic_feedback` 0.9.0+2 source:
+
+- `Haptics.canVibrate()`: iOS returns `CHHapticEngine.capabilitiesForHardware().supportsHaptics`, Android `Vibrator.hasVibrator()`, other platforms `false`.
+- It checks hardware, not the user's settings.
+- Trade-off: iPhone 7 has a Taptic Engine but `supportsHaptics` is false (Core Haptics needs iPhone 8 or later), so its switch is hidden too. The iOS simulator also reports false, so the row is missing in simulator captures.
+
+Pattern:
+
+1. Ask once at app start, with a short timeout. On any error keep `true`, so a working motor is never hidden.
+2. Keep the answer next to the settings (a field on the settings controller, or a top-level getter with a test setter).
+3. Hide every vibration control (switch, strength picker) when it is `false`, and skip the vibrate calls in the one haptics helper.
+
+```dart
+static Future<bool> askDeviceCanVibrate() async {
+  try {
+    return await Haptics.canVibrate().timeout(const Duration(seconds: 2));
+  } on Object {
+    return true; // Cannot tell: keep the setting.
+  }
+}
+```
+
+- **Do not call it from code that widget tests run.** A `load()` that called `Haptics.canVibrate()` by default made the whole suite hang inside `testWidgets` (no plugin, the call never returned under the fake clock; seen 2026-12-14, Flutter 3.50). Pass the check in from the app's start-up code and default to `true` elsewhere, or give tests a setter.
+- Test: pump Settings with the check returning `false` and expect no Vibration row.
 
 ## Check it on a device, not in tests
 
