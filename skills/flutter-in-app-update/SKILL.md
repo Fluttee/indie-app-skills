@@ -69,7 +69,7 @@ Decided and covered by unit tests with fakes on `in_app_update_flutter` 3.0.0 (2
 - Most Android phones have Play auto-update on, and it installs new versions by itself within a few days. Starting the flexible flow as soon as a release is out asks people who would be updated anyway, every time they open the app. A once-a-day stamp still asks every day after they say no.
 - Ask only when `clientVersionStalenessDays` (the days the Play Store on that device has known about the update, from `checkUpdateAndroid()`) is at least N. Google's guide uses this field for the same purpose. Treat `null` as 0, so it waits.
 - When the flow returns `userCanceled` ("No thanks", or backing out of the immediate screen), save the time on disk and keep the automatic check quiet for M days. Keep it on disk: an in-memory cooldown resets on every cold start.
-- Do not wait for: a manual "Check for updates" tap, a download that is in progress or finished, or a build below the forced minimum.
+- Do not wait for: a manual "Check for updates" tap, a download that is in progress or finished, a build below the forced minimum, or an immediate (full-screen) mode switched on from remote config, which is a deliberate push to everyone.
 - Return a separate "postponed" result with no snackbar or message, so the UI stays silent.
 - Put N and M in remote config with ranges (for example N 0 to 365, M 0 to 90, both 7 by default). 0 means ask at once. A hotfix that must reach everyone goes through the forced minimum, not through N.
 - Play's `updatePriority` (0 to 5) could skip the wait for urgent releases, but it can only be set through the Play Developer Publishing API, not in the Play Console. Not tried.
