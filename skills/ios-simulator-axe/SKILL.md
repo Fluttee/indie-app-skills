@@ -84,3 +84,13 @@ ffmpeg -loglevel error -i fr/f%03d.png -vf "select='not(mod(n\,3))',tile=8x3" -f
   ```
   `plutil -p "$P.plist"` lists the keys (Flutter's async prefs API has no `flutter.` prefix). Writing while the app runs is not seen: it keeps what it read. A `flutter run` session ends with the terminate: start it again (2026-12-10)
 - Not verified: `swipe` was refused once ("The input was refused") while the keyboard was open; closing the keyboard first worked.
+
+## When AXe cannot reach the simulator
+
+Seen 2026-12-14 with AXe 2.2.0, Xcode 27.1 and iOS 27 simulators while Xcode's Device Hub app was running: `axe tap` failed with "The simulator reported an inconsistent screen layout" or "Display info read timed out", and `describe-ui` hung. Not verified whether quitting Device Hub fixes it. Fallback that worked: click the Simulator.app window from the Mac.
+- Get the window id and bounds with `CGWindowListCopyWindowInfo` (owner "Simulator"), capture it with `screencapture -x -o -l <id>`, find the light screen area in the capture to get its offset and scale (device points to screen points), then post `CGEvent` mouse down and up at `origin + point * scale` (move first, hold about 0.2 s). Read text positions from `xcrun simctl io <udid> screenshot` with Vision (`VNRecognizeTextRequest`) and divide by the device's pixel scale.
+- Moves the Mac's real pointer: ask the owner first on a shared Mac. Activate Simulator before a tap; the first click on an inactive window only focuses it.
+- Another app's invisible window (a chat app's notification panel at window layer 20 on the right of the screen) swallowed clicks under it: list the windows at a point and drag the Simulator window clear by its title bar.
+- Two simulator windows overlapping take each other's clicks: keep them apart, and recheck the bounds after every move.
+- The screen moves when the keyboard closes: capture again before each tap rather than reusing coordinates.
+- A link a QR code holds can be opened with `xcrun simctl openurl <udid> '<url>'` instead of scanning it with a camera.
