@@ -1,11 +1,11 @@
 ---
 name: browser-extension-mv3
-description: Build a Manifest V3 browser extension for Chrome and Firefox that signs in to Supabase, keeps an end-to-end encryption key and talks to an existing app's backend. Covers picking the build tool (WXT), one Supabase client in the background with the popup asking by message, keeping the key as non-extractable WebCrypto keys in IndexedDB, offline session handling, email-code sign-in without account creation or enumeration, permissions (host permissions for endpoints without CORS), Realtime from the background, images with OffscreenCanvas, X25519 device linking, a second client for a Third-Party Auth project, OAuth with launchWebAuthFlow, `_locales` with RTL, TypeScript byte types for WebCrypto, and loading the extension in an automated test now that branded Chrome refuses --load-extension. Use when the user asks for "a browser extension", "a Chrome extension", "an extension version of the app", or ports app crypto to the browser.
+description: Build a Manifest V3 browser extension for Chrome and Firefox that signs in to Supabase, keeps an end-to-end encryption key and talks to an existing app's backend. Covers picking the build tool (WXT), one Supabase client in the background with the popup asking by message, keeping the key as non-extractable WebCrypto keys in IndexedDB, offline session handling, email-code sign-in without account creation or enumeration, permissions (host permissions for endpoints without CORS), Realtime from the background, images with OffscreenCanvas, X25519 device linking, a second client for a Third-Party Auth project, OAuth with launchWebAuthFlow, `_locales` with RTL, TypeScript byte types for WebCrypto, and loading the extension in an automated test now that branded Chrome refuses --load-extension, testing the real Firefox popup panel, a popup that opens on its last list, toolbar icon sizing, and the Firefox Add-ons (AMO) submission. Use when the user asks for "a browser extension", "a Chrome extension", "an extension version of the app", or ports app crypto to the browser.
 ---
 
 # Browser extension (MV3) for an app with Supabase and E2EE
 
-Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, TypeScript 5, Vitest 5, Playwright's Chromium (`chromium` channel, headless) against a hosted Supabase project. **Not yet checked in a real Firefox or on the stores.**
+Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, TypeScript 5, Vitest 5, Playwright's Chromium (`chromium` channel, headless) against a hosted Supabase project. Firefox 162's popup panel checked 2026-12-14; AMO submission done the same day (review not back yet). Chrome Web Store not yet.
 
 ## Activation triggers
 
@@ -28,6 +28,7 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - Register listeners synchronously inside `defineBackground`. Create context menus in `runtime.onInstalled` after `contextMenus.removeAll()`.
 - Do not cache a rejected promise for the lazy service: reset it in `.catch`, or every later message fails until the worker restarts.
 - `setTimeout` in the worker is fine for a few seconds (badge reset); clear the previous timer.
+- **The popup is a new page each open**, and the worker sleeps after about 30 s idle, so an in-memory cache in either is gone by the next open. To open on the last list at once: the background keeps the last screen state and the opened items in `chrome.storage.session` (memory only, extension contexts only, cleared when the browser quits or the extension reloads; Chrome quota 10 MB, so catch a failed `set`), tagged with the user id and key id. The popup sends the checked request and the cache read at the same time, draws the cache, then replaces only what differs and reloads the list quietly (keep the scroll). Clear it wherever the key is dropped, and bump a counter there so a read begun before a sign-out does not write it back (checked 2026-12-14).
 
 ## 3. Supabase auth in the extension
 
@@ -77,6 +78,19 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - Right-click on a selection: Chrome's `info.selectionText` may lose line breaks (reported, not verified). `activeTab` + `scripting` and `executeScript({ func: () => getSelection().toString() })` reads it in the page; fall back to `selectionText` on pages scripts cannot reach.
 - `navigator.clipboard.readText()` and `writeText()` work in the popup (it has focus) with those permissions.
 
+## 6b. Icons
+
+- The toolbar draws `action` icons at 16 px (32 on HiDPI). A full app icon (tile with padding, glyph about half the tile) leaves the glyph about 7 px there. Make the 16 and 32 px icons from a separate source: the tile edge to edge, the glyph at about 64 %; keep the app icon for 48 (extensions page) and 128 (stores). A glyph alone vanishes on a dark toolbar, and only Firefox has `theme_icons` for light and dark (checked 2026-12-14).
+- ImageMagick (7, its own SVG renderer) drew an SVG with a `linearGradient` black: render the SVG with Playwright's Chromium (`locator('svg').screenshot({ omitBackground: true })`), then scale with `sips`.
+
+## 6c. Firefox Add-ons (AMO) submission
+
+Done 2026-12-14 with an existing Mozilla account:
+- AMO asks for two-step sign-in (`acr_values=AAL2`); a deep link into the submit flow can hang on a blank `accounts.firefox.com/authorization` page: open `addons.mozilla.org/developers/` and use its button instead.
+- Steps in order: distribution agreement (the owner accepts) → "On this site" → upload the zip (it runs the same linter as `web-ext lint`; untick Firefox for Android when `gecko_android` is set only for the linter and the extension was not tried there) → Describe page (summary, description with some Markdown, up to 3 categories: there is no Productivity, so "doesn't fit" = Other; a license; "has a privacy policy" asks for the **full text**, not a URL; notes to reviewer) → Submit Version → **then** "Do you need to submit source code?" (Yes for a Vite/WXT bundle, upload `wxt zip`'s `*-sources.zip`; build steps go in the notes) → done.
+- AMO does not take the icon from the package: upload the 128 px icon, the screenshots and captions, and the homepage on Manage Listing (Edit Product Page) after submitting.
+- The review account goes in the reviewer notes, typed by the owner. Public build-time values (project URL, anon key) can go there too: they are in the package already.
+
 ## 7. Automated tests
 
 - Branded Chrome no longer takes `--load-extension`. Playwright's Chromium does: `chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, args: ['--disable-extensions-except=<out>', '--load-extension=<out>'] })`, then the id from the service worker URL, then `page.goto('chrome-extension://<id>/popup.html')`.
@@ -85,4 +99,5 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - Real account steps read the credentials from env vars, never from the repo.
 - A reused persistent profile keeps running the **old service worker** after a rebuild: delete `<profile>/Default/Service Worker` and `<profile>/Default/Code Cache` before each run (`chrome.runtime.reload()` from the test timed out).
 - Reuse one test profile and sign out at the end of each run: every new profile that signs in becomes a device on the test account.
+- **The real Firefox popup panel** (sizing differs from a tab): Selenium with geckodriver, `ServiceBuilder(...).addArguments('--allow-system-access')` (Firefox 138+ refuses chrome context without it; as a Firefox argument it is refused), `driver.installAddon(zip, true)`, then in chrome context `ExtensionParent.apiManager.global.browserActionFor(WebExtensionPolicy.getByID(id).extension).openPopup(window, true)` and read `.webextension-popup-browser`'s size. `CustomizableUI` is `window.CustomizableUI` there (its module import failed). `driver.get('moz-extension://…')` is refused. Capture with `screencapture -R` over the panel's `mozInnerScreenX/Y` rect, not the whole screen (checked Firefox 162).
 - Store screenshots without an account: serve the built popup over HTTP with a stub `chrome` (`runtime.sendMessage`, `runtime.connect` with `onMessage` and `onDisconnect`, `i18n.getMessage` that reads a locale's `messages.json`) and sample data. Stub every API the popup calls, or its catch shows an error screen instead of the list.
