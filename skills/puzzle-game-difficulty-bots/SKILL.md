@@ -174,9 +174,18 @@ from the bots and writes the level data.
   length and keeps pairs only on a tie beat both. It then won most levels
   in 4 to 8 moves: the goals were far too easy. Use the strongest bot as
   the reference.
-- **Give the player slack over the bot.** The strong bot sees every chain.
-  The limit is set as the fewest moves where it wins its target rate, plus
-  a fifth. How that compares with real players is not measured yet.
+- **Give the player a lot of slack over the strong bot.** It sees every
+  chain. A limit of its count plus a fifth gave 4 and 6 moves on early
+  levels, and the owner got stuck on levels 2 and 3. Now: its count times
+  1.5 plus 3, a floor per band (10 moves for levels 1 to 5, 14 for 6 to
+  15), and on levels 1 to 5 more moves until the random bot wins half the
+  time. Skip that floor when the random bot cannot win at all (here it
+  never plays chains of 5). A 20% random floor up to level 15 pushed
+  tile-goal levels to 60 moves, so it was dropped. How this compares with
+  more real players is not measured yet.
+- **Stars from the strong bot's slower runs.** 3 stars at its 30th
+  percentile of moves left, 2 stars at half that. Its median asked a
+  player to match the bot.
 - **An obstacle goal above what is on the board waits on the last drop.**
   With goal 8 ice and 6 on the board plus drops at moves 10 and 20, every
   bot won right after move 20, so the win rate jumped from 0 to 100% at
@@ -187,9 +196,6 @@ from the bots and writes the level data.
   end near the same move every try, so a target win rate cannot make them
   hard. Pair them with a tile goal (wide spread), or use them as easy
   levels.
-- **Stars must be reachable.** Thresholds from the median and 80th
-  percentile of moves left can ask for more moves left than any bot kept.
-  Cap the top one at the most moves left seen, and keep two below it.
 - **Placing obstacles "not touching" can loop forever.** With diagonal
   neighbours, at most 12 cells on a 5×8 board can avoid touching each
   other (every other row and column). A spec with 14 obstacles retried new
