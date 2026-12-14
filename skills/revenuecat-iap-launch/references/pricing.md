@@ -9,6 +9,10 @@
 5. **Skip weekly** unless competitors already sell it.
 6. Changing a price later (as of 2026-12-09, store rules not rechecked): a one-time product's price changes with no buyer to tell, so start it lower and raise it once it sells. A subscription price rise is announced to existing subscribers, and above some limits they must agree or the subscription ends, so settle subscription prices before there are many subscribers.
 7. Prices live only on the stores. The app reads them at runtime, so price changes and promotions need no release. Start at the planned price, try a lower one or a temporary store promotion if conversion is low.
+8. **"Set it at the higher price and show a discount" on a one-time product** (checked 2026-12-14):
+   - Neither store has an automatic sale price for a non-consumable that RevenueCat shows. App Store intro and promotional offers are for subscriptions only. Offer codes work for non-consumables (iOS 16.3+ per Apple's docs), but the buyer must type a code, so they suit launch posts, not the paywall; forum reports show redemption errors, so test in the sandbox. Play has discount offers on one-time products, but RevenueCat did not support them (its support, 2026-09); its workaround is a second product at the lower price, which on the App Store burns a product ID on the whole account for good
+   - A struck-through "was" price that was never charged is a fake reference price. The EU Omnibus rules want the struck price to be the lowest price of the 30 days before the cut. Not legal advice: read it as "show a struck price only after really charging it for 30 days or more"
+   - What works: sell the lower price as a **launch price with an end date** ("Launch price", "Price goes up on <day>"), keep the day in Remote Config so it can move or turn off without a release, and raise the price in every store on that day. Do not put the future price as a number in the app: store prices differ per country. A real sale later is a temporary price change in the stores
 
 ## Plan order
 
