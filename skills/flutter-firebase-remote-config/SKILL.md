@@ -59,4 +59,6 @@ macOS works with the iOS app's options passed from Dart; Windows needs a Web app
 ## Pitfalls
 
 - `dart format` on a whole folder can reformat files the task did not touch (older formatter output in the repo): format only the files you changed.
+- Changing a value only for builds already shipped (checked 2026-12-14 in the console): add a condition with App = the Android app and Build number `<=` the last old version code (the console warns that this needs Remote Config Android SDK 20.0.4 or later), then give the parameter "Use in-app default" as its default value and a partial JSON as the conditional value. Apps that merge a group key by key keep every other key. Condition names reject non-ASCII letters ("contains invalid characters").
+- Fetch % on the parameter list restarts from 0% on every publish, for every parameter, and fills in over the next hours: 0% right after a publish is not an error.
 - Long-running desktop apps get new values only at their next launch; a minimum version reaches them late. Re-reading when the window shows again changes values mid-session: decide with the owner.
