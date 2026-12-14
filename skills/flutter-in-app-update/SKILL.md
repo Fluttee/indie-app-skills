@@ -1,6 +1,6 @@
 ---
 name: flutter-in-app-update
-description: Add in-app updates to a Flutter app on Android (Google Play In-App Updates) and iOS (App Store lookup plus the store page shown over the app) with one package, plus a Remote Config minimum build that forces old builds to update. Covers what each store compares, why iOS should not check by itself, TestFlight builds, timeouts and the error codes to map. Use when the user asks for "in-app update", "force update", "check for updates", or "minimum version".
+description: Add in-app updates to a Flutter app on Android (Google Play In-App Updates) and iOS (App Store lookup plus the store page shown over the app) with one package, plus a Remote Config minimum build that forces old builds to update. Covers what each store compares, why iOS should not check by itself, how long the Android prompt should wait so it does not nag, TestFlight builds, timeouts and the error codes to map. Use when the user asks for "in-app update", "force update", "check for updates", or "minimum version".
 ---
 
 # In-app update on Android and iOS
@@ -60,7 +60,19 @@ Read in the 4.1.0 Dart and Kotlin source and covered by unit tests with fakes (2
 - On "downloaded", offer a restart (a snackbar with a Restart action, or a Settings row) that calls `completeUpdateAndroid()`.
 - For a download started in this run, listen to `installStateStreamAndroid` and offer the restart when the status becomes `downloaded`.
 - `completeUpdateAndroid()` can throw. Return a bool from the service's install call and show "could not install" on false.
-- Check on every start, so a finished download is offered at once. Gate only the background download with a once-a-day stamp, so the user is not asked daily.
+- Check on every start, so a finished download is offered at once. Only the prompt for a new download waits (section 8).
+
+## 8. Do not prompt on every start
+
+Decided and covered by unit tests with fakes on `in_app_update_flutter` 3.0.0 (2026-12-14). **Not seen on a device yet.**
+
+- Most Android phones have Play auto-update on, and it installs new versions by itself within a few days. Starting the flexible flow as soon as a release is out asks people who would be updated anyway, every time they open the app. A once-a-day stamp still asks every day after they say no.
+- Ask only when `clientVersionStalenessDays` (the days the Play Store on that device has known about the update, from `checkUpdateAndroid()`) is at least N. Google's guide uses this field for the same purpose. Treat `null` as 0, so it waits.
+- When the flow returns `userCanceled` ("No thanks", or backing out of the immediate screen), save the time on disk and keep the automatic check quiet for M days. Keep it on disk: an in-memory cooldown resets on every cold start.
+- Do not wait for: a manual "Check for updates" tap, a download that is in progress or finished, or a build below the forced minimum.
+- Return a separate "postponed" result with no snackbar or message, so the UI stays silent.
+- Put N and M in remote config with ranges (for example N 0 to 365, M 0 to 90, both 7 by default). 0 means ask at once. A hotfix that must reach everyone goes through the forced minimum, not through N.
+- Play's `updatePriority` (0 to 5) could skip the wait for urgent releases, but it can only be set through the Play Developer Publishing API, not in the Play Console. Not tried.
 
 ## Checklist
 
@@ -71,5 +83,5 @@ Read in the 4.1.0 Dart and Kotlin source and covered by unit tests with fakes (2
 - [ ] Per-platform minimum build keys; iOS minimum raised only after a higher version name is live
 - [ ] iOS forced gate only when the App Store id is set; Android falls back to the Play listing
 - [ ] `installStatus == downloaded` checked before `updateAvailability`, with a restart offer; `completeUpdateAndroid()` failure shown
-- [ ] Check on every start; the once-a-day stamp only limits the background download
+- [ ] Check on every start; the automatic prompt waits for N days of staleness and M days after a "No thanks" (saved on disk); manual, downloaded and forced paths do not wait
 - [ ] Not verified: the iOS page and forced gate on a real device with the app live on the App Store
