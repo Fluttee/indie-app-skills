@@ -89,7 +89,7 @@ For devices that deny tracking, or for testers you cannot ask, use the hashed ID
 ## After release
 
 - Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
-- Android, App settings > App store details > Add: on the day the app went public on Play, searching by package name found nothing, while pasting the full listing URL (`https://play.google.com/store/apps/details?id=<package>`) found it (2026-12-13). The steps: pick the app, confirm the package name, Save. The verify step then said app-ads.txt did not match even though the file was right: that is the crawl delay below, check again after 24 hours.
+- Android, App settings > App store details > Add: on the day the app went public on Play, searching by package name found nothing, while pasting the full listing URL (`https://play.google.com/store/apps/details?id=<package>`) found it (2026-12-13). The steps: pick the app, confirm the package name, Save. The verify step then said app-ads.txt did not match even though the file was right: that is the crawl delay below, check again after 24 hours. App settings > **Verify app** the next morning (about 13 hours later) passed (2026-12-14). Apps public for weeks with the file already live verified at once when linked. An app with no store linked stays "Requires review, Limited ad serving, Add store to lift limit" for good: AdMob does not link it by itself, so link every app as soon as its listing is public. After verifying, AdMob reviews the app (2 to 3 days).
 - Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
 
 ## Max ad content rating (Blocking controls)
