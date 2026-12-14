@@ -41,6 +41,11 @@ Run [references/listing-audit.md](references/listing-audit.md). Report one table
 
 Zero ratings with a review prompt in the code: break the prompt's analytics event down by result before changing thresholds. In 11/2026 one app's prompt was skipped by design right after an exit interstitial, and that skip took 25 of 42 prompt chances (only 2 real requests in 28 days), while the passed-exam threshold blocked only 8. The fix: when every review condition is met, skip the exit interstitial on that exit so the prompt shows instead. Not yet measured after release.
 
+Review prompt rules (checked 12/2026):
+- Never ask "Do you like the app?" or which star count before the store's review card, and never route low stars to a feedback form first. Google's In-App Review API guidelines forbid any question before or while the card shows. Keep feedback a separate entry in Settings.
+- When the owner wants better ratings over more ratings, raise the thresholds (launches, days since install, core actions done) so only learners who stayed are asked. Apply the same thresholds to any app-made "rate us" dialog (after a milestone, for example), and treat its "Later" as a pause (about 7 days) for every prompt, the store card included. One case: a device asked on day 3 by the app's own dialog, which tapped "Later", got the store card 6 hours later and left 4 stars.
+- Trace a star-only rating (no text, so no name and no reply): Play Console Ratings gives the day, device model, Android version and app version of each rating in its breakdown tables (a row whose average is below 5). In GA4 Explore, a Free form filtered by that device model, with rows Date + hour, App version, Event name and the prompt event's result parameter, shows the device whose prompt result was "requested" that day. User explorer then shows that device's whole history. Works while few users share the model. The star count itself never reaches the app.
+
 ### 2. Rewrite the text
 
 - **Title** (Play 30 characters, App Store name 30): brand plus the 1 or 2 strongest keywords. Changing the store title does not change the name under the icon on the device; that comes from the build.

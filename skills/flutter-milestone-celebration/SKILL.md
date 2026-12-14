@@ -29,7 +29,7 @@ Checked 2026-11-29 with Flutter 3.50 and `flutter_confetti` 0.9.2, in two produc
 
 ## Order with other prompts
 
-- A store rating prompt or an interstitial ad must not open on top of the dialog. Await the dialog's `Future`, then ask for the rating: right after a celebration is a good moment.
+- A store rating prompt or an interstitial ad must not open on top of the dialog. Await the dialog's `Future`, then ask for the rating: right after a celebration is a good moment. Ask only when the store prompt's own thresholds hold (early milestones such as a 3-day streak come before them), and let its "Later" pause every review prompt for a few days (store-listing-aso, "Review prompt rules").
 - Read providers or services you need after the dialog (for example the review prompter) before the first await: the widget may leave the tree while the dialog is open, and `ref` cannot be used after dispose.
 
 ## Count to a new value, not from 0
