@@ -50,6 +50,8 @@ A debug-only button: configure with `minimumFetchInterval: Duration.zero`, fetch
 
 `iap.enabled` false hides every "Get Pro" entry and makes the paywall say it cannot be bought now, with no prices. Keep **Restore** visible (a purchase made before must still reach the account) and keep Pro for those who have it (the server decides). Prices and plans belong in RevenueCat and the stores, not Remote Config.
 
+Never let a generic feature kill switch (`off_<feature>`) reach the purchase service. In a shipped app (fixed 2026-12) such a switch swapped in a no-op purchase service: it reported "not Pro", so payers lost Pro, ads came back and Restore was gone. The purchase service always starts; only selling entry points may hide. To stop selling for good, remove the product in the store.
+
 ## Desktop
 
 macOS works with the iOS app's options passed from Dart; Windows needs a Web app and the C++ SDK, which Google marks development-only; Linux has no FlutterFire. Details, keys and the reasons: `references/desktop.md`.

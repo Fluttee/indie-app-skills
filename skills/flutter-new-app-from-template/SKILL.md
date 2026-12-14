@@ -5,9 +5,9 @@ description: Start a new Flutter app (Android, iOS, web) from the owner's Flutte
 
 # New Flutter app from the template
 
-The template: GitHub `Fluttee/Flutter-App-Template` (a template repository). Its `docs/NEW_APP.md`, `FEATURES.md`, `README.md` and `AGENTS.md` are the source of truth: read them in the new repo and follow them over this summary. Written 2026-11-30 from those docs; the flow was not re-run for this skill.
+The template: GitHub `Fluttee/Flutter-App-Template` (a template repository, MIT). Its `docs/NEW_APP.md`, `FEATURES.md`, `README.md` and `AGENTS.md` are the source of truth: read them in the new repo and follow them over this summary. Written 2026-11-30 from those docs, refreshed 2026-12-14; `tool/new_app.sh` was re-run on a clone on 2026-12-14.
 
-That template repository is private. Without access, use the steps with your own template repository that has the same rename script, `FEATURES.md` and `AGENTS.md`.
+Without access to that repository, use the steps with your own template repository that has the same rename script, `FEATURES.md` and `AGENTS.md`.
 
 ## 1. Ask first
 
@@ -31,20 +31,26 @@ git diff            # review, then commit
 
 - `new_app.sh` needs a clean tree and runs once. It ends by listing any file that still holds a template id and fails if one is left. Undo a half run with `git restore . && git clean -fd`.
 - It runs `package_rename` through `dart pub global`, so the app gets no extra dependency.
+- It also renames the landing site's placeholders (app name, Android and iOS ids) and the Cloudflare site name in `landing/wrangler.jsonc` (`<dart-name>-site`).
 
 ## 3. Make it the app's own
 
-1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove the packages and native parts of the others, row by row in `FEATURES.md`. Do it before the first release: an unused SDK still ships and can still need store forms.
+0. Before any screen, write `docs/DESCRIPTION.md` (idea, scope, what never to build, phases with exit criteria; `product-idea-research`) and `docs/TASKS.md` (this phase's tasks, what waits for the owner).
+1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove the packages and native parts of the others, row by row in `FEATURES.md` (`AGENTS.md`, Drop a feature), including their entries in `ios/Runner/PrivacyInfo.xcprivacy`. Do it before the first release: an unused SDK still ships and can still need store forms. The welcome pages (`onboarding`) and reminders are features too; a game usually drops them.
 2. Fill `.env` from `.env.example` with **public client values only** (URLs, publishable keys, ad unit ids). `.env` is bundled into the app and tracked. Never a secret, a service role key or a signing key.
-3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Purchases: App Store product IDs are unique across the whole Apple developer account and a clash blocks a later App Transfer for good, so every App Store product ID starts with the iOS bundle id (`<bundle_id>.pro_monthly`), never the template's or another app's short IDs (`revenuecat-iap-launch`, "Plan the catalog"). Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app.
-4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright.
+3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Purchases: App Store product IDs are unique across the whole Apple developer account and a clash blocks a later App Transfer for good, so every App Store product ID starts with the iOS bundle id (`<bundle_id>.pro_monthly`), never the template's or another app's short IDs (`revenuecat-iap-launch`, "Plan the catalog"). Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app. iOS: the template sets no Apple team, so pick the app's team in Xcode (Runner, Signing & Capabilities).
+4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management with `flutter-state-management-choice` (`docs/STATE_MANAGEMENT.md`).
-6. Icon and splash: `assets/branding/README.md`, then `tool/branding.sh`.
-7. Refresh the copied skills with `tool/sync_skills.sh` when 1AppFlow has newer ones (it copies 1AppFlow's committed HEAD, the list is `.claude/skills/SKILLS.txt`).
+6. Icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. An app with one theme on every device drops `color_dark` from `flutter_native_splash.yaml` and the Android `*night*` folders; the template's native splash test then checks none is left.
+7. List the app's analytics events in `AppEvents` and `docs/ANALYTICS.md`, in the same change as the code that logs them.
+8. Landing site: the Fill in list in `landing/README.md` (store ids, AdMob publisher id in `app-ads.txt`, the domain in `wrangler.jsonc`, app link files).
+9. Refresh the copied skills with `tool/sync_skills.sh` when 1AppFlow has newer ones (it copies 1AppFlow's committed HEAD, the list is `.claude/skills/SKILLS.txt`).
 
 ## Working in it
 
 - `dart analyze`, not `flutter analyze`: only the first runs the `import_rules` plugin that enforces the layers (`flutter-layer-import-rules`).
 - `flutter run --dart-define=SAMPLE_DATA=true` runs with everything in memory, no `.env` needed.
+- Remote Config switches a feature off with `off_<feature>`, but never purchases: a no-op purchase service would take Pro and Restore from people who paid. To stop selling, remove the product in the store.
+- The template's CI (`.github/workflows/ci.yml`) runs the analyzer, the tests, the Edge Function tests and the schema check. Keep it in the new repo, and drop the backend job with Supabase.
 - A new service or feature switch follows the steps in `AGENTS.md` (interface in domain, adapter in data, wiring in app, a `FEATURES.md` row).
 - Keep the app's own data (saved games, progress, notes) out of the settings store. Settings' Reset calls `clear()` on that store, which removes every key under its prefix, so data saved there is lost with the theme and language. Give the data a store of its own under another prefix (for example a second `SharedPreferencesSettingsStore` with prefix `<area>.`), and a test that each store's `clear()` leaves the other's keys. Make sure no prefix starts with another, since `clear()` matches by `startsWith`. Checked 2026-12-10 against the template's `SettingsController.reset()`.
