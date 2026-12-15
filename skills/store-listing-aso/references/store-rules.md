@@ -65,3 +65,26 @@ Memory, bitmap memory and code optimization thresholds may affect visibility fro
 ## App Store tags
 
 [ASO vendors, not verified] Since iOS 26 the App Store shows tags generated from the metadata, US storefront and English (US) text only. App Store Connect lets you remove a wrong tag but not add one, so the English (US) description should name the main use cases in plain sentences.
+
+## In-app purchase names per language
+
+[Seen in the consoles 2026-12-15] When the app adds languages, the in-app purchases keep showing the default language's name in the new ones until they get their own:
+- Play: One-time products, open the product, "Edit one-time product details", "Manage translations" to add the languages, then pick each language in the dropdown and fill Name (max 55) and Description (max 200; Play asks for at least 50 characters to merchandise it on every surface). Save applies at once, no review step was shown.
+- App Store Connect: the in-app purchase page, the "+" next to "Display Name and Description" (Display Name max 35, Description max 55 in the dialog). On an approved purchase a new language shows "Prepare for Submission" and needs "Add for Review" on that purchase before it goes live. The "Offer Codes" box with "Create Offer" sits right above that section: do not mistake one for the other.
+- Use the in-app wording of each language (the app's own strings) so the store sheet matches the dialog the player saw.
+
+## In-App Events (App Store)
+
+[Seen in App Store Connect 2026-12-15] Event name 30 characters, short description 50, long description 120. Card media 1920x1080 or 3840x2160, details page media 1080x1920 or 2160x3840; the preview lays Apple's text over the lower third of both. Badge (Live Event, Premiere, Challenge, Competition, New Season, Major Update, Special Event), event access (in-app purchase required or not), purpose, priority.
+- **"Add for Review" needs an Event Deep Link.** An app that handles no URL (no URL scheme, no universal link) cannot submit an event: add link handling in a release first, then submit. A custom scheme is enough (see `flutter-app-links-page-host`).
+- Saving start and end dates with "Publish Start Date and Time" empty failed with a server 500 ("Country or Region Availability couldn't be saved"); it saved once the publish date was set.
+- The badge and access dropdowns are native selects: setting them by script showed the value but failed to save ("couldn't be saved"). Focus the select and type the option's first letters instead.
+- [From Apple's docs, not checked in the console] An event lasts up to 31 days and shows up to 14 days before it starts.
+
+## Featuring nomination (App Store Connect)
+
+[Seen 2026-12-15] Featuring > Nominations: name, type (New Content, App Enhancements, App Launch), description (max 1,000), publish date, platforms, countries, languages, related in-app events (a draft event can be linked), supplemental links. A publish date of today failed with a server 500; a date in the future saved. Apple suggests nominating at least 3 weeks before the date.
+
+## Promotional content (Google Play)
+
+[Seen in Play Console 2026-12-15] Grow users > Promotional content > Create event: internal name (cannot change later), type (Offer, Time-limited event, Major update with Features or New content), countries with start and end per group, preview before start (1 or 2 days; the preview start must be in the future), tagline (80, capitals only for brand names), description (500), primary image 1920x1080 16:9 (**no text, logos, slogans or app name in the image**), optional animation and YouTube video, an AI asset declaration, then "Submit event" (no edits after). Start dates as close as 2 days ahead were accepted; the end date picker stopped at about 4 weeks after the start. No deep link was asked for a Major update event.

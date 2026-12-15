@@ -188,6 +188,18 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 - **A layout the app draws sideways** (a `RotatedBox` inside a portrait app, such as a landscape exam screen) records sideways. Turn it upright in the editor (`transpose=2` for counter-clockwise), crop off the Dynamic Island stripe and keep the part that matters, scale it to the frame width and lay it on a blurred, dimmed copy of itself: `transpose=2,crop=iw*<k>:ih:iw*<left>:0,split[bg][fg];[bg]scale=-2:1920,crop=1080:1920,gblur=sigma=30,colorchannelmixer=rr=0.45:gg=0.45:bb=0.45[back];[fg]scale=1080:-2[front];[back][front]overlay=0:(H-h)*0.3` (verified 2026-11-25, ffmpeg 8.0.1). At full width such a screen is only about 500 px tall in a 1080x1920 frame: keep about half of its width so the text is readable.
 - An evaluate sent in the first seconds after `flutter run` finishes can fail inside Flutter's error reporting. Wait until the first screen is up, then retry.
 
+### Scripted takes from an integration test (verified 2026-12-15, Flutter 3.50.1, iOS 27 simulator)
+
+For takes that must be redone exactly (a seeded game board, a long drag), an integration test run by `flutter drive` while `simctl io recordVideo` records works without the VM service:
+
+- Set `IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive` and wait with `tester.binding.delayed(<duration>)`. Animations then play in real time on the recording.
+- Drag with device events, not `tester.drag`: `binding.shouldPropagateDevicePointerEvents = true` and `binding.handlePointerEventForSource(finger.down(...)/move(...)/up(), source: TestBindingEventSource.device)` with a `TestPointer`. A test gesture paints a crosshair under the finger. Small steps (12 per hop, 20 ms each) look like a finger.
+- Seed state through the app's own repository before each take, and mark one-time hints or tutorials as seen. A hint that opens mid-take spoils it.
+- **Start recording only after the drive log shows "Connected to Flutter application".** Recording through the Xcode build (about 6 minutes) left a 218 MB file and the app stuck on its splash, and the simulator looked frozen (seen once; the known `flutter drive` stall after "Xcode build done" may have been the cause instead). `debugPrint` from the test does not reach the `flutter drive` output on an iOS simulator, so it cannot be the start signal.
+- **Still gaps do not mark the end of a take** when the screen keeps animating after the action (score count-up, glow, confetti): the frames run straight into the next navigation. Hold a 3 s still before each action to find the start from the frame timestamps, and cut a fixed length after it, computed from the test's own timing.
+- A `while read` loop over the take list that runs ffmpeg needs `ffmpeg -nostdin`, or the first ffmpeg reads the rest of the list and only one clip is cut.
+- `takeScreenshot` in the same test gives stills (saved by the driver), for example for event art.
+
 ## Do not
 
 - Create a new simulator or emulator to run this. Use one that is already booted or a connected device.
