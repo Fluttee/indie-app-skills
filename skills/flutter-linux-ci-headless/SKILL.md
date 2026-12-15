@@ -1,11 +1,11 @@
 ---
 name: flutter-linux-ci-headless
-description: Build a Flutter Linux app and try it with no Linux PC, on GitHub Actions under headless X11 (Xvfb) and the Wayland compositors of GNOME (mutter), KDE (KWin) and sway, with an unlocked GNOME Keyring and integration tests that drive the clipboard from another process. Covers the build packages, a zip that keeps the execute bit, ldd checks, SQLite through sqflite_common_ffi (libsqlite3.so needs the dev package), the keyring password, a keyboard for the seat, Weston's missing seat, checking a tray icon and close to tray (StatusNotifierWatcher), a sign-in and sync test against the real backend with a CI account, and pgrep pitfalls. Use when someone has only a Mac or Windows PC and wants to know if the Linux app builds and runs, when a Linux CI job fails on the keyring or wl-copy, or when a Linux user's app opens with no database.
+description: Build a Flutter Linux app and try it with no Linux PC, on GitHub Actions under headless X11 (Xvfb) and the Wayland compositors of GNOME (mutter), KDE (KWin) and sway, with an unlocked GNOME Keyring and integration tests that drive the clipboard from another process. Covers the build packages, a zip that keeps the execute bit, ldd checks, SQLite through sqflite_common_ffi (libsqlite3.so needs the dev package), the keyring password, a keyboard for the seat, Weston's missing seat, checking a tray icon and close to tray (StatusNotifierWatcher), a sign-in and sync test against the real backend with a CI account, a .deb through Fastforge 0.7 with an install check, and pgrep pitfalls. Use when someone has only a Mac or Windows PC and wants to know if the Linux app builds and runs, when a Linux CI job fails on the keyring or wl-copy, or when a Linux user's app opens with no database.
 ---
 
 # Flutter Linux app on headless CI
 
-Checked on 2026-12-14 and 15 on GitHub Actions with Flutter 3.50.1: built on `ubuntu-22.04`, run on `ubuntu-24.04` (GTK 3.24, weston 13, sway 1.9, mutter 46, KWin 5.27), `sqlite3` package 3.8.0, `flutter_secure_storage` 11, `nativeapi` 0.6.0 for the tray.
+Checked on 2026-12-14 and 15 on GitHub Actions with Flutter 3.50.1 (the `.deb` with Fastforge 0.7.2): built on `ubuntu-22.04`, run on `ubuntu-24.04` (GTK 3.24, weston 13, sway 1.9, mutter 46, KWin 5.27), `sqlite3` package 3.8.0, `flutter_secure_storage` 11, `nativeapi` 0.6.0 for the tray.
 
 CI shows whether the app builds, starts, renders and whether its plugins work. It does not replace one run on a real GNOME or KDE desktop: no panel to draw a tray icon, no real focus, no user input.
 
@@ -23,6 +23,17 @@ Build packages (22.04): `clang cmake ninja-build pkg-config libgtk-3-dev libstdc
 - `actions/upload-artifact` drops the execute bit. Zip the bundle yourself (`zip -qry`, Info-ZIP keeps the bit and `unzip` restores it), upload with `archive: false`, download with `skip-decompress: true`
 - `ldd` on each plugin `.so` reports `libflutter_linux_gtk.so => not found`: the plugins find it through the executable's RUNPATH (`$ORIGIN/lib`), not their own. Run `LD_LIBRARY_PATH="$bundle/lib" ldd ...` for the check
 - A library opened at run time (`dlopen`, Dart FFI) never shows in `ldd`. Check it by running the zip on a clean image
+- `gh run download` fails on an artifact uploaded with `archive: false` ("zip: not a valid zip file"). Fetch it raw: `gh api repos/<owner>/<repo>/actions/artifacts/<id>/zip > <name>` (ids from `.../actions/runs/<run>/artifacts`), then compare its sha256 with the build log
+
+## .deb
+
+Checked 2026-12-15 with Fastforge 0.7.2:
+
+- Use the Rust release binary from its GitHub release (the x86_64 Linux asset), pinned by its sha256 in the workflow. It is linked against glibc 2.34, so it runs on 22.04 (2.35). The pub.dev package (0.6.x) names the `.desktop` file after the binary, not the app id, and GNOME on Wayland matches a window to its menu entry and icon by the app id (`g_set_prgname`, `StartupWMClass`)
+- Config in `.fastforge/config.yaml` (`project:` with `display_name`, `app_id`, `package_name`, `icon`, `maintainer`, ...) and the desktop entry as a template in `.fastforge/packaging/linux/shared/<name>.desktop` (`Exec=${APP_BINARY_NAME}`, `Icon=${APP_ID}`, `StartupWMClass=${APP_ID}`). It installs as `/usr/share/applications/<app id>.desktop`, the icon resized into `hicolor` 16 to 512 px, the bundle in `/opt/<binary>` and a `/usr/bin/<binary>` link
+- `fastforge package --platform linux --targets deb --skip-build --output <dir> --artifact-name <file>.deb` packages the release bundle already built. Install `dpkg-dev`: `dpkg-shlibdeps` fills `Depends`. When it fails, Fastforge only warns and ships `Depends: libgtk-3-0` alone, so assert a plugin's library (`libsecret-1-0`) is in `dpkg-deb --field <deb> Depends`
+- Check job on the newer image: `sudo apt-get install -y ./<deb>`, `desktop-file-validate` on the entry, the icons and the `/usr/bin` link, the smoke test from `/opt/<binary>`, then `apt-get remove` and check the files are gone. AppImage was left out: Ubuntu 24.04 has no `libfuse2`
+- A publish job that adds files to a shared release, in workflows for several platforms: give it one `concurrency` group across them, or two runs make two drafts or drop each other's checksums
 
 ## SQLite through sqflite_common_ffi
 
