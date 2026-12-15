@@ -9,11 +9,13 @@ The agent prepares, the owner posts. One run per week makes everything the owner
 
 A project skill holds the app's own part (channels, UTM sources, copy library, asset generators, voice and rules). This skill holds the process, the queue format, the page and the posting notes.
 
+**Own schedule app instead of the page:** when the project skill names a schedule app of the owner's (one with an API to read a week back and a script that takes `week.json`), use its read-back in step 2 and its push in step 6, and skip every page step here. The `week.json` format and the planning rules stay the same. Do not run both: two places with ticks drift apart, and moving the ticks over later is manual work (seen 2026-12-15, after two weeks of running a page and an app side by side).
+
 ## Run
 
 1. **Week:** the Monday it starts (`yyyy-mm-dd`). On a Sunday, prepare the week that starts tomorrow.
 2. **Read back last week** before planning:
-   - Posted ticks: `ArtifactData` `list` on the page URL, collection `done`. Each document id is a post id, with `at`, `day` and `channel`. Posts without a tick were not posted: carry the useful ones over, drop the stale ones (a dated schedule, an expired event).
+   - Posted ticks: `ArtifactData` `list` on the page URL, collection `done` (or the schedule app's week API, see above). Each document id is a post id, with `at`, `day` and `channel`. Posts without a tick were not posted: carry the useful ones over, drop the stale ones (a dated schedule, an expired event).
    - The project's numbers if any (installs per UTM source, views per post). Do more of the formats that brought installs, less of the ones that did not.
 3. **Pick the posts** from the project's plan and copy library. Respect each platform's limits in [references/posting-notes.md](references/posting-notes.md), mostly: one community group per day, links in the first comment in groups, nothing automated-looking on an account that was limited. A short video from the owner's own photos (masking, motion, text box): [references/photo-video.md](references/photo-video.md). Threads reach, topics, Insights and maker post images: [references/threads.md](references/threads.md).
    - **One piece of content, one day:** every channel's copy of the same video (short video apps, Shorts, Reels) goes on the same day. Spreading one video over the week to fill empty days was rejected by an owner (2026-12-03) as messy.
@@ -24,7 +26,7 @@ A project skill holds the app's own part (channels, UTM sources, copy library, a
    - **Data that was updated after a post was made** (a schedule, a price list, a list of places): render the media again from the new data and say it is an update, with the date, on the cover and in the caption. Then mark each changed item on the media with a label that says what changed, for example "New", "Added: <name>" with the added part highlighted, or "Moved" with the new place. A plain "Changed" tag was rejected by an owner (2026-12-03): readers cannot tell what changed. Find the changes by comparing the data with its version before the update (for example the file at an earlier commit), not by hand, and list removed items in the report, since a removed item cannot be shown on the media.
    - Owners post from a computer as well as a phone: give the local folder of an image set too, because the page only saves one image at a time.
 5. **Write the queue** `<queue dir>/<week>/week.json` (format below). Every post is complete: media, post text, first comment, UTM link, steps. The owner should never have to ask how to post it.
-6. **Publish the page** (below). Use the page URL the project skill records. Create a new page only for a new project, then record its URL there.
+6. **Publish the page** (below), or push the week to the schedule app. Use the page URL the project skill records. Create a new page only for a new project, then record its URL there.
 7. **Report** in a few lines: the page link, how many posts per channel, what only the owner can do this week, what was carried over.
 
 ## Queue format (`week.json`)
