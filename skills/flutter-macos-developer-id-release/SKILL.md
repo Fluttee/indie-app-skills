@@ -27,6 +27,17 @@ Checked 2026-11-18 on Flutter 3.50.0, Xcode with the macOS 27 SDK, a company tea
 
 A script can try the `notarytool` profile first and fall back to this when the profile is missing.
 
+## A plain Xcode app (no Flutter)
+
+**Verified 2026-12-15** (a non-sandboxed SwiftUI menu bar app, Xcode with the macOS 27 SDK, company team): signed, notarized through Xcode in about a minute, stapled, and the downloaded zip `accepted` with `source=Notarized Developer ID`. The same flow without step 1:
+
+- In the Release configuration of the app target: `CODE_SIGN_STYLE = Automatic`, `DEVELOPMENT_TEAM = <team id>`, `ENABLE_HARDENED_RUNTIME = YES`, and no `CODE_SIGN_IDENTITY = "-"` left from ad hoc builds. Debug can stay on another team.
+- `xcodebuild archive -project <App>.xcodeproj -scheme <App> -configuration Release -destination 'generic/platform=macOS' -archivePath ... -allowProvisioningUpdates`, then the export of step 3.
+- An app with no capability that needs a profile (no Keychain groups, App Groups, iCloud, push) exported with no provisioning profile and registered no App ID, so the bundle ID is not tied to that team.
+- Guards worth scripting: stop when the Release `DEVELOPMENT_TEAM` (from `xcodebuild -showBuildSettings`) differs from `teamID` in the export options; check `TeamIdentifier=<team id>` in `codesign -dvv` and no `get-task-allow` in `codesign -d --entitlements -` before uploading; refuse to tag a release built with the notarize step skipped, and write no zip in that mode so it cannot be published by mistake.
+- Notarizing through Xcode in a script: export with `destination upload`, then retry `xcodebuild -exportNotarizedApp` every 30 s with a timeout. How a refused build shows there is not verified (likely only as the timeout), so keep the `notarytool` path for its log.
+- Users updating from an ad hoc build to the Developer ID build: settings in `UserDefaults` are keyed by bundle ID and stay. A login item (`SMAppService`) may need turning on again (not verified).
+
 ## Gotchas
 
 - `keychain-access-groups` needs a provisioning profile. Signed without one (manual signing with only the certificate), every Keychain write fails with `-34018`. Automatic signing with `-allowProvisioningUpdates` gives the profile.
