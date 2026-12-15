@@ -41,6 +41,16 @@ gh release create v<version> --repo <owner>/<repo> \
 - Platform labels (`macos`, `windows`, ...) are made by hand; a dropdown answer does not set a label.
 - Prefilling the form from the app: `github-issue-form-prefill`.
 
+## Community files (decided 2026-12-15)
+
+- **SECURITY.md: add it.** Without it, the only paths in a public repo are a public issue or a plain email, so a vulnerability tends to land in an issue. GitHub links the file from the Security tab.
+- Turn on private vulnerability reporting: `gh api -X PUT repos/<owner>/<repo>/private-vulnerability-reporting`, check with a `GET` on the same path (`{"enabled":true}`, checked live). SECURITY.md then links `https://github.com/<owner>/<repo>/security/advisories/new`, with an email for people without an account.
+- Keep SECURITY.md short: where to report, what to include, never send a PIN or password, which versions get fixes (the latest), and a link to the README's privacy section. Do not copy another app's "no telemetry" style promises: they are false for an app with analytics, crash reports or ads.
+- One line under the README's feedback section points to SECURITY.md: issues are public.
+- CONTRIBUTING.md: skip. Nobody sends code to a repo with no source, and the README's feedback section plus the issue forms already say how to report.
+- CHANGELOG.md: skip when Releases, the store notes and an in-app What's New already list changes: a fourth list drifts. Never publish the source repo's internal changelog (migration numbers, internal doc paths).
+- The community profile API (`GET repos/<owner>/<repo>/community/profile`) does not list SECURITY.md and counts only Markdown issue templates, not `.yml` forms: its "no" there is not a missing file.
+
 ## Before going public
 
 - Anyone can download, not only invited testers. A backend sized for a few testers (a free database plan) can fill up: check the per-account limits and their sum (`supabase-free-plan-capacity`).
