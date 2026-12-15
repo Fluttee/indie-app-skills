@@ -1,6 +1,6 @@
 ---
 name: flutter-windows-second-engine
-description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, the fix on stable (a second view on the same engine via FlutterDesktopEngineCreateViewController, with its teardown, focus and start-hidden pitfalls, and the same on macOS through a private flag), how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
+description: A second Flutter engine on Windows (desktop_multi_window, a second FlutterViewController for a popup, picker or overlay window) can freeze or crash the app, with "EGL Error: Context Lost (12302)" or 0xC0000005 when both engines draw. Covers why (unsupported by the Windows embedder, one ANGLE display per process), what the renderer choice changes, the fix on stable (a second view on the same engine via FlutterDesktopEngineCreateViewController, with its teardown, focus, start-hidden and threading pitfalls, a popup kept hidden and revealed without a stale frame, and the same on macOS through a private flag), how to lower the odds when an engine is made ahead of time (delay it past the first render, route every prewarm through one helper) and the fix that removes it (one engine). Use when adding a second window to a Flutter Windows app, debugging an intermittent Windows freeze with EGL errors, or reviewing code that creates engines.
 ---
 
 # A second Flutter engine on Windows
@@ -98,6 +98,29 @@ Pitfalls met on the way:
 - Keep a strong reference to the `NSWindow` you make for the popup: nothing else holds it.
 - Make the view from a later run loop turn (`DispatchQueue.main.async`), not inside the method channel call that asks for it.
 - Release and Debug: 3 opens each, typing reached the popup, focus back to the main window after the close.
+- Screen readers (reported, not checked): a post on one-engine multi-window (Ferret, r/FlutterDev, read 2026-12-15) says VoiceOver reads only the implicit view. If true, it is one more reason to keep the main window implicit, and the second view is silent to VoiceOver. Check with VoiceOver on before relying on the popup for anything a user needs.
+
+### A popup made once and kept hidden (both platforms, in a real app since 2026-11, Flutter 3.50)
+
+- A hidden window draws nothing. Shown again, it displays its last frame for a moment (the previous open's content) before the new one.
+- Before hiding: clear the popup's content and wait for that frame (with a cap, 300 ms used), so the next show does not start on old data.
+- macOS: show the window at `alphaValue = 0`, have Dart signal once the new open is drawn (two frames after the content changed), then set `alphaValue = 1`. Keep two fallbacks so a lost signal never leaves it invisible: Dart reveals after 500 ms, native after 1 s. On Windows the app shows it at once, relying on the clear before hiding (whether a stale frame flashes there was not checked).
+- Number each open and pass the number with show, reveal and blur. Drop a reveal or blur whose number is not the current open, so a late event from one open cannot close or reveal the next.
+
+### Threading rules for the second window (both platforms)
+
+- Never call an FFI plugin (nativeapi and similar) that moves, shows or focuses the second window. The Dart code waits inside the FFI call, and the window event the move or focus causes reaches the engine right there. With a second engine this corrupted the Dart heap and crashed later in a GC (seen 2026-10-30). Use a method channel instead.
+- macOS: a channel handler runs after the Dart code returns, so window calls there are safe. Still post calls from native to Dart with `DispatchQueue.main.async`, not from inside a window notification.
+- Windows: the UI and platform threads are merged, so a channel handler can run while the app's isolate is entered. Post every create, show, hide, move and focus of the second window to the message loop (a `PostMessage` of a private `WM_APP + n` that runs a queued task) and reply to the channel from there. Native calls to Dart are posted the same way.
+
+## Several full windows on one engine (reported, not tried)
+
+From the Ferret post above (a macOS menu bar app with a popover, a full window and panels, all views of one engine, read 2026-12-15). Not tried here:
+
+- Each window gets its own `Navigator`. An app-wide `GlobalKey` forwards to the navigator of the window in front, so a page opens where the user looks.
+- Drags pass `View.of(context).viewId`, so the native side knows which window they start from.
+- `ViewAnchor(view: ViewCollection(...), child: app)` hangs extra windows off the main tree, so they inherit every provider without lifting them above `runWidget`.
+- Before a window closes, pop its navigator to the first route. Otherwise code awaiting a dialog shown in it waits forever.
 
 ## Testing on Windows
 
