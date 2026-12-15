@@ -48,6 +48,20 @@ A share link page that sends phones to their store with `location.replace(<store
 - Universal Links and App Links do not fire in these in-app browsers either, so an installed app also lands on this page. A link to the same domain never triggers a Universal Link, so a "open the app" button there needs the app's custom scheme. **(Not verified: whether Messenger iOS allows a custom scheme, and whether a tap on the App Store button then opens the store.)**
 - If the redirect runs from a deferred script after `<body>`, a blocked jump still leaves the page visible. A redirect in `<head>` does not.
 
+### A fuller version (built 2026-12-15 on a strict-CSP static site)
+
+Checked against 16 real user agents in a Node harness and in desktop Chrome with the root attributes forced by hand. The device behavior of the Android links below is **not verified yet**.
+
+- **Detect in one synchronous `<head>` file** (`script-src 'self'` allows no inline script). Set `data-os` and `data-in-app="<App name>"` (empty for an unnamed web view) on `<html>`, and jump only when no in-app browser was found. The deferred page script and the CSS read those attributes, so nothing is detected twice.
+- **Patterns**: `inapp-spy` 5.0.10 (MIT, npm, maintained) has the per-app regexes (Facebook, Messenger, Instagram, TikTok, Threads `Barcelona`, LINE, WeChat, Snapchat, LinkedIn, X, WhatsApp, Reddit). Add Zalo. Test Messenger before Facebook, since its agent names both (`FB_IAB/Orca-Android`, `FBAN/MessengerForiOS`). Its generic web view rule also catches apps not named: `/\bWebView\b|(iPhone|iPod|iPad)(?!.*Safari\/)|Android.*\bwv\)/i`. Safari, Chrome iOS (`CriOS`) and the Google app (`GSA`) all include `Safari/`, so they still jump. Copying the regexes beats bundling the library on a site with no build step for its public scripts.
+- **Skip the jump on Android in-app browsers too.** Show the buttons, and turn the Play button into `intent://details?id=<pkg>&referrer=<...>#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=<encoded https Play url>;end`, a tap away. **(Not verified: that Facebook, Messenger and Zalo on Android open the Play app from it.)**
+- **A way out to the browser**, in a small box under the buttons, not a blocking modal: the app's name ("Opened in Messenger"), one line ("Store not opening? Open this page in your browser from the app's menu."), a read-only field with the URL, Copy Link, and on Android "Open in Chrome" as `intent://<host><path><query>#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=<encoded page url>;end`.
+- **Copy fallback**: when `navigator.clipboard.writeText` fails, `select()` on a read-only input selects nothing on iOS. Call `focus()`, then `setSelectionRange(0, value.length)`. Give the field 16px text, or iOS zooms the page on focus.
+- **A QR for computer visitors** (`/app?utm_source=web_qr`) beside the buttons, hidden by CSS when `data-os` is a phone: a phone in an in-app browser would only scan its own screen. Show a QR SVG at a multiple of its module count (37 modules with a 2-module quiet zone, so 148px), and keep a white backing in dark themes.
+- **Link preview tags** (`og:*`, `twitter:card`) on the share page itself: chat apps preview the shared link, not the landing page. `noindex` can stay.
+- **Old web views**: in-app browsers can run an old system WebView. In a plain (non-module) script loaded on every page, a trailing comma in call arguments (ES2017, Chrome 58) fails the whole file, and `Element.prepend` needs Chrome 54: use `insertBefore(el, parent.firstChild)`.
+- **Known gaps**: Android with "Desktop site" on sends a Linux agent, so it reads as a computer and does not jump. An iPad web view in desktop mode sends a Mac agent with no in-app token, so it still jumps. An iOS home screen web app has no `Safari/` token, so it counts as in-app and stays.
+
 ## No layout shift
 
 A banner injected by a deferred script pushes the page down after first paint (CLS).
@@ -83,5 +97,5 @@ Built 2026-12 on the same kind of static site, tested in desktop Chrome with sam
 
 ## Not verified yet
 
-- Inside the Zalo Android WebView, whether an `https://play.google.com/...` link opens the Play Store app or loads the Play web page inside the WebView. If it is the latter, try an `intent://` or `market://` link for in-app browsers.
+- Inside the Zalo Android WebView, whether an `https://play.google.com/...` link opens the Play Store app or loads the Play web page inside the WebView. The fuller version above already uses an `intent://` link there; whether Zalo, Facebook and Messenger open it is not checked on a device yet.
 - Inside iOS in-app browsers, whether a tapped `https://apps.apple.com/...` link always hands off to the App Store app. A script redirect with no tap does not in Messenger (see above).
