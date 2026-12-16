@@ -37,5 +37,5 @@ This tests the manifest and the app with its package identity, not the signature
 - The reason for `runFullTrust` goes in Submission options. Notes for the testers are on their own page, Additional Testing Information
 - The price list has fixed tiers. For another price, create a market group with one market, pick "Free-form price" and type it in the format of that currency (`49.000` for VND, `49000` is refused)
 - Age rating: answer for text too. Questions that only mention alcohol, drugs or blood count as "Reference", and still gave IARC 3+
-- A paid app shows "update your tax and payout information" until both profiles are filled in (Account settings > Payout and tax profile assignment, up to 48 hours to check). The account owner does this
+- A paid app shows "update your tax and payout information" until both profiles are filled in (Account settings > Payout and tax profile assignment, up to 48 hours to check). The account owner does this. Creating the profiles is not enough: assign them to Microsoft Store there, for both the Sell and the AdsRevenue row, or Submit stays disabled. "Submit for certification" stays disabled while the verification status is pending
 - Screenshots: add one file, wait until it is uploaded, then the next. Several at once keep only one
