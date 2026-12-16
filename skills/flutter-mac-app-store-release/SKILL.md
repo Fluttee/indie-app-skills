@@ -5,7 +5,7 @@ description: Build, sign and upload a Flutter macOS app to the Mac App Store fro
 
 # Flutter macOS: release on the Mac App Store
 
-Checked 2026-12-17 on Flutter 3.50.1, Xcode 27.1, Swift Package Manager plugins, a company team, sandboxed app with no network entitlement. Build 1 was refused (ITMS-90284), build 2 with the fix uploaded; its processing result was not known when this was written.
+Checked 2026-12-17 on Flutter 3.50.1, Xcode 27.1, Swift Package Manager plugins, a company team, sandboxed app with no network entitlement. Build 1 was refused (ITMS-90284), build 2 with the fix was accepted (Complete, ready to submit) within about 15 minutes. App Review itself was not run yet.
 
 For testers outside the store see `flutter-macos-developer-id-release`. For the upload itself see `flutter-ios-testflight-upload`, the same export options work for macOS.
 
