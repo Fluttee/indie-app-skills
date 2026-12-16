@@ -1,6 +1,6 @@
 ---
 name: browser-extension-mv3
-description: Build a Manifest V3 browser extension for Chrome and Firefox that signs in to Supabase, keeps an end-to-end encryption key and talks to an existing app's backend. Covers picking the build tool (WXT), one Supabase client in the background with the popup asking by message, keeping the key as non-extractable WebCrypto keys in IndexedDB, offline session handling, email-code sign-in without account creation or enumeration, permissions (host permissions for endpoints without CORS), Realtime from the background, images with OffscreenCanvas, X25519 device linking, a second client for a Third-Party Auth project, OAuth with launchWebAuthFlow, `_locales` with RTL, TypeScript byte types for WebCrypto, and loading the extension in an automated test now that branded Chrome refuses --load-extension, testing the real Firefox popup panel, a popup that opens on its last list, toolbar icon sizing, the Firefox Add-ons (AMO) submission, and filling another site's upload form (moving a large local file from the service worker into the page, attaching it to a file input, pasting into a Draft.js editor). Use when the user asks for "a browser extension", "a Chrome extension", "an extension version of the app", or ports app crypto to the browser.
+description: Build a Manifest V3 browser extension for Chrome and Firefox that signs in to Supabase, keeps an end-to-end encryption key and talks to an existing app's backend. Covers picking the build tool (WXT), one Supabase client in the background with the popup asking by message, keeping the key as non-extractable WebCrypto keys in IndexedDB, offline session handling, email-code sign-in without account creation or enumeration, permissions (host permissions for endpoints without CORS), Realtime from the background, images with OffscreenCanvas, X25519 device linking, a second client for a Third-Party Auth project, OAuth with launchWebAuthFlow, `_locales` with RTL, TypeScript byte types for WebCrypto, and loading the extension in an automated test now that branded Chrome refuses --load-extension, testing the real Firefox popup panel, a popup that opens on its last list, toolbar icon sizing, the Firefox Add-ons (AMO) submission, and filling another site's upload form (moving a large local file from the service worker into the page, attaching it to a file input, pasting into a Draft.js or Tiptap editor), and finding which accounts the browser is signed in to. Use when the user asks for "a browser extension", "a Chrome extension", "an extension version of the app", or ports app crypto to the browser.
 ---
 
 # Browser extension (MV3) for an app with Supabase and E2EE
@@ -110,6 +110,18 @@ Checked 2026-12-16, Chrome 159 with a real signed-in session and Chrome for Test
 - **One fill per job**: when a tab is tied to a job, end that tie once the form is filled or has failed. Kept until "done", it fills the old files and text into the next upload opened in the same tab. Keep the job id apart for the final report.
 - Before moving a tab to an address that came from the local app, check its origin against a fixed list.
 - Never click the site's submit button from the script; leave the final click to the person.
+- **A plain input on a React page**: from a content script call the native setter (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text)`), then dispatch a bubbling `input`. The setter ignores the site's length limit, so check the length yourself and tell the person instead of cutting the text.
+- **A Tiptap/ProseMirror editor** takes the same focus, `selectAll`, wait, paste event. It turns `- one` lines into a real list, so when checking that the text arrived compare letters only.
+
+## 6f. Finding the accounts a browser is signed in to
+
+Checked 2026-12-16 on the real sites in a signed-in Chrome (the reading code run in the page; the whole path through an extension only against fake pages). Ask for it with a button, send only names and public links, never cookies:
+- Open `https://<site>/robots.txt` in the tab: a same-origin page with no app code. A content script there fetches the site's own pages with the person's session, so the extension needs no `cookies` permission.
+- TikTok: `/`, script `__UNIVERSAL_DATA_FOR_REHYDRATION__`, `__DEFAULT_SCOPE__['webapp.app-context'].user.uniqueId`.
+- YouTube: `/getAccountSwitcherEndpoint`, JSON after a `)]}'` prefix, every `accountItem` with `hasChannel`. Some have no `channelHandle`: `UC` + the item's `clientCacheKey` is the channel id.
+- Facebook pages the person manages: `/pages/?category=your_pages`, the JSON scripts' `profile_switcher_eligible_profiles.nodes[].profile`.
+- Instagram: `/accounts/edit/` names only the owner. The home page also lists other people's names. Threads: `"viewer":{...,"username"}` on `/`. X: `"screen_name"` on `/home`.
+- Give each site a time limit, and treat "could not read" apart from "no account", so one failure does not wipe what was found before.
 
 ## 7. Automated tests
 
