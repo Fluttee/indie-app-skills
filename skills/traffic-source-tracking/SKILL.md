@@ -42,7 +42,12 @@ Visits tab, filter "Exclude bots", pick the range (checked 2026-12-03):
 - Gives visits per day, referrer host, path, country, OS, device and browser.
 - Ranges such as 30 days show rounded numbers (5.2k, 100) and a stepped daily chart: treat them as estimates and use 24 hours for an exact count.
 - Visits from in-app browsers (Facebook, Messenger, Zalo, TikTok) often arrive with no referrer and land in "None (direct)". A social channel can look ten times smaller than it is.
-- Not verified: whether the Path dimension keeps `?utm_source=`. A community answer says Web Analytics does not support UTM. It has no custom events.
+- No UTM and no custom events: Cloudflare's FAQ says query strings are not logged, and the script strips the query and the fragment from the page URL before sending (read 2026-12-16).
+- **A strict CSP blocks it silently.** With automatic setup the script is in the HTML, but `script-src 'self'` stops it and no visit is counted. Allow `https://static.cloudflareinsights.com` in `script-src` (the host alone: the injected URL has a version after `beacon.min.js/`, which an exact-path source does not match) and `'self'` in `connect-src` (it posts to `/cdn-cgi/rum` on the same host; the manual snippet posts to `cloudflareinsights.com`). A `<meta>` CSP on the page needs the script host too.
+- `Referrer-Policy: no-referrer` can stay: the post still carries `Origin`, and Cloudflare answered 204 (checked live 2026-12-16).
+- The Free plan has no path rules, so automatic setup reaches every page and subdomain of the zone. Keep it off pages whose URL holds a secret (a sign-in code or device link in the fragment) with a stricter CSP on those paths.
+- Check before a deploy: in Playwright, route the live origin to the local build with its new headers, add the live script tag, let `/cdn-cgi/` through, and look for a 204 from `/cdn-cgi/rum`. Each run counts as a real visit. Right after a deploy one page can still show the old headers for a moment: check again before digging.
+- GA4 sets a cookie. For a site with visitors in the EU that usually means a consent banner, so start with Web Analytics and add GA4 only when campaigns need comparing.
 
 ### GA4 for the website (when per-post sources matter)
 

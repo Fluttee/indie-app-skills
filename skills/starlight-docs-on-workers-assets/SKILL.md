@@ -76,6 +76,9 @@ A strict site-wide `_headers` policy (`script-src 'self'; style-src 'self'`) bre
    `/docs` and `/docs/*` both, since `/docs/*` does not match `/docs`.
 3. **Pagefind's Worker.** Search opens and stays on "Searching...", and the console shows `Failed to load Pagefind metadata`. The cause: `pagefind-worker.js` is a dedicated Worker, and it runs under the CSP header of its own response, not the page's. Under the strict `/*` policy it can neither fetch the index (`connect-src` falls back to `default-src 'none'`) nor compile WASM. The `/pagefind/*` rule above fixes it.
 
+4. **Starlight's own inline scripts Astro does not hash.** Three are blocked with `Executing inline script violates...`: the search button's shortcut hint (it stays hidden) and the two that restore the sidebar's open groups and scroll between pages. Search and theme still work, so it is easy to miss. Copy each `sha256-...` from the console into `scriptDirective.hashes`, and take new ones after a Starlight update. Starlight 0.43.1, Astro 7.4.12, checked live 2026-12-16.
+5. Cloudflare Web Analytics needs its script host in both the meta and the header policy: see `traffic-source-tracking`.
+
 `media-src 'self'` lets `<video>` play from the site; `default-src 'none'` blocks it otherwise. The page's CSP decides, not the media file's own response.
 
 `wrangler dev` reads `_headers` once at start: restart it after a change.
