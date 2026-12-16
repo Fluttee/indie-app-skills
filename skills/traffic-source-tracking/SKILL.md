@@ -20,6 +20,7 @@ Four questions, four places to read them. None of them names a person: every too
 - Put the tag on every link a post carries, not only the download link: blog and guide links get `?utm_source=<channel>` too, otherwise the web visit from that post is counted as direct (section 3).
 - Store links go through one share page on the site (for example `/app?utm_source=<channel>`). The page lowercases the value, checks it against `^[a-z0-9_.-]{1,32}$` (the dot matters: other sites tag links with names such as `chatgpt.com`) and forwards it: Google Play as `&referrer=utm_source%3D<channel>`, App Store as `&ct=<channel>` with the account's `pt` (section 2). Details of the share page, App Links and in-app browsers are in `landing-page-seo` section 7 and `web-app-install-banner`.
 - Keep the source for the whole visit, or a visitor who lands on a blog post and taps a store button later is counted as the site itself (section 1b).
+- A portfolio or sister site that links to the apps adds its own source to its store links at build time, and to the app's website link, which passes it on. Keep JSON-LD and `llms.txt` links plain.
 - A QR on a video end card or poster encodes the same share link with its own source, so a scan is still counted.
 - Without `utm_medium`, GA4 puts these visits under the default channel "Unassigned". Reading the "Session source" dimension is enough for a small team, and links stay short.
 
@@ -28,6 +29,9 @@ Four questions, four places to read them. None of them names a person: every too
 Built and checked in headless Chrome 2026-12-16 on a static site, not on a real phone:
 
 - One small script in `<head>` reads the UTM values, keeps them in `sessionStorage` and rewrites the store buttons, the install banner and the share page's jump. Fixed store links in the HTML stay as the fallback, so pages without UTM values do not change.
+- A ready script with these rules: [references/store-links.js](references/store-links.js). Set the two store URLs and the token. The page code that redirects or rewrites buttons asks `window.storeLinks` for the links (used on three static sites, same browser checks, 2026-12-16).
+- No `?.` or `??` in a script the share page's jump needs: an old Android browser skips the whole file, and the phone stays on the page.
+- The home page with no UTM values can count as the site's own source (`web_home`), so its installs do not land in "direct". Keep the share page plain.
 - The site's own buttons often link to the share page with their own source (`web_nav`, `web_hero`). Give them one prefix and never let that prefix replace an outside source, or the header button erases the channel.
 - A new outside link replaces the saved one. Check the saved value with the same rules as the URL: bad or old content must not reach a link.
 - The share page jumps to the store from an inline script, so the file that builds the links must load before it, with plain store links as the fallback when it fails to load.
