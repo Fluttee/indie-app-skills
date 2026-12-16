@@ -52,6 +52,7 @@ Checked against Apple's App Store Connect Analytics help on 2026-12-03:
 - A first-time download counts when it happens within 24 hours of using the link (Apple help page, read 2026-12-16).
 - Not verified: whether only users who share analytics with developers are counted (App Analytics data in general is opt-in). Expect smaller numbers than Play Console.
 - The App Store link in the share page must carry `ct` as well, or iOS installs from every channel land in "App Referrer" or "Web Referrer" without a campaign.
+- Safari's Smart App Banner is a separate path: without tokens its installs have no campaign, whatever the page's store links carry. Apple's help says to add `pt` and `ct` to it but not how. Developers on Apple's forum write `<meta name="apple-itunes-app" content="app-id=<id>, affiliate-data=pt=<token>&amp;ct=<campaign>&amp;mt=8">` (read 2026-12-16, not verified here; one of them saw no data).
 
 ## 3. Website visits
 
