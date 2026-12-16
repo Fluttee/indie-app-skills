@@ -31,6 +31,7 @@ gh release create v<version> --repo <owner>/<repo> \
   <App>-<version>-macos-universal.zip <App>-<version>-windows-x64.zip SHA256SUMS.txt
 ```
 
+- Files from a GitHub Actions run uploaded without the wrapping zip (the artifact is named `<App>-<version>-<os>-<arch>.zip` itself): `gh run download` unpacks the app's own zip into a folder and fails on a `.deb` ("not a valid zip file"). Get the original bytes with `gh api repos/<owner>/<repo>/actions/artifacts/<id>/zip > <name>`, then compare `shasum -a 256` with the `digest` from `gh api repos/<owner>/<repo>/actions/runs/<run>/artifacts` (checked 2026-12-16).
 - Unsigned or unnotarized builds: say in the notes that the first open warns and link the README's install steps. `SHA256SUMS.txt` lets users check a file (`shasum -a 256` on macOS, `Get-FileHash` in PowerShell).
 - Before uploading, list what the zip holds: the bundled asset folder (for example a `.env` in `flutter_assets`) must contain only values that are already public (URLs, anon keys, client IDs).
 

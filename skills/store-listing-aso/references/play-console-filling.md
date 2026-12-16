@@ -28,7 +28,7 @@ Checked 2026-12-13 on one-time products. Open the product's edit page, "Manage t
 
 ## New production release with a large AAB
 
-Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send an AAB (about 70 MB). The user drops the AAB into the release page. An upload made in another tab sits in the bundle library: on the release page use "Add from library" and pick the version code.
+Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send an AAB (about 70 MB). The user drops the AAB into the release page. An upload made in another tab sits in the bundle library: on the release page use "Add from library" and pick the version code. Release notes can be typed first, but "Save as draft" stays off until there is a release name, which Play fills in from the bundle: keep that tab open for the user's upload (seen 2026-12-16).
 
 - Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
 - Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
