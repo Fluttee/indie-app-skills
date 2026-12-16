@@ -5,7 +5,7 @@ description: Add a button that scrolls a long Flutter list back to its top witho
 
 # A back to top button over a list
 
-Checked 2026-12-16 with Flutter 3.50 in widget tests and by reading the SDK source. Not yet checked: the iOS status bar tap on a device.
+Checked 2026-12-16 with Flutter 3.50 in widget tests and on an iOS 27 simulator: the button, the status bar tap and a search that shortens the list.
 
 ## Follow notifications, not a new controller
 
