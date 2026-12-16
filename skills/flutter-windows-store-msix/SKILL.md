@@ -5,12 +5,12 @@ description: Package a Flutter Windows app as MSIX for the Microsoft Store with 
 
 # Flutter MSIX for the Microsoft Store
 
-Verified 2026-12-16 with `msix` 3.18.0, Flutter 3.50.1, runner `windows-2022`. Not verified yet: an upload to Partner Center.
+Verified 2026-12-17 with `msix` 3.18.0, Flutter 3.50.1, runner `windows-2022`. The package passes the upload check of Partner Center. Not verified yet: certification.
 
 ## Packaging
 
 - `msix` is a dev dependency, configured under `msix_config:` in `pubspec.yaml`. With `build_windows: false` it packs the build already in `runner\Release`
-- `dart run msix:create --store --identity-name ... --publisher "CN=..." --publisher-display-name ...`. All three are required with `--store` and come from Partner Center > Product > Product identity. They are not secrets: keep them as repository variables, with test values as fallback so CI packages before the store account exists
+- `dart run msix:create --store --identity-name ... --publisher "CN=..." --publisher-display-name ...`. All three are required with `--store` and come from Partner Center > Product > Product identity. They are not secrets. Before the store account exists, package with test values. After that, put them in `msix_config` (`store`, `identity_name`, `publisher`, `publisher_display_name`)
 - With `--store` the file is not signed. The store signs it
 - The version comes from `version:` in `pubspec.yaml` without the build number: `1.0.0+7` becomes `1.0.0.0`. The store wants the fourth number at 0 and a higher version for every upload, so raise `x.y.z`, not the build number
 - `capabilities: ''` gives only `runFullTrust`, which every Flutter app needs. Partner Center asks for the reason
@@ -28,3 +28,14 @@ This tests the manifest and the app with its package identity, not the signature
 
 - Files the app writes to `%APPDATA%` land in `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Roaming\...`
 - Seen once: with the app's company folder already in `%APPDATA%` from an earlier run of the plain `.exe`, the file was not there. Delete that folder before the test, and look in both places
+
+## Partner Center submission (seen 2026-12-17)
+
+- Reserve the name first (New product > MSIX or PWA app). Submit within three months or the name is lost. Non-ASCII letters are dropped from `Package/Identity/Name`, so copy it, never guess it
+- Upload the package before the listing: the listing languages come from the package
+- `runFullTrust` makes a privacy policy required and sets the personal information answer to "Yes", even when the app collects nothing. Properties turns "Incomplete" only after the package is uploaded. A URL or the policy text itself is accepted
+- The reason for `runFullTrust` goes in Submission options. Notes for the testers are on their own page, Additional Testing Information
+- The price list has fixed tiers. For another price, create a market group with one market, pick "Free-form price" and type it in the format of that currency (`49.000` for VND, `49000` is refused)
+- Age rating: answer for text too. Questions that only mention alcohol, drugs or blood count as "Reference", and still gave IARC 3+
+- A paid app shows "update your tax and payout information" until both profiles are filled in (Account settings > Payout and tax profile assignment, up to 48 hours to check). The account owner does this
+- Screenshots: add one file, wait until it is uploaded, then the next. Several at once keep only one
