@@ -1,6 +1,6 @@
 ---
 name: flutter-macos-app-name
-description: Give a Flutter macOS app a readable name (in the menu bar, Dock, Finder, About and the .app file) instead of the Dart package name like my_app. Covers PRODUCT_NAME in AppInfo.xcconfig, the Xcode project and scheme entries that must follow it, and how to build-check the result when `flutter build macos` stops on signing. Use when the macOS menu shows a snake_case name or when renaming the macOS app.
+description: Give a Flutter macOS app a readable name (in the menu bar, Dock, Finder, About and the .app file) instead of the Dart package name like my_app. Covers PRODUCT_NAME in AppInfo.xcconfig, the Xcode project and scheme entries that must follow it, and how to build-check the result when `flutter build macos` stops on signing. Also covers a window title that must differ from the app name. Use when the macOS menu shows a snake_case name, when renaming the macOS app, or when a window title set in Swift is ignored.
 ---
 
 # Flutter macOS app name
@@ -23,6 +23,19 @@ The template sets the name once, from the package name. Change it in every place
 3. `macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme`: every `BuildableName = "<App Name>.app"`.
 
 The bundle id (`PRODUCT_BUNDLE_IDENTIFIER`) stays as is: renaming the product does not move Keychain items, preferences or the sandbox container.
+
+## A window title that differs from the app name
+
+A title set in `MainFlutterWindow.awakeFromNib` does not stay: `FlutterAppDelegate.applicationWillFinishLaunching` sets the window title to the app name after it. Change it in `AppDelegate.swift`, after `super`:
+
+```swift
+override func applicationWillFinishLaunching(_ notification: Notification) {
+  super.applicationWillFinishLaunching(notification)
+  mainFlutterWindow?.title += " - <website>"
+}
+```
+
+Seen and fixed with Flutter 3.50.1 (2026-12-16), checked on the running release app. `MaterialApp.title` did not change the window title on macOS.
 
 ## Check
 
