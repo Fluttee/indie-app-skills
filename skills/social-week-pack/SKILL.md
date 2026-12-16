@@ -9,7 +9,7 @@ The agent prepares, the owner posts. One run per week makes everything the owner
 
 A project skill holds the app's own part (channels, UTM sources, copy library, asset generators, voice and rules). This skill holds the process, the queue format, the page and the posting notes.
 
-**Own schedule app instead of the page:** when the project skill names a schedule app of the owner's (one with an API to read a week back and a script that takes `week.json`), use its read-back in step 2 and its push in step 6, and skip every page step here. The `week.json` format and the planning rules stay the same. Do not run both: two places with ticks drift apart, and moving the ticks over later is manual work (seen 2026-12-15, after two weeks of running a page and an app side by side).
+**Own schedule app instead of the page:** when the project skill names a schedule app of the owner's (an API and a script that takes `week.json`, or MCP tools that read the calendar and add drafts), use its read-back in step 2 and its push in step 6, and skip every page step here. The planning rules stay the same. With MCP tools, plan each post straight in the app and write no `week.json`: a second copy of the week only drifts. Put what the owner does by hand (which group, the sound, the disclosure switch) in the post's note, and read the week back at the end to check every post is there once. Do not run both: two places with ticks drift apart, and moving the ticks over later is manual work (seen 2026-12-15, after two weeks of running a page and an app side by side).
 
 ## Run
 
