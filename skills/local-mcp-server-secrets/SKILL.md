@@ -1,6 +1,6 @@
 ---
 name: local-mcp-server-secrets
-description: Build a local (stdio) MCP server that uses a secret (API key, service token) from its own environment without letting the calling agent send that secret elsewhere. Covers binding the target host to the environment too, refusing other hosts and schemes, URL normalizing pitfalls, never following redirects (custom auth headers survive cross-origin redirects), and bounding tool arguments. Use when writing or reviewing an MCP tool that takes a URL, host or endpoint and calls it with a configured key, or when asked "is my MCP server safe with a service key".
+description: Build a local MCP server safely, over stdio with a secret (API key, service token) from its own environment, or over HTTP on 127.0.0.1 inside a desktop app, without letting the calling agent send a secret elsewhere or act past the person. Covers binding the target host to the environment too, refusing other hosts and schemes, URL normalizing pitfalls, never following redirects (custom auth headers survive cross-origin redirects), and bounding tool arguments. Use when writing or reviewing an MCP tool that takes a URL, host or endpoint and calls it with a configured key, or when asked "is my MCP server safe with a service key".
 ---
 
 # Local MCP server with a secret
@@ -19,6 +19,20 @@ Verified 2026-11-29 on a TypeScript stdio server (`@modelcontextprotocol/sdk` 1.
    - Browsers throw `TypeError: Failed to fetch` with no cause, the same as CORS or DNS failures. Give a general hint instead: an `http://` URL (not localhost) usually redirects to `https://`, and a custom domain may redirect too.
 5. **Bound list and string arguments in the schema** (`z.array(z.string().max(63)).max(200)`), so one call cannot fan out into thousands of requests with the key.
 6. **Return findings, not raw data**, when the key can read more than the agent needs (row values, tokens). The agent's context may be logged or sent on.
+
+## MCP over HTTP inside a desktop app
+
+Verified 2026-12-16 on an Electron app (Node 24) with `@modelcontextprotocol/server` 2.5.0, unit tests and a live Claude Code run.
+
+1. **SDK:** `createMcpHandler(factory).fetch(request)` takes a web `Request`, so it mounts on any web-standard router (Hono: `app.all('/mcp', (c) => handler.fetch(c.req.raw))`) with no Node adapter. It is stateless, serves clients of the 2025 protocol by default, and caps the body at 4 MiB. Dependencies are zod, OpenTelemetry API and the core package, far fewer than `@modelcontextprotocol/sdk` 1.x.
+2. **Any web page can call 127.0.0.1.** Check `Host` (DNS rebinding), refuse every request with an `Origin` header (agents send none), send no CORS headers, and require a Bearer token. Give the agent a token of its own, apart from any browser extension's, with a button to replace it.
+3. **What is missing is the guard.** If the agent must not publish, pay or send, make no such tool, and keep a test on the exact list of tool names. A live run asked to publish anyway answered that it had no tool for it.
+4. **Freeze what the person just approved.** When a job reads its content later than the click that started it, an agent edit in between changes what goes out. Refuse edits to anything a live job points at.
+5. **File paths from the agent:** absolute only, an allow list of types, `realpath` first and check the type again, because `photo.png` can be a link to a private key.
+6. **Same rules as the form.** Validate after the same trimming the app does, report limits in the read tools, and return what a draft still lacks, so the agent does not find out from the person later.
+7. **Partial updates:** say that only the given fields change, and refuse empty strings where they would wipe the person's text.
+
+Connect Claude Code: `claude mcp add --transport http --scope user <name> http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`. In `claude -p`, `--allowedTools` and `--disallowedTools` take every word after them: send the prompt on stdin.
 
 ## Tests to keep
 
