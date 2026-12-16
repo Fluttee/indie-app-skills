@@ -43,9 +43,36 @@ Row(
 - Long labels wrap inside 40% of the screen; `textAlign: TextAlign.end` keeps the wrapped lines on the right. For a `Column` of lines, use `crossAxisAlignment: CrossAxisAlignment.end`.
 - Pick the fraction so the title keeps room for a few characters at the largest text size.
 
+- In a shared row that may sit in a narrow card, take the fraction of the row with a `LayoutBuilder` (`constraints.maxWidth * 2 / 3`), not of the screen. Not inside `IntrinsicHeight`: a `LayoutBuilder` has no intrinsic size.
+
+## When the start of the row grows too
+
+With another inflexible child at the start that also grows with the text (a big figure, then `Expanded(label)`, then a chip), a cap can still overflow. Keep `Flexible` there and align inside it: the label keeps only its half, but nothing overflows and the chip reaches the edge.
+
+```dart
+Flexible(
+  child: Align(
+    alignment: AlignmentDirectional.centerEnd,
+    heightFactor: 1,
+    child: chip,
+  ),
+)
+```
+
 ## Test
 
-A widget test at a narrow width and large text catches the overflow; the gap needs a look on a screen (or a golden):
+The gap is easy to miss by eye when the label nearly fills its half. Compare right edges (checked 2026-12-16, Flutter 3.50):
+
+```dart
+expect(
+  tester.getTopRight(find.byType(Chip)).dx,
+  moreOrLessEquals(tester.getTopRight(find.byType(Row).first).dx),
+);
+```
+
+The test font is wide, so a long label can fill its half and this passes on the broken code too. Use a short label or a wider view, and run it once on the old code to see it fail.
+
+A widget test at a narrow width and large text catches the overflow:
 
 ```dart
 tester.view.physicalSize = const Size(360, 800);
