@@ -38,3 +38,18 @@ Checked 2026-11-20 with Flutter 3.50.0 on a GitHub-hosted `windows-2022` runner 
 - `gh run download` (gh 2.97) extracts such a `.zip` into a folder: use the REST call above to get the zip
 - `actions/download-artifact@v8` has `skip-decompress` to keep a downloaded zip as is; set it for a zip uploaded with `archive: false` (from its README; not run yet)
 - Keep `retention-days` short: a private repo on the Free plan has 500 MB of artifact storage
+
+## Smoke test: drive the built app with the keyboard
+
+Checked 2026-12-16 with Flutter 3.50.1 on `windows-2022`. The hosted runner has a real desktop (1024x768), so a step can start the `.exe`, press keys and save screenshots (`Graphics.CopyFromScreen`). The whole job took about 8 minutes.
+
+- First try: `WScript.Shell.AppActivate` plus `[System.Windows.Forms.SendKeys]::SendWait`. No key reached the Flutter window, and every screenshot was the same
+- What worked: P/Invoke `SetForegroundWindow` on `MainWindowHandle`, then `keybd_event` with the scan code from `MapVirtualKey(vk, 0)`, key down and key up, flag 1 (extended key) for the arrows. Both parts were changed at once, so which one was the cause is not proven
+- Stop the job when `GetForegroundWindow()` is not the app's window
+- "The app did not close" is not a pass: it stays green when no key arrives. Check something only the finished flow writes, such as a saved file in the app's data folder
+- `path_provider` puts that folder at `%APPDATA%\<CompanyName>\<ProductName>`, both from `windows/runner/Runner.rc`. Changing either one after a release hides the users' saved data
+- Upload the screenshots with `if: always()`, they explain a failed run
+
+## Check the runtime DLLs without Windows
+
+Read the import table (and the delay-load table) of every `.exe` and `.dll` in the downloaded folder, and list the `msvcp*`, `vcruntime*` and `concrt*` names that are not next to the executable. An app with about 10 plugins needed only `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll` (2026-12-16).

@@ -1,6 +1,6 @@
 ---
 name: flutter-windows-release-folder
-description: Ship a Flutter Windows app as the build folder (zip, no installer). Use when a Windows build must start on a PC without Visual Studio, when adding InstallRequiredSystemLibraries to windows/CMakeLists.txt, when a Release build fails in the install step, or when building the zip on GitHub Actions (runner label, minutes, zip separators, artifacts). Excludes MSIX, installers and code signing.
+description: Ship a Flutter Windows app as the build folder (zip, no installer). Use when a Windows build must start on a PC without Visual Studio, when adding InstallRequiredSystemLibraries to windows/CMakeLists.txt, when a Release build fails in the install step, or when building the zip on GitHub Actions (runner label, minutes, zip separators, artifacts, a keyboard smoke test with screenshots). Excludes MSIX, installers and code signing.
 ---
 
 # Flutter Windows release folder
@@ -52,3 +52,4 @@ install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
 - About 10 minutes a build for a mid-size app; the Flutter SDK cache was slower than a fresh install
 - Zip with `System32\tar.exe -a` for `/` in entry names; upload with `archive: false` so the artifact download is the zip itself
 - Details, testing a `workflow_dispatch` workflow from a branch, and what is not verified yet: `references/github-actions.md`
+- A step can open the built app, go through a flow with real key events and save screenshots. `SendKeys` did not reach the Flutter window: see the smoke test in the same file

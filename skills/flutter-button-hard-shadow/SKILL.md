@@ -95,6 +95,10 @@ DecoratedBox(
 
 A foreground decoration does not change the child's size, so nothing shifts. Seen on an iOS simulator with Flutter 3.50.1 (2026-12-10): thin outlines on a dark theme and white outlines on a light one appeared only after this change.
 
+## A focus ring hidden by backgroundBuilder
+
+An opaque box returned by `backgroundBuilder` covers the button's `side`. A focus ring set as `side` for `WidgetState.focused` then resolves correctly and never shows, so a test that only reads the style passes. Draw the ring in the builder: when `states` contains `focused`, wrap the background in a `DecoratedBox` with `position: DecorationPosition.foreground` and the border. Seen and fixed on macOS desktop with Flutter 3.50.1 (2026-12-16).
+
 ## Dark theme
 
 Checked 2026-11-30 on an Android phone (Pixel 7a) in system dark mode.
