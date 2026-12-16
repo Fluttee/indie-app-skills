@@ -56,6 +56,9 @@ Tagline example: `See who and what is using your Mac's RAM`.
 
 - Read the subreddit sidebar and recent mod posts first; rules change often. Example as observed in October 2026 (re-check before use): r/macapps moved most self-promotion into a monthly megathread with a Problem, Comparison, Pricing format unless the app meets trust or transparency criteria, and limited how often a developer may promote.
 - Use a verified-email account; new accounts posting links get auto-removed.
+- Check the account's karma before drafting, and build it with helpful comments weeks before the launch. Seen 2026-12-16 with a low-karma account: r/macapps removed the post and asked for 200+ karma, r/opensource refused it for low karma, and Reddit's own filter removed it in r/ShowYourApp. After a removal, stop posting links, message the mods once, and do not delete and repost.
+- Reddit blocked both the web fetch tool and the Chrome extension (2026-12-15), so ask the user to paste the sub's rules.
+- Lead with the maker's own story (what broke, on which machine) instead of a feature list, and state limits that the story makes readers assume away.
 - Title prefix like `[Dev]` where expected, disclose "I'm the developer", include site and source links, attach a screenshot or GIF.
 
 Format that fits the megathread style:
