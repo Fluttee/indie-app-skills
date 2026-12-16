@@ -18,19 +18,35 @@ Four questions, four places to read them. None of them names a person: every too
 
 - Give every channel one short source name: lowercase, digits and `_`, at most 32 characters (`fb_group`, `threads`, `youtube`, `web_qr`, `app_share`). Keep the list in the project's marketing doc and reuse it everywhere.
 - Put the tag on every link a post carries, not only the download link: blog and guide links get `?utm_source=<channel>` too, otherwise the web visit from that post is counted as direct (section 3).
-- Store links go through one share page on the site (for example `/app?utm_source=<channel>`). The page checks the value against `^[a-z0-9_]{1,32}$` and forwards it: Google Play as `&referrer=utm_source%3D<channel>`, App Store as `&ct=<channel>` with the account's `pt` (section 2). Details of the share page, App Links and in-app browsers are in `landing-page-seo` section 7 and `web-app-install-banner`.
+- Store links go through one share page on the site (for example `/app?utm_source=<channel>`). The page lowercases the value, checks it against `^[a-z0-9_.-]{1,32}$` (the dot matters: other sites tag links with names such as `chatgpt.com`) and forwards it: Google Play as `&referrer=utm_source%3D<channel>`, App Store as `&ct=<channel>` with the account's `pt` (section 2). Details of the share page, App Links and in-app browsers are in `landing-page-seo` section 7 and `web-app-install-banner`.
+- Keep the source for the whole visit, or a visitor who lands on a blog post and taps a store button later is counted as the site itself (section 1b).
 - A QR on a video end card or poster encodes the same share link with its own source, so a scan is still counted.
 - Without `utm_medium`, GA4 puts these visits under the default channel "Unassigned". Reading the "Session source" dimension is enough for a small team, and links stay short.
+
+## 1b. Keep the source while the visitor moves between pages
+
+Built and checked in headless Chrome 2026-12-16 on a static site, not on a real phone:
+
+- One small script in `<head>` reads the UTM values, keeps them in `sessionStorage` and rewrites the store buttons, the install banner and the share page's jump. Fixed store links in the HTML stay as the fallback, so pages without UTM values do not change.
+- The site's own buttons often link to the share page with their own source (`web_nav`, `web_hero`). Give them one prefix and never let that prefix replace an outside source, or the header button erases the channel.
+- A new outside link replaces the saved one. Check the saved value with the same rules as the URL: bad or old content must not reach a link.
+- The share page jumps to the store from an inline script, so the file that builds the links must load before it, with plain store links as the fallback when it fails to load.
+- An in-app browser's "copy link" and "open in Chrome" start a new session in another browser. Put the saved values on that link, and remove all `utm_*` of the current URL first so two links do not mix.
+- Play `referrer`: encode the whole query once (`encodeURIComponent('utm_source=a&utm_content=b')`).
+- Send a GA4 event on store taps with the source the link carries. Do not name the parameter `source`: use another name such as `link_source` and register it as an event-scoped custom dimension. Phones that jump from the share page leave before the tag loads, so this event misses them: count those in the stores.
 
 ## 2. App Store campaign links (iOS installs)
 
 Checked against Apple's App Store Connect Analytics help on 2026-12-03:
 
-- A campaign link is the App Store product URL plus `pt=<provider token>` and `ct=<campaign token>` (and `mt=8`). `pt` identifies the developer account and never changes. `ct` is the campaign, one per channel. A campaign token is at most 40 bytes.
-- The provider token appears only after generating a campaign link once in App Store Connect (App Analytics, Acquisition, Campaigns). There is no API for campaign links, so generate one by hand, copy `pt`, and build the other links in code.
+- A campaign link is the App Store product URL plus `pt=<provider token>` and `ct=<campaign token>` (and `mt=8`). `pt` identifies the developer account and is the same for all its campaigns, so an app transferred to another account needs the new account's `pt`. `ct` is the campaign, one per channel. A campaign token is at most 30 characters (help page and the counter in the dialog, 2026-12-16).
+- The provider token appears only after generating a campaign link once in App Store Connect (the app, Analytics, Acquisition, Campaigns, the + button). The link shows up while typing the name, nothing has to be saved. There is no API for campaign links, so generate one by hand, copy `pt`, and build the other links in code.
+- Both tokens are needed for a campaign to show, and only after at least 5 Apple accounts installed from it (dialog text, 2026-12-16).
+- The product URL with a country works too: `https://apps.apple.com/<country>/app/id<id>?pt=..&ct=..&mt=8` redirects to the full page and keeps `pt` and `ct`.
 - App Analytics reports impressions, product page views and downloads per `ct`. The link opens the viewer's own storefront whatever country the link names.
 - Smart App Banners and StoreKit product pages (SKOverlay, SKStoreProductViewController) can carry the same tokens. Apple's docs do not show the exact Smart App Banner meta format (open developer forum question, 2026), so test before relying on it.
-- Not verified: how long after the tap a download is still credited, and whether only users who share analytics with developers are counted (App Analytics data in general is opt-in). Expect smaller numbers than Play Console.
+- A first-time download counts when it happens within 24 hours of using the link (Apple help page, read 2026-12-16).
+- Not verified: whether only users who share analytics with developers are counted (App Analytics data in general is opt-in). Expect smaller numbers than Play Console.
 - The App Store link in the share page must carry `ct` as well, or iOS installs from every channel land in "App Referrer" or "Web Referrer" without a campaign.
 
 ## 3. Website visits
