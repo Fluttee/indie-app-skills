@@ -35,6 +35,18 @@ gh release create v<version> --repo <owner>/<repo> \
 - Unsigned or unnotarized builds: say in the notes that the first open warns and link the README's install steps. `SHA256SUMS.txt` lets users check a file (`shasum -a 256` on macOS, `Get-FileHash` in PowerShell).
 - Before uploading, list what the zip holds: the bundled asset folder (for example a `.env` in `flutter_assets`) must contain only values that are already public (URLs, anon keys, client IDs).
 
+## Homebrew tap (macOS)
+
+Set up and tested 2026-12-16 on a GitHub runner (`macos-15`, Homebrew 7.0.21) with a notarized zip.
+
+- Your own tap needs no review: a public repo `<owner>/homebrew-tap` with `Casks/<app>.rb`. Users run `brew install --cask <owner>/tap/<app>`, and the full name also trusts that one cask (Homebrew asks for trust on taps that are not official). Homebrew's own list weighs how known the app is: try it later
+- Worth it once people ask or Mac downloads grow: it makes installing easier, it does not bring users
+- Cask: `version`, `sha256`, `url` with `#{version}`, `livecheck` with `strategy :github_latest`, `depends_on macos: :<release>`, `app`, `uninstall quit: "<bundle id>"`, `zap trash:` with the sandbox container and Application Scripts folders
+- No step at a release: a daily workflow in the tap reads `releases/latest`, takes the zip's SHA-256 from the asset's `digest` in the API, rewrites both lines, tests, then pushes with `GITHUB_TOKEN`. GitHub turns schedules off in a public repo after 60 days without activity (GitHub docs, not seen here)
+- Test on the runner, not on a Mac where the app is in use: `uninstall quit:` quits it. Steps: `brew style`, `brew audit --cask --online`, install, `spctl --assess`, open, uninstall with `--zap`
+- `open` hangs on the runner: brew keeps the quarantine mark, so macOS waits for a click on Open. Run `xattr -dr com.apple.quarantine <app>` first, in the test only
+- App already there from the zip: `--adopt` takes over the same version, `--force` overwrites any. Both tested
+
 ## Issue forms
 
 - `.github/ISSUE_TEMPLATE/bug_report.yml` with required platform (dropdown, `multiple: true`), app version, device and system, steps, expected, actual. A `markdown` block on top: issues are public, never post a PIN, password, email or private copied text.
