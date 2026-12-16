@@ -104,6 +104,19 @@ When Pro changes rules on the server (matching, quotas, what other users see), t
 
 Webhooks need RevenueCat's paid Pro plan (docs and dashboard, checked 2026-11-30). On the free plan, use the REST sync in the same reference ("Without webhooks"): the app asks the server to read its purchases from `GET /v1/subscribers/{id}` and apply them. Ask the owner which one before building.
 
+### 4c. Tightening the free plan
+
+When users say Free is enough (done in one sync app, 2026-12-16; the effect on sales is not measured yet):
+
+- Pick the number from real use, not a round guess: read counts per account per day first. A limit above the heaviest user's best day changes nothing (a proposed 100 a day sat above a maximum of 87), and one every light user meets costs activation.
+- Count what opens the paywall before or with the change: one event with a `source` (card, locked item, each limit, settings). Without it, nobody knows which limit sells.
+- Find every plan that shares the row being lowered. A one-time plan that fell through to the free row would lose what it paid for: give it the number by name, and make the script that lowers the limit stop when that part is missing.
+- Order: ship the app that handles the limit, then lower it on the server. Older builds treat the refusal as a retryable error. Change the default and only rows still at the old default, so numbers set by hand stay.
+- A refused daily item must not wait in the upload queue: the queue would spend the next day's allowance before anything new. Keep it on the device, marked as not sent, with a Send by hand, and stop the rest of that flush before it uploads files for nothing.
+- Let a send by hand retry after the limit. A "same as the last copy" check otherwise answers "limit reached" to someone who just bought.
+- A lock on local items has to hold on every way in: list, multi-select and Select All, a separate picker window, the keyboard, a detail pane. In Flutter, `IgnorePointer` blocks taps only, not focus: add `ExcludeFocus`, or Return still acts on the row.
+- Lock, never delete, and keep Delete working on locked items.
+
 ### 5. Wire the keys
 
 - Public SDK keys (`goog_`, `appl_`) are safe in the binary and the repo.
