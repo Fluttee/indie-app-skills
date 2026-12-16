@@ -57,6 +57,16 @@ testWidgets('screenshots', (tester) async {
 
 `GoRouter.of(tester.element(find.byType(Scaffold).last)).go(path)` jumps to a page without tapping, so every screen gets its own shot. If a page is a lazy list, use `tester.scrollUntilVisible` then `ensureVisible` (see `flutter-widget-test-gotchas`).
 
+A first-run redirect (welcome pages, sign-in) sends every `go(path)` to the same page: the run passes and each PNG shows that page under another name (seen 2026-12-16). Start the sample data past it (its "done" flag already set in the in-memory store), and check the page before each shot:
+
+```dart
+final router = GoRouter.of(tester.element(find.byType(Scaffold).last))..go(path);
+await tester.pumpAndSettle();
+expect(router.state.uri.path, path);
+```
+
+For light and dark sets on an iOS simulator, run it twice with `xcrun simctl ui <device id> appearance light|dark` (the app must follow the system theme), then put the old value back. The shots have no status bar: the Flutter view does not hold it.
+
 ## Run
 
 ```bash
