@@ -35,6 +35,8 @@ The agent reads web pages, so plan for a page that steers it. Give each run a ra
 - text the person already wrote cannot be replaced, only empty fields filled;
 - fields that are used later without an approval cannot be written;
 - no file attachments, and a cap on how much one run may write.
+- calls of one run go one at a time: the agent sends tool calls in parallel, and each would pass a "max 5" check before any is counted;
+- what it picks from a list it picks by number, so it cannot save a link that was not in the list.
 
 ## Approve without a race
 
