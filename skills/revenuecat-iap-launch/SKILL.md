@@ -116,6 +116,7 @@ When users say Free is enough (done in one sync app, 2026-12-16; the effect on s
 - Let a send by hand retry after the limit. A "same as the last copy" check otherwise answers "limit reached" to someone who just bought.
 - A lock on local items has to hold on every way in: list, multi-select and Select All, a separate picker window, the keyboard, a detail pane. In Flutter, `IgnorePointer` blocks taps only, not focus: add `ExcludeFocus`, or Return still acts on the row.
 - Lock, never delete, and keep Delete working on locked items.
+- Make every plan number remote in the same build, or the next change waits for a store release again: what the server enforces in its limits row, what the app enforces or says (a history lock, "Up to N devices") in Remote Config, with the build's value as default and a range that rejects typos. Texts take the number as a placeholder with plurals. Firebase Remote Config has no Windows or Linux support in Flutter: those keep the build's value.
 
 ### 5. Wire the keys
 
