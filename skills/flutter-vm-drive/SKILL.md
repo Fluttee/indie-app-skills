@@ -158,6 +158,16 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 
 - Bring the app forward first (`osascript -e 'tell application "<App>" to activate'`), then click and capture with `screencapture -x -R<x>,<y>,<w>,<h> <file>.png`.
 - Captures are at Retina scale. When you resize them for reading, convert back: `screen = window origin + image px * (window width / image width)`.
+- **Keys go to the test app only** with `event.postToPid(pid)`, whatever app is in front. Post the modifier's own key down first, as `.flagsChanged` (Command is key 55, Control 59), then the key, then the modifier up. With only `flags` set on the key event, Flutter took `Cmd+Y` as a plain key. Only a global shortcut needs `post(tap: .cghidEventTap)`. Verified 2026-12-17, macOS 26, Flutter 3.50.1, release build.
+
+### A second copy beside the real app (verified 2026-12-17)
+
+To try a branch on a Mac where the real app runs, signed in, without touching its data:
+
+1. Write a temporary entry file that starts the screen with in-memory storage, made-up rows and a fake clipboard. A real clipboard write would reach the running app.
+2. `FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO flutter build macos --release -t <entry file>`: no signing, no App ID registered on the Apple team.
+3. Copy the `.app`, set another `CFBundleIdentifier` with PlistBuddy, sign the frameworks, then the app, ad hoc (`codesign -f -s - --entitlements <sandbox only>`). The sandbox gives it a container of its own. An ad-hoc copy has no Keychain group, so nothing may read the Keychain.
+4. After: delete the entry file, the copy, and the `.app` in `build/`, which still holds the fake start. The terminal may not delete `~/Library/Containers/<id>` ("Operation not permitted"): do that in Finder.
 
 ## 4. Screenshots
 
