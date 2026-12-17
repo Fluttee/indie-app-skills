@@ -68,13 +68,20 @@ void _onTimeUp() {
 
 ## A row menu by key and by click
 
-Checked 2026-12-17 with Flutter 3.50.1 in widget tests (macOS and Windows key sets), not yet in a real window.
+Checked 2026-12-17 with Flutter 3.50.1 in widget tests (macOS and Windows key sets), and in a real macOS window.
 
 - `SubmenuButton` opens on hover or focus, and a click on it then closes it again, so a click (or a test's tap) seems to do nothing. For a short list, swap the items of the same menu instead: a `MenuItemButton(closeOnActivate: false)` that sets a flag, and `menuChildren` built from it.
 - While the menu is open, let the screen's own `onKeyEvent` return `ignored`, or a letter or Return reaches both the menu and the list. Give focus back to the search field in the menu's `onClose`.
 - Keep the item the menu was opened on, not its index: a list that refreshes under an open menu moves the selection.
 - Return picks in the menu on key down, and the key still held then repeats into the list. Act on Return only when the event is not a `KeyRepeatEvent`.
 - An overlay toggled by a key (a preview over the list) must not turn on with no row to show, or the first Escape closes something nobody sees.
+
+## A row of filter chips
+
+Checked 2026-12-17 with Flutter 3.50.1 in widget tests.
+
+- To scroll the picked chip into view (`Scrollable.ensureVisible`), give each chip its own `GlobalKey`, kept in a map by filter. One key handed to whichever chip is picked rebuilds both chips as new elements, and the one just pressed loses keyboard focus.
+- A row that scrolls sideways cuts a chip at its edge, which reads as part of a fixed button beside it. Fade the edge that hides more (a `ShaderMask` that follows the scroll position).
 
 ## A window that is hidden and shown again
 
