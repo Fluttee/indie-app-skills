@@ -1,6 +1,6 @@
 ---
 name: flutter-slider-in-scroll-view
-description: Stop a Flutter Material Slider inside a vertical scroll view (a settings list) from changing its value when the user rests a finger on the track and then scrolls the page. Covers the cause (the tap recognizer's 100 ms press timeout), the one-line fix with `allowedInteraction`, the trade-off of each SliderInteraction mode, and a widget test that fails without the fix. Use when users report a slider value jumping while they scroll, or when placing a Slider in a ListView, CustomScrollView or settings page.
+description: Stop a Flutter Material Slider inside a vertical scroll view (a settings list) from changing its value when the user rests a finger on the track and then scrolls the page. Covers the cause (the tap recognizer's 100 ms press timeout), the one-line fix with `allowedInteraction`, the trade-off of each SliderInteraction mode, and a widget test that fails without the fix. Also covers a text size slider in a bottom sheet that moves away from the finger as the sheet grows. Use when users report a slider value jumping while they scroll, or when placing a Slider in a ListView, CustomScrollView, settings page or bottom sheet.
 ---
 
 # Slider in a scroll view: a held press then a scroll changes the value
@@ -72,3 +72,24 @@ expect(<saved value>, <value before>);
 - Without the fix the value changed (1.0 to 0.5 in the checked test). With `slideOnly` it stays.
 - Lifting the pointer while it still moves flings the scroll view, so a later `ensureVisible(slider)` can fail with `Bad state: No element`. Hold still before `up()`, and scroll back with `scrollUntilVisible(slider, -100)` before the next step.
 - A hold shorter than 100 ms does not reproduce the bug: keep the pump past `kPressTimeout`.
+
+## A text size slider in a bottom sheet
+
+Verified 2026-12-17 in a widget test and on an iOS 27 simulator.
+
+A bottom sheet is anchored to the bottom edge. When its slider changes the app's text scale, the sheet's own text grows too, the sheet gets taller, and the slider moves up, away from the finger dragging it. Keep the sheet at the text size it opened with, and let only the page behind it change:
+
+```dart
+final textScaler = MediaQuery.textScalerOf(context); // read once, on opening
+showModalBottomSheet<void>(
+  context: context,
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+    child: const <OptionsSheet>(),
+  ),
+);
+```
+
+- Theme changes still reach the open sheet, since the app's theme sits above the navigator.
+- Test it: drag to the end, then expect the slider's `getTopLeft(...).dy` to be unchanged and the page's `MediaQuery.textScalerOf` to have the new scale.
+- An app-wide setting placed in a sheet of session-only options needs its own group heading, so the user knows which ones stay.
