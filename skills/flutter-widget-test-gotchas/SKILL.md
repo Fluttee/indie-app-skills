@@ -1,6 +1,6 @@
 ---
 name: flutter-widget-test-gotchas
-description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, a pull to refresh that never fires, Hive writes that hang, a pending timer after navigation or from a staggered animation, a target hidden under a floating bar, a drag that loses its first step to onPanStart, modal sheets that Back closes or that overflow a short screen, and a finder index that changes when a Stack reorders its children. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
+description: Small Flutter widget-test traps that make a tap do nothing or a test time out. Covers a button that a ValueListenableBuilder enables one frame after enterText, taps below the fold, pumpAndSettle timing out on a spinner behind a dialog, Semantics labels that merge into one node, mocked EventChannel events that never arrive, a pull to refresh that never fires, Hive writes that hang, a pending timer after navigation or from a staggered animation, a target hidden under a floating bar, a drag that loses its first step to onPanStart, modal sheets that Back closes or that overflow a short screen, a finder index that changes when a Stack reorders its children, and an arrow key that resets the text typed with enterText. Use when a widget test taps a button and nothing happens, when pumpAndSettle times out with a dialog open, or when find.bySemanticsLabel finds one big label instead of each item, when a MockStreamHandler event does not reach the listener, or when a fling does not call RefreshIndicator.onRefresh.
 ---
 
 # Flutter widget-test gotchas
@@ -128,6 +128,18 @@ Checked 2026-12-10 with Flutter 3.50.1. A modal bottom sheet is at most 9/16 of 
 ## 16. `find.byType(X).at(i)` follows the paint order, which can change mid-gesture
 
 Checked 2026-12-10 with Flutter 3.50.1. A board that moves its picked tiles to the end of a `Stack` (so a picked tile's glow is not covered by the tiles painted after it; keyed children keep their state) also reorders `find.byType(TileFace)`. After the first touch, `at(1)` is another cell, and a drag aimed there silently misses. Read every target's position (`tester.getCenter`) before the gesture starts.
+
+## 17. An arrow key after `enterText` puts the old text back
+
+Checked 2026-12-17 with Flutter 3.50.1, with a bare `TextField` too. `tester.sendKeyEvent(LogicalKeyboardKey.arrowDown)` after `tester.enterText(field, 'new')` resets the field to the text it had before. It is the test, not the app. Leave the key out of a test that checks the typed text, or check arrow keys in a test of their own.
+
+## 18. Look at a widget without a device: render it to a PNG
+
+Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with a key, then `boundary.toImage(pixelRatio: 2)` and `toByteData(format: png)` inside `tester.runAsync`. Set `tester.view.physicalSize` to the real window.
+
+- Text shows as boxes until a real font is loaded (`FontLoader`, inside `runAsync`) **and** the theme names it: `textTheme.apply(fontFamily: ...)`, plus the text styles of the button and menu themes. Loading a file under the name `Roboto` alone changed nothing when the theme had no family.
+- Load the icon font as `packages/<package>/<family>`.
+- Good for spotting a hint that drops out in a longer language. It does not replace a look at the real window: shadows are drawn as solid borders, and the font is not the system's.
 
 ## More
 

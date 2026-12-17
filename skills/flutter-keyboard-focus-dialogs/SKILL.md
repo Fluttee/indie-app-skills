@@ -1,6 +1,6 @@
 ---
 name: flutter-keyboard-focus-dialogs
-description: Make a Flutter flow work with the keyboard alone on desktop (type, Enter, Enter) and keep its confirm dialogs safe. Covers focusing a button that the same tap enables (a disabled button refuses focus), Enter and Space on the focused button, putting first focus on the safe choice, what Esc and the Android back button return from a dialog, closing your own open dialog (and only it, even under another one) when a timer or event ends the flow, and a text field drawn as tall as the boxes beside it (a dense TextField stays one line tall, and the app theme draws its own border inside). Use when Enter does nothing after a step enables the next button, a confirm dialog submits on a stray Enter, a timed screen leaves a stale dialog on top, or a field looks shorter than its neighbours.
+description: Make a Flutter flow work with the keyboard alone on desktop (type, Enter, Enter) and keep its confirm dialogs safe. Covers focusing a button that the same tap enables (a disabled button refuses focus), Enter and Space on the focused button, putting first focus on the safe choice, what Esc and the Android back button return from a dialog, closing your own open dialog (and only it, even under another one) when a timer or event ends the flow, a row menu (MenuAnchor) that works by key and by click, a reused window that keeps the last session's dialogs, and a text field drawn as tall as the boxes beside it (a dense TextField stays one line tall, and the app theme draws its own border inside). Use when Enter does nothing after a step enables the next button, a confirm dialog submits on a stray Enter, a timed screen leaves a stale dialog on top, a SubmenuButton closes when clicked, or a field looks shorter than its neighbours.
 ---
 
 # Keyboard flow, focus and dialogs
@@ -65,6 +65,20 @@ void _onTimeUp() {
 - `isActive` is false once the route is popping (from source: `_RouteEntry.isPresent` ends at `remove`), so a dialog the user is already closing is left alone.
 - Keep the route in a local of each call, not a field: a dialog still animating out rebuilds and would write its old route back into a shared field after `finally` ran.
 - Do not reuse a flag such as "exit dialog visible" that stays true while that dialog's own "Submit" button runs: the time-up path would then close the wrong thing.
+
+## A row menu by key and by click
+
+Checked 2026-12-17 with Flutter 3.50.1 in widget tests (macOS and Windows key sets), not yet in a real window.
+
+- `SubmenuButton` opens on hover or focus, and a click on it then closes it again, so a click (or a test's tap) seems to do nothing. For a short list, swap the items of the same menu instead: a `MenuItemButton(closeOnActivate: false)` that sets a flag, and `menuChildren` built from it.
+- While the menu is open, let the screen's own `onKeyEvent` return `ignored`, or a letter or Return reaches both the menu and the list. Give focus back to the search field in the menu's `onClose`.
+- Keep the item the menu was opened on, not its index: a list that refreshes under an open menu moves the selection.
+- Return picks in the menu on key down, and the key still held then repeats into the list. Act on Return only when the event is not a `KeyRepeatEvent`.
+- An overlay toggled by a key (a preview over the list) must not turn on with no row to show, or the first Escape closes something nobody sees.
+
+## A window that is hidden and shown again
+
+A picker or palette that reuses one window and one `MaterialApp` keeps its `Navigator`, so a dialog left open shows again the next time. Give each opening its own `GlobalKey<NavigatorState>` as `navigatorKey`: the old navigator goes with its dialogs. Checked 2026-12-17 in widget tests.
 
 ## A field as tall as its neighbours
 
