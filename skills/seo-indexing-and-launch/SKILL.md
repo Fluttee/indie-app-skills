@@ -80,6 +80,8 @@ Details and templates: [references/distribution.md](references/distribution.md).
 
 Write per-platform drafts that are honest, specific and match each community's rules: limits, required tags, self-promotion rules, "I'm the developer" disclosure, known caveats (not notarized, pre-release). Mark every technical claim the agent did not verify in code. The user posts them.
 
+Propose the day and the hour with every draft, with the reason: how the site closes its ranks, and when the audience (not the maker) is online. See "When to post" in [references/distribution.md](references/distribution.md). Do this before filling a form, since some forms keep no draft.
+
 ## Evidence rules
 
 - Every ranking or competition claim links to the search results or pages seen, with the date. Results differ by country, language and personalization.

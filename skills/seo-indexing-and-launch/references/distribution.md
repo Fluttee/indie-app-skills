@@ -42,6 +42,32 @@ Which lists take what (rules read 2026-12-17, read them again before a PR):
 | 0PandaDEV/awesome-windows | Some exceptions for paid apps | 100 stars in the README, 50 in `CONTRIBUTING.md`. No AI-made PRs |
 | luong-komorebi/Awesome-Linux-Software | | Archived |
 
+## When to post
+
+Settle the day and the hour before filling any form. Two questions, in this order:
+
+1. **How does the place rank?** Read its ranking page: what closes the day, week and month, whether points add up or are saved once, when an approved post goes live, whether a date can be picked. Two pages of one site can disagree: pick a date that is right for both.
+2. **Who should see it, and when are they free?** Name the audience and its time zone, not the maker's. Then check that the maker can answer comments for the first hours.
+
+| Place | What is known | Source |
+|---|---|---|
+| Unikorn | Live at midnight Vietnam time after approval, no date to pick. Launch on a Monday: send on Sunday, and allow a day if a person has to review it | Its ranking and maker pages, 2026-12-17 (details below) |
+| Product Hunt | A launch runs from 12:01 AM to midnight Pacific. It can be scheduled 1 to 30 days ahead. They say no weekday is best: take a day you can be there for the first hours, and avoid holidays in your main market | Its help center, 2026-12-17 |
+| Show HN | Studies disagree. Two larger ones favor weekends, Sunday most | Blog analyses, 2026-12-17, a hint only |
+| Facebook, Vietnam | Noon break (11:00 to 13:00) and evening (19:00 to 22:00) are named most | Shop and agency blogs, no Meta data, a hint only |
+| Directories with a review queue (AlternativeTo, awesome lists) | The day does not matter: send when ready | |
+
+Starting points per audience. These are reasoning, not measured: replace them with the channel's own numbers (Insights, installs per UTM source) once there are some.
+
+| Audience | Try first | Avoid |
+|---|---|---|
+| Office workers, developers, makers | Weekdays: start of work, noon break | Weekends, long holidays |
+| Students | Evenings and weekends, before the exam or the school period starts | Exam days |
+| Families, general consumers | Evenings and weekends | Work hours |
+| People in another country | Their morning, in their time zone (check daylight saving) | The maker's own convenient hour when it is their night |
+
+Write the chosen day, hour, time zone and the reason next to the listing copy. After the launch, add the result (points, rank, installs), so the next launch has real numbers.
+
 ## AlternativeTo
 
 Open the pages of 2 or 3 known competitors, "Suggest alternative", add the app: name, website, license (Free, Open Source), platforms, tags (category words people search), a description that says what it does differently.
@@ -105,8 +131,12 @@ Vietnamese product directory: Unikorn (<https://unikorn.vn/products/new>), for t
 
 - Step 1: "Sản phẩm của tôi" or "Đề cử sản phẩm" (cannot change after submit). Enter the site URL and click "Kiểm tra" to fill the name, slug and slogan from the page meta, then rewrite them. Logo square, max 5 MB, 256x256 recommended. Name max 40, slogan max 70 and must not repeat the name. One category from a two-level list (a macOS utility fits "Tiện ích / Tối ưu hệ thống"). Description 500 to 4000 characters, answering: what it is, the problem, 3 to 5 features, who it is for, how to start (platform, install steps), how it differs. Up to 6 images, the first is the cover; 16:9 frames from a promo video work well. Name, slogan, URL and slug changes later need admin review; logo, images, tags and description do not.
 - The description is a rich text editor: typing `1. ` starts a numbered list, so type only the first number. Text like `name.app` turns into a link to that domain, so write "app <Name>" instead.
-- Step 2: video is YouTube only. Color is a fixed swatch. Pricing: Miễn phí, Freemium, Trả phí, Mã nguồn mở, Doanh nghiệp. Technologies come from a fixed list (Swift and SwiftUI exist, AppKit did not). Tags max 5: typing shows matches and Enter picks the first match, not the typed text; click the match, or click "Tạo tag" for a new one. The GitHub field may hold a `https://github.com/` prefix, clear it before typing. "Liên kết khác" takes name plus URL pairs (download page, stores).
+- Step 2: video is YouTube only. Color is a fixed swatch. Pricing: Miễn phí, Freemium, Trả phí, Mã nguồn mở, Doanh nghiệp. Technologies come from a fixed list (Swift and SwiftUI exist, AppKit did not). Tags max 5: typing shows matches with how many products use each; click the match, or click "Tạo tag" for a new one. Enter is not reliable: it took the first match on 2026-12-10 and added nothing on 2026-12-17. The GitHub field may be filled in from the site's links (a `releases/latest` page was seen) or hold a `https://github.com/` prefix: clear it before typing. "Liên kết khác" takes name plus URL pairs (download page, stores).
 - Step 3: a Cloudflare Turnstile check and "Gửi sản phẩm", which accepts the terms. Leave that click to the maker.
+- No draft is kept: leaving the page loses everything (it happened on 2026-12-17). Keep the copy in the repo, and fill the form only on the day it will be sent.
+- Ranking (read 2026-12-17): `/ranking` says day, week and month boards all use the points saved at 00:05 after the launch day, the week closing on Monday morning and the month on the 1st. The note on the leaderboard says points earned inside the period. A product launched on a Saturday had 32 points, 2nd of the day and 16th of the week. The week's first had 64 and looked like a Sunday launch, which fits the launch-day rule. So the launch day itself matters most: be there, answer comments (they give points), share the link in the morning.
+- Claps from an account under 24 hours old add their points only after those 24 hours.
+- A maker with an approved product can connect an AI agent over MCP and submit the next product that way (Account settings, Advanced, Connected apps). Not tried yet.
 - After launch the dashboard has an AI review score, feedback, roadmap and updates tabs.
 
 App ranking site: StoicRank (<https://stoicrank.com/submit>), checked 2026-12-11. Low value for a local-language consumer app: its audience is makers, and the "Visit site" button goes through its own `/out/` redirect, so it is not a direct backlink. Submit once for presence, do not chase its score.
