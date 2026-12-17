@@ -46,4 +46,16 @@ Then pass `STORE_SIGN_IDENTITY="Apple Development" STORE_TEAM=<team id>` to the 
 - Screenshots: 1280x800, 1440x900, 2560x1600 or 2880x1800. Upload one at a time to keep the order
 - If the developer also has a free iPhone app on the same subject, look at Pricing and Availability > "iPhone and iPad Apps on Apple Silicon Macs": it is on by default, so Mac users can get the free app next to the paid one. The owner decides
 - The age rating counts references too: a few questions on alcohol law and first aid gave 13+
+- First submission: attach a demo video and the Guideline 2.1 answers before Submit for Review, see `store-listing-aso/references/app-store-first-release.md`
 - Publishing the App Privacy answers and the review contact details are left to the account owner
+
+## Demo video for App Review, recorded on the Mac
+
+Checked 2026-12-17 on macOS 26.6, ffmpeg. Record the archived app, the same build as the upload.
+
+- `ffmpeg -nostdin -f avfoundation -framerate 30 -pixel_format nv12 -capture_cursor 1 -i "Capture screen <n>:none" -vf "crop=w:h:x:y" -c:v h264_videotoolbox -b:v 12M raw.mp4`, stopped with `kill -INT`, gives a clean file with the mouse cursor. The crop is in pixels from the corner of that screen, window positions are in points: multiply by the scale
+- `screencapture -v` did not work in a script: SIGINT threw the recording away, input on stdin did not stop it, and `-V 150` gave a 302 s file
+- In a bash script, background jobs ignore SIGINT unless `set -m` is on
+- Put a plain borderless window behind the app before it launches, so the crop shows no part of the desktop
+- Buttons pressed through the Accessibility API show no cursor. For a video people can follow, read the button's position there and post real mouse events (`CGEvent`), gliding over about 0.7 s. Keys can go to the app alone with `postToPid`
+- Ask the owner first: the mouse and the front of the screen are taken for the whole recording

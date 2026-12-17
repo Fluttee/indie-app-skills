@@ -55,6 +55,10 @@ How:
 3. On the first line of Notes: the unlock step if any (for example "PIN: 123456"). Then the video link with one line saying what it shows, then the answers to the 2.1 questions below.
 4. Read Notes back after saving (see "Filling the page through browser automation").
 
+Forgot it and the version is already Waiting for Review? Notes and Attachment can still be changed without leaving the queue (seen 2026-12-17 on a Mac app: both saved, status stayed Waiting for Review). Choosing the file saves it at once and puts the old Notes text back: attach first, then write Notes, Save, reload and read back.
+
+A Mac app can be recorded by the agent on the Mac itself: see flutter-mac-app-store-release.
+
 Not checked yet: whether a review with the link up front passes without a 2.1 question. Write it down here after the next first submission.
 
 ## Guideline 2.1 "Information Needed" on a first submission
