@@ -54,6 +54,18 @@ Checked against Apple's App Store Connect Analytics help on 2026-12-03:
 - The App Store link in the share page must carry `ct` as well, or iOS installs from every channel land in "App Referrer" or "Web Referrer" without a campaign.
 - Safari's Smart App Banner is a separate path: without tokens its installs have no campaign, whatever the page's store links carry. Apple's help says to add `pt` and `ct` to it but not how. Developers on Apple's forum write `<meta name="apple-itunes-app" content="app-id=<id>, affiliate-data=pt=<token>&amp;ct=<campaign>&amp;mt=8">` (read 2026-12-16, not verified here; one of them saw no data).
 
+### Read them by code: Analytics Reports API
+
+Apple's docs, read 2026-12-17. The reader was built and tested on made-up files only: check report names and the file format on the first real one.
+
+- The sales reports API has no source, so this is the only API with one. It needs turning on once per app: `POST /v1/analyticsReportRequests` with `accessType: ONGOING` and an **Admin** key. Make the key, run the call, revoke it. Admin, Sales and Reports and Finance keys can read the reports.
+- The first report comes 1 to 2 days later. A request nobody reads stops (`stoppedDueToInactivity`) and must be made again. `ONE_TIME_SNAPSHOT` gives older days.
+- Path: app, `analyticsReportRequests`, `reports`, `instances` (one per `processingDate`), `segments` (signed links that live 5 minutes: do not send the API token to them).
+- A newer instance replaces the days it holds. Adding instances together counts twice. Daily numbers are complete after 2 days.
+- `Source Type` (App Store search, browse, app referrer, web referrer) is in the Standard downloads report. `Campaign` is only in the Detailed one, which leaves out values under 5 users and adds small noise, so read campaigns by week, not by day.
+- Count `First-time download` rows only, and keep the result apart from GA4 new users and sales units: three different counts.
+- The docs do not state the report's exact name, the separator or the date format. Find columns by header name and fail with the header in the message when one is missing.
+
 ## 3. Website visits
 
 ### Cloudflare Web Analytics (read first)
