@@ -5,7 +5,7 @@ description: Build a Manifest V3 browser extension for Chrome and Firefox that s
 
 # Browser extension (MV3) for an app with Supabase and E2EE
 
-Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, TypeScript 5, Vitest 5, Playwright's Chromium (`chromium` channel, headless) against a hosted Supabase project. Firefox 162's popup panel checked 2026-12-14; AMO submission done the same day (review not back yet). Chrome Web Store not yet.
+Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, TypeScript 5, Vitest 5, Playwright's Chromium (`chromium` channel, headless) against a hosted Supabase project. Firefox 162's popup panel checked 2026-12-14; AMO and Edge Add-ons both approved (2026-12-17 and 2026-12-14). Chrome Web Store not yet.
 
 ## Activation triggers
 
@@ -18,7 +18,7 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - Plasmo: last release 2025-05 when checked. CRXJS: a Vite plugin, Chrome first.
 - Import from subpaths in WXT 0.21: `import { browser } from 'wxt/browser'`, `import { defineBackground } from 'wxt/utils/define-background'`.
 - Env values at build time: `vite: () => ({ envDir: '..', envPrefix: ['WXT_', '<PREFIX>_'] })` reads the app's `.env` at the repo root and exposes only those prefixes. Only public values (project URL, anon key) belong there.
-- Firefox needs `browser_specific_settings.gecko.id` and `data_collection_permissions` (`{ required: ['none'] }` when nothing is collected). That key is read from Firefox 140 and Firefox for Android 142, so set `strict_min_version: '140.0'` and `gecko_android.strict_min_version: '142.0'`, or `web-ext lint` warns (checked 2026-12-14). Run `npx web-ext lint -s <firefox build>` before a submission: it is the linter AMO runs.
+- Firefox needs `browser_specific_settings.gecko.id` and `data_collection_permissions` (`{ required: ['none'] }` when nothing is collected). That key is read from Firefox 140 and Firefox for Android 142, so set `strict_min_version: '140.0'` and `gecko_android.strict_min_version: '142.0'`, or `web-ext lint` warns (checked 2026-12-14). But `gecko_android` in the manifest makes AMO offer the extension on Firefox for Android, even with that box unticked at upload (seen on the live listing, 2026-12-17). For desktop only, leave `gecko_android` out and accept the one lint warning (`KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION`); AMO's upload then has the Android box unticked by itself. Run `npx web-ext lint -s <firefox build>` before a submission: it is the linter AMO runs.
 
 ## 2. Architecture
 
@@ -27,6 +27,7 @@ Checked 2026-12-14 with WXT 0.21.5 (Vite 8), `@supabase/supabase-js` 2.120, Type
 - `onMessage`: call `sendResponse` and `return true`; Chrome and Firefox both take it. Check `sender.id === browser.runtime.id`.
 - Register listeners synchronously inside `defineBackground`. Create context menus in `runtime.onInstalled` after `contextMenus.removeAll()`.
 - Do not cache a rejected promise for the lazy service: reset it in `.catch`, or every later message fails until the worker restarts.
+- **Draw something in the popup before the first `await`** (a spinner). A popup with an empty body has no size, so while the worker wakes on a busy machine a click looks dead: "I click and nothing happens", with no error anywhere (reported on a store build, 2026-12-14). Check it with a stub `chrome` whose `sendMessage` answers after 2 s.
 - `setTimeout` in the worker is fine for a few seconds (badge reset); clear the previous timer.
 - **The popup is a new page each open**, and the worker sleeps after about 30 s idle, so an in-memory cache in either is gone by the next open. To open on the last list at once: the background keeps the last screen state and the opened items in `chrome.storage.session` (memory only, extension contexts only, cleared when the browser quits or the extension reloads; Chrome quota 10 MB, so catch a failed `set`), tagged with the user id and key id. The popup sends the checked request and the cache read at the same time, draws the cache, then replaces only what differs and reloads the list quietly (keep the scroll). Clear it wherever the key is dropped, and bump a counter there so a read begun before a sign-out does not write it back (checked 2026-12-14).
 
@@ -90,6 +91,8 @@ Done 2026-12-14 with an existing Mozilla account:
 - Steps in order: distribution agreement (the owner accepts) → "On this site" → upload the zip (it runs the same linter as `web-ext lint`; untick Firefox for Android when `gecko_android` is set only for the linter and the extension was not tried there) → Describe page (summary, description with some Markdown, up to 3 categories: there is no Productivity, so "doesn't fit" = Other; a license; "has a privacy policy" asks for the **full text**, not a URL; notes to reviewer) → Submit Version → **then** "Do you need to submit source code?" (Yes for a Vite/WXT bundle, upload `wxt zip`'s `*-sources.zip`; build steps go in the notes) → done.
 - AMO does not take the icon from the package: upload the 128 px icon, the screenshots and captions, and the homepage on Manage Listing (Edit Product Page) after submitting.
 - The review account goes in the reviewer notes, typed by the owner. Public build-time values (project URL, anon key) can go there too: they are in the package already.
+- Review: an automated approval came 3 days after the submission ("tentatively approved", a person may review later). `https://addons.mozilla.org/api/v5/addons/addon/<slug>/` answers 401 until it is public, then gives the version and `compatibility` (checked 2026-12-17).
+- An update: `/developers/addon/<slug>/versions/submit/`, the zip, release notes, reviewer notes, Submit Version, then the sources zip again. The notes field starts empty: point to the older version's notes for the test account and build steps.
 
 ## 6d. Edge Add-ons (Partner Center) submission
 
@@ -99,6 +102,8 @@ Done 2026-12-14 with a new Individual developer account (free):
 - Steps: Packages → Availability → Properties (category, website, support URL) → Privacy (single purpose, a reason per permission and host, remote code, data types, privacy URL; the owner ticks the certifications) → Store listings → Publish (certification notes: the review account, typed by the owner).
 - Store listings lists one row per `_locales` folder; each needs its own description and logo (300 × 300, min 128), or remove the row. Screenshots 1280 × 800 or 640 × 400, small promo tile 440 × 280, search terms up to 7. Fields sit in shadow DOM.
 - Publish stays disabled while the account is unverified, and also while the Store listings step shows a grey "Step Incomplete" icon even when every row says Complete: after removing rows, open the remaining listing and save it again.
+- Review took less than a day, for the first version and for an update it was live within 3 days (2026-12-14 to 17). An update: Update on Extension overview, Replace the zip, Continue, Publish; the certification notes start empty and are required again. The live version: `https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/<crx id>`.
+- The installed store copy is in `<Edge profile>/Extensions/<crx id>/<version>_0`: diff it with the build to rule the store out. Edge re-encodes images and locale files, adds `key` and `update_url`, and leaves the code as is.
 
 ## 6e. Filling another site's upload form (attach a file, paste text)
 
@@ -128,7 +133,7 @@ Checked 2026-12-16 on the real sites in a signed-in Chrome (the reading code run
 - Chrome for Testing (Playwright's cache, `chromium-<rev>/chrome-mac-arm64/Google Chrome for Testing.app`) takes `--load-extension` with `--headless=new` (checked build 1259). It can be driven without the Playwright package: `--remote-debugging-port`, then `GET /json/list` for the `service_worker` and `page` targets and `Runtime.evaluate` (`awaitPromise`, `returnByValue`) over Node 22's global `WebSocket`. The port opens a moment after launch: retry the first request.
 - In the service worker, `tabs.query()` returns tabs without `url` unless the extension has `tabs` or a host permission for that page: do not filter by `url` in a test.
 
-- Branded Chrome no longer takes `--load-extension`. Playwright's Chromium does: `chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, args: ['--disable-extensions-except=<out>', '--load-extension=<out>'] })`, then the id from the service worker URL, then `page.goto('chrome-extension://<id>/popup.html')`.
+- Branded Chrome no longer takes `--load-extension`; branded Edge 159 still does (Playwright `channel: 'msedge'`, headed, checked 2026-12-14). Playwright's Chromium does: `chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, args: ['--disable-extensions-except=<out>', '--load-extension=<out>'] })`, then the id from the service worker URL, then `page.goto('chrome-extension://<id>/popup.html')`.
 - `context.grantPermissions(['clipboard-read'], { origin: 'chrome-extension://…' })` fails ("opaque origins"); the extension's own permissions are enough.
 - Keep the server behind an interface and test the service with a fake; check the crypto against the app's shared vectors, including PIN to key cases.
 - Real account steps read the credentials from env vars, never from the repo.
