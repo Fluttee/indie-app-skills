@@ -11,10 +11,10 @@ gh repo edit owner/repo --homepage https://app.example.dev --add-topic menu-bar-
 - README: a "Website: https://app.example.dev" line near the top, on every branch that shows a README.
 - Profile README, X or Bluesky bio, blog.
 
-## Awesome lists (open-source apps)
+## Awesome lists
 
 Process:
-1. Read `CONTRIBUTING.md`, the PR template, and 3 recently merged PRs (title style, placement, badges).
+1. Read `CONTRIBUTING.md` (root, `.github/` or `docs/`), the PR template, the README's own criteria, and 3 recently merged PRs (title style, placement, badges).
 2. Check eligibility (license, English README, recent commit, category).
 3. Fork, branch `add-<app>`, edit exactly what the guide says, validate (JSON parse, alphabetical order, no trailing spaces, URLs return 200).
 4. One app per PR, fill the template completely, follow the user's attribution rule for commits and PR text.
@@ -24,16 +24,36 @@ Two lists seen, two different formats:
 
 | | serhii-londar/open-source-mac-os-apps | jaywcjlove/awesome-mac |
 |---|---|---|
-| File | only `applications.json` (README is generated) | `README.md` plus `README-zh.md`, `README-ja.md`, `README-ko.md` |
+| File | only `applications.json` (README is generated) | `README.md` plus `README-zh.md`, `README-ja.md`, `README-ko.md`, `README-pt.md` (5 files, checked 2026-12-17) |
 | Placement | append to the end of `applications` | correct section, alphabetical (localized files may already be out of order: follow local order) |
-| Entry | `title`, `short_description`, `categories`, `repo_url`, `icon_url`, `screenshots`, `official_site`, `languages` | `* [Name](site) - One sentence. [![Open-Source Software][OSS Icon]](repo) ![Freeware][Freeware Icon] ![Native App][Native Icon]` |
+| Entry | `title`, `short_description`, `categories`, `repo_url`, `icon_url`, `screenshots`, `official_site`, `languages` | `* [Name](site) - One sentence. [![][OSS]](repo) ![][FREE] ![][NAT]` (short icon names, checked 2026-12-17) |
 | Speed | days to weeks | often 1 to 2 days |
 
 Use URLs on the site domain for icon and screenshot when the default branch lacks them; they also link back to the site.
 
+Which lists take what (rules read 2026-12-17, read them again before a PR):
+
+| List | Closed source | Other limits |
+|---|---|---|
+| jaywcjlove/awesome-mac | Yes (no OSS icon; leave out the Freeware icon for a freemium app) | Rules and PR template are in `docs/`. AI-assisted PRs are allowed |
+| iCHAIT/awesome-macOS | Not forbidden, a commercial app needs a free trial | No Electron. The 12 latest closed PRs were all refused |
+| serhii-londar/open-source-mac-os-apps | No | |
+| Lissy93/awesome-privacy | No | First stable release older than 4 months, text written by a human |
+| 0PandaDEV/awesome-windows | Some exceptions for paid apps | 100 stars in the README, 50 in `CONTRIBUTING.md`. No AI-made PRs |
+| luong-komorebi/Awesome-Linux-Software | | Archived |
+
 ## AlternativeTo
 
 Open the pages of 2 or 3 known competitors, "Suggest alternative", add the app: name, website, license (Free, Open Source), platforms, tags (category words people search), a description that says what it does differently.
+
+The form and its rules (filled and sent 2026-12-17):
+- No links, emails or phone numbers in the description, no UTM tags on the website link. "Source URL" only shows for Open source or Source available.
+- List every platform the app really ships on, browser extensions and Homebrew included: each has its own link or note field. Check the live stores, not old notes. The package manager fields are checked against the official catalogues, so a cask in your own tap goes in the platform note.
+- Prices are whole dollars. Features come from tags and checkboxes.
+- Video: a YouTube link only. An unlisted one is accepted by the form.
+- "Application Icon is required" can stay on screen after the icon is uploaded. It did not block the submit.
+- The page after the submit asks for alternatives. Do not skip it: the site says an app with none is almost invisible. Pick the apps that do the same job (about 25 worked), the discontinued ones too, and leave out the loosely related ones.
+- The free queue holds several thousand apps with no promised date. Paid priority is usually 1 to 2 business days. Only the submitter sees the page until it is approved.
 
 ## Product Hunt
 
