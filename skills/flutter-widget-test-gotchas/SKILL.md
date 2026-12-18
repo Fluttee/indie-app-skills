@@ -139,6 +139,8 @@ Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with
 
 - Text shows as boxes until a real font is loaded (`FontLoader`, inside `runAsync`) **and** the theme names it: `textTheme.apply(fontFamily: ...)`, plus the text styles of the button and menu themes. Loading a file under the name `Roboto` alone changed nothing when the theme had no family.
 - Load the icon font as `packages/<package>/<family>`.
+- A monospace style that names system fonts (`Menlo`, `Consolas`, `monospace`) stays boxes too: no system font exists in a test. Load a mono font file under that family, or leave code out of the sample data (2026-12-18).
+- A whole app screen renders the same way, for a store or landing picture with made-up data: reuse the screen test's fake view models and provider overrides (import them by relative path from a script outside `test/`, so the suite skips it), and pass the app's own theme with the font applied. Checked 2026-12-18 with Flutter 3.50.1 on a phone Home screen at 402x874, 3x.
 - Good for spotting a hint that drops out in a longer language. It does not replace a look at the real window: shadows are drawn as solid borders, and the font is not the system's.
 
 ## More

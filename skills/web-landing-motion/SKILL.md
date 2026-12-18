@@ -102,6 +102,7 @@ A drawn mock of the UI (a picker, a filter bar) explains more when it moves on i
 - A chip bar with `overflow: hidden` can still be scrolled by script (`el.scrollTo({ left, behavior: 'smooth' })`). Count a faded edge (`mask-image`) as hidden when deciding to scroll.
 - An overlay (a notification over a screenshot) that should "arrive": the script sets `data-wait` to hide it, then removes it when the tile is in view. Use `rootMargin: '0px 0px -25% 0px'` with threshold 0, not a high threshold: a tall element on a short screen never reaches 0.6 and stays hidden for good. Scope the hiding CSS to `screen and (prefers-reduced-motion: no-preference)`.
 - Keep the drawing `role="img"` with an `aria-label`; the motion changes nothing for screen readers.
+- To show or hide an `<svg>` icon in the drawing, do not rely on `hidden`: the browser's `[hidden]` rule covers HTML elements only, and an SVG element has no `hidden` property, so `svg.hidden = true` does nothing. Use `toggleAttribute('hidden', on)` with a CSS rule `svg[hidden] { display: none; }`, or toggle a class. Checked in Chrome on 2026-12-18.
 
 ## Small extras
 
