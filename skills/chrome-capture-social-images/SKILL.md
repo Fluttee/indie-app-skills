@@ -30,6 +30,27 @@ Facebook photo URLs are signed CDN links and the extension redacts their query s
    The tab now shows only the image, fitted and centred, with no close button, zoom icons or next/previous arrows. The photo viewer keeps those arrows on screen even when the mouse is moved away.
 4. Capture it in tiles at natural size (below). One `zoom` of the whole fitted image looks fine at first, but its output is capped at about 1.2 MP, so small text in a 1500 px notice comes out blurry.
 
+Post with many photos (checked 2026-12-18):
+
+- The post page links only the first few photos (a "+N" tile hides the rest). Each link carries `set=pcb.<post id>`: return only the digits of `fbid` and `set`.
+- Open `photo/?fbid=<first id>&set=pcb.<post id>` and walk with the Right arrow key, reading the `fbid` after each step. The list loops back to the first photo at the end. Without `set=pcb.`, the Right arrow walks the page's whole photo album and leaves the post.
+
+Stay on facebook.com instead of opening the raw image (checked 2026-12-18): setting `location.href = im.src` moves the tab to the CDN host, and Chrome tools then ask to repeat each call once the site changes. Instead, cover the photo page with the raw image at natural size:
+
+```js
+const im = [...document.images]
+  .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
+const d = document.createElement('div');
+d.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:2147483647';
+const i = new Image(); i.src = im.src;
+i.style.cssText = `position:absolute;left:0;top:0;width:${im.naturalWidth}px;height:${im.naturalHeight}px`;
+d.appendChild(i); document.body.appendChild(d);
+await new Promise(r => i.complete ? r() : i.onload = r);
+im.naturalWidth + 'x' + im.naturalHeight
+```
+
+Then hover outside the image and `zoom` `[0, 0, ceil(W / f), ceil(H / f)]` (`f` as below). An image under the 1.2 MP cap needs one zoom, and several photos fit in one `browser_batch` (navigate, wait, this script, hover, zoom). Resize the capture back to the natural width. For a bigger image, move it with the `t(x, y)` helper below and tile.
+
 ## Tile capture at natural size
 
 Checked 2026-11-28 on a 2x display (screenshot frame 1407 x 840, `innerWidth` 1634).
