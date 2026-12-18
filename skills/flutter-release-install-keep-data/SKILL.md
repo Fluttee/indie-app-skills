@@ -33,4 +33,5 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 ## Before installing over a tester's app
 
 - Check the signing: a debug build over a release build (or the reverse) has a different key on Android, and a different team or profile can fail on iOS. On Android, `adb shell dumpsys package <app-id> | grep pkgFlags` shows `DEBUGGABLE` when a debug build is installed: install a debug build over it (`flutter build apk --debug`, same Mac's debug key), which keeps the data. Checked 2026-12-12 on Flutter 3.50.1.
+- See where the installed app came from: `adb shell pm list packages -i <app-id>` prints `installer=com.android.vending` for a Play install (signed by Play, so no local build can replace it) and `installer=null` for a sideloaded one. A profile APK (`flutter build apk --profile`) is signed with the debug key: `adb install -r` of it over a sideloaded debug-key build succeeded and kept the data (checked 2026-12-18, Flutter 3.50.1, Android 13 phone).
 - If the data matters and you are not sure, ask first: a wipe cannot be undone.

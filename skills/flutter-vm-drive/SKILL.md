@@ -101,6 +101,15 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - `getInstances` finds an instance only if one is alive (a service the app holds, a `const` object it uses).
 - Good for asking a native plugin about device state that adb cannot show, such as a clipboard flag.
 
+### A real Android phone without the VM service (profile or release build)
+
+A profile or release build has no expression evaluation, so drive it with adb (verified 2026-12-18, Flutter 3.50.1, Android 13 phone):
+
+- `adb shell uiautomator dump /sdcard/u.xml && adb exec-out cat /sdcard/u.xml` lists the Flutter semantics labels (`text` or `content-desc`) with their `bounds`. Tap the centre of a bounds with `adb shell input tap <x> <y>`. A small wrapper that finds a label by prefix and taps it is enough. Text that has no semantics (an empty area, a hidden field) is not in the dump.
+- To test what the on-screen keyboard composes (Vietnamese Telex, accents, dead keys), tap its keys: take a screenshot, read each key's position, scale it to the device pixels, and tap them one by one. Typing Telex this way on the phone's own keyboard composed the accented words, and the app's `onChanged` already ran while the last word was still underlined. `adb shell input text` sends key codes and was not used for this, as it may not go through the keyboard's composition (not checked).
+- A tap on a text field's clear button with the keyboard closed does not bring the keyboard back unless the app requests focus: tap the field again before typing, or the taps land on the page.
+- To tell whether a full-screen ad or another activity is on top: `adb shell dumpsys activity activities | rg topResumedActivity`. It named the app's `MainActivity` after leaving a screen whose exit ad was turned off.
+
 ## 3. Gotchas (verified)
 
 - **Fling:** a drag that lifts while moving flings the list. The script holds still about 300 ms before the pointer up.
