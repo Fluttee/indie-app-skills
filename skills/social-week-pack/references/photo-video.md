@@ -51,3 +51,10 @@ For a "I built this app" post on a text-first network (Threads), images with no 
 - Keep every photo the owner sends in one shared folder: `raw/` gitignored (originals with personal data), `masked/` committed, one `mask.sh` with a block per photo, one `stickers.html`. Each video folder then only lists its scenes and sources a shared `video_lib.sh` (stickers, push in, sheet, text box, TikTok and Zalo outputs).
 - After moving scripts into a shared library, check the approved video did not change: compare raw frames of the unchanged scenes (`ffmpeg -ss <t> -i old.mp4 -frames:v 1 -f rawvideo -pix_fmt gray - | md5`) with the new build.
 - A 4:3 landscape photo in a 9:16 frame keeps only its centre third with the push in. A wide shot (2:1 or wider) or a photo whose key part is high up (a projected slide) goes in as a sheet on a blurred copy from y 560, so the text box does not cover it.
+
+## TikTok photo slides on phone and iPad (checked on devices 18/12/2026)
+
+- A 1080x1920 photo slide is filled to the width on an iPad (3:4 screen), so about 240 px at the top and 240 px at the bottom are cut: only about y 240 to 1680 shows. On top of that the iPad search bar covers to about y 320, the slide counter ("2 / 29") sits at the top right around y 345, and the caption box covers the bottom left from about y 1345.
+- On a phone the caption starts around y 1390 and the like, comment and share buttons cover the right 130 px from about y 850.
+- So a slide read on both keeps text between about y 380 and 1340, clear of the right 130 px below y 850. Content set only for the phone (from y 190) loses its top lines under the iPad search bar.
+- Long lists in slides: viewers search by their own item (the school, the shop), so put one item per line, not a comma run. Keep a group (one day, one category) on one slide and move it whole to the next slide when it does not fit, split it only when it is taller than a slide. Small groups then leave half-empty slides: watch the slide count (TikTok photo posts take about 35, not verified).
