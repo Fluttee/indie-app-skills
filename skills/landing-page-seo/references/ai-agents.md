@@ -61,3 +61,5 @@ Verify locally with `wrangler dev` and `curl -sI` for the headers and `curl -s .
 - Bing Webmaster Tools > AI Performance: citations in Copilot.
 - Cloudflare AI Crawl Control metrics and Web Analytics referrers (`chatgpt.com`, `perplexity.ai`, `gemini.google.com`, `copilot.microsoft.com`).
 - A fixed list of 5 or so real questions asked by hand in each AI tool every month, noting whether the site is cited and which URL. Answers vary by account, country and day.
+- Ask from an account that does not know the product: a logged-out window or another browser profile. ChatGPT's Temporary chat on the owner's signed-in account still knew the owner's app and called it "your app" (checked 2026-12), so answers to "which app is best" questions from that account are biased. Gemini's temporary chat did not show this in the same check.
+- Also note wrong facts in the answers (old rules, wrong dates). A topic where every engine is wrong is a citation chance: put one short, dated, quotable sentence with the right fact at the top of the matching page.
