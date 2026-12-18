@@ -126,6 +126,7 @@ Checked 2026-12-16 on the real sites in a signed-in Chrome (the reading code run
 - YouTube: `/getAccountSwitcherEndpoint`, JSON after a `)]}'` prefix, every `accountItem` with `hasChannel`. Some have no `channelHandle`: `UC` + the item's `clientCacheKey` is the channel id.
 - Facebook pages the person manages: `/pages/?category=your_pages`, the JSON scripts' `profile_switcher_eligible_profiles.nodes[].profile`.
 - Instagram: `/accounts/edit/` names only the owner. The home page also lists other people's names. Threads: `"viewer":{...,"username"}` on `/`. X: `"screen_name"` on `/home`.
+- Bluesky (bsky.app) keeps the session in `localStorage['BSKY_STORAGE']`, readable from the robots.txt page: `session.currentAccount.did`, then the handle from the `session.accounts[]` entry with that did (`currentAccount.handle` is optional). Skip `handle.invalid`. The same object holds the session keys: send only the handle. Read in the web app's code (`src/state/persisted`) 2026-12-18 and run against a fake page, not yet in a signed-in browser.
 - Give each site a time limit, and treat "could not read" apart from "no account", so one failure does not wipe what was found before.
 
 ## 7. Automated tests

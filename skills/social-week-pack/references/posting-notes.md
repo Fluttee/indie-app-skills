@@ -48,4 +48,5 @@ Read 2026-12-01. These are why the queue keeps "owner posts, ticks done" as the 
 - **Threads:** up to 250 API posts per 24 hours (Threads API docs). Whether app review is needed: unverified.
 - **Reddit:** new API access needs Reddit's approval (blogs only, unverified on Reddit's pages).
 - **X:** pay per use, posts with a link cost more (the post price is only on third-party pages, unverified).
+- **Compose links (no API, no key):** each opens the site's own new-post box with the text filled in, and the owner presses Post. X `https://x.com/intent/tweet?text=` (docs.x.com, checked 2026-12-16), Threads `https://www.threads.com/intent/post?text=` (Threads web intents docs, 2026-12-16), Bluesky `https://bsky.app/intent/compose?text=` (docs.bsky.app intent links and the app's code, 2026-12-18). URL-encode the text and check the length first (X 280, Threads 500, Bluesky 300). None takes a photo or video.
 - **Installs per `utm_source` on Play:** shown in Play Console store listing reports. No API or bulk report found that splits by UTM (unverified that none exists): ask the owner for a screenshot or type the numbers in.
