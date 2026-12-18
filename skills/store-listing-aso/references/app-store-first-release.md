@@ -19,6 +19,7 @@ Each of these stops Submit for Review on a first version:
 - Screenshots for each required device size (see [screenshots.md](screenshots.md)), name, subtitle, description, keywords, support URL.
 - Promotional Text (170 characters) does not block Submit, so it is easy to leave empty. Fill it with the rest, or ask the owner. It can be saved while the version is Waiting for Review, with no new submission (seen 2026-12-06).
 - The Description, What's New and Keywords are locked while the version is Waiting for Review (seen 2026-12-11). Check them against the repo before Submit: a new version copies the last one's text, not the draft in the repo. To fix one after Submit, use "remove this version from review" on the version page (it turns Developer Rejected), save, then submit again. That also drops any in-app purchase from the submission: add it back and check the draft lists every item before Submit for Review (see revenuecat-iap-launch, `references/app-store-connect.md`).
+- Editing these fields through browser automation (checked 2026-12-18): setting the textarea value from script or a form-fill tool does not reach App Store Connect's own state, the text looks unchanged and Save stays off. Click the field, select all, then type the text. Before Save, compare the "characters remaining" counter with the length of the text file.
 - Privacy Policy URL (App Information).
 - Copyright (version page), for example `2026 <Company or developer name>`.
 - Content Rights: whether the app shows third-party content. Ask the owner, do not guess.

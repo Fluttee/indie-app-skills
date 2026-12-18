@@ -78,6 +78,7 @@ Symptoms: the site is indexed (`site:` finds it) but a plain brand search shows 
 
 Fixes in code:
 - Add `alternateName` on `WebSite` and the app node: spelling variants, no-diacritics form, the domain.
+- When another site or app uses the same name, tie the app node to its own store pages so search engines and AI answers do not merge the two: give `MobileApplication` an `@id`, `sameAs` with the App Store and Play URLs, the exact store titles in `alternateName` (they often differ per store) and `publisher` pointing to the Organization. A plain line in `llms.txt` can name the other site as not related. Done 2026-12, effect on AI answers not measured yet.
 - Put the brand or the category keyword near the H1. If the H1 is a slogan, add a small line above it (`<p>`, not a second `h1`) such as "<Brand> for macOS" or "Ôn thi giấy phép lái xe" (the category keyword in the local language). Ask the user first if a project rule removed eyebrow lines. Use a solid accent color and check contrast (4.5:1).
 - Use the full form of abbreviations somewhere visible (title says "GPLX", the line says "giấy phép lái xe").
 - Set expectations: users will search "brand + platform" ("<Brand> mac"); the bare brand may take months. Backlinks with the brand as anchor text fix it, not more on-page tweaks.
