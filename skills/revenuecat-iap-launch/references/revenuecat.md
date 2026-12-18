@@ -21,7 +21,11 @@ Play credentials can take up to 36 hours to validate. Steps 2 to 4 work meanwhil
 
 **Product catalog > Products > + New product**, pick the store app. Import when credentials are valid, otherwise enter manually.
 
-App Store products: Import needs an App Store Connect API key on the iOS app (the In-App Purchase key is not enough). Without it, Import says "No new products available to import": create them by hand with the exact product IDs. Their status then reads "Could not check" (seen 2026-12-04). Not verified yet: whether a sandbox purchase works in that state.
+App Store products: Import needs an App Store Connect API key on the iOS app (the In-App Purchase key is not enough). Without it, Import says "No new products available to import": create them by hand with the exact product IDs. Their status then reads "Could not check" (seen 2026-12-04), with a hover note "Connection issue... App Store Connect API credentials". It is only a dashboard warning: sandbox and live purchases work in that state (verified 2026-12-18 on three apps that sold for weeks without the key).
+
+To clear it: on the App Store app, **App Store Connect API**, upload a Team Key `.p8` (App Manager or higher), Key ID and Issuer ID; Vendor number is optional. Save, and the products read their ASC status (e.g. Approved) at once (2026-12-18). After the first upload, the account's other projects offer **Select existing key**, no second upload.
+
+Before creating a key, reuse one: the Team Keys list (Users and Access > Integrations > App Store Connect API) shows name, creator, role and last use, but a `.p8` downloads only once, so a key is usable only if its file is still on hand. To test a local file without the UI, sign an ES256 JWT (`iss` = Issuer ID, `aud` = `appstoreconnect-v1`, header `kid`) and `GET /v1/apps`: 401 means revoked or another team. Reading `/v1/users` is not a sign of Admin: an App Manager key read it too (2026-12-18). Watch the upload: the In-App Purchase key's file input comes first on the page, and a file sent there replaces the purchase key.
 
 | Plan | Identifier | Type |
 |---|---|---|
