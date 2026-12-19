@@ -118,6 +118,19 @@ When users say Free is enough (done in one sync app, 2026-12-16; the effect on s
 - Lock, never delete, and keep Delete working on locked items.
 - Make every plan number remote in the same build, or the next change waits for a store release again: what the server enforces in its limits row, what the app enforces or says (a history lock, "Up to N devices") in Remote Config, with the build's value as default and a range that rejects typos. Texts take the number as a placeholder with plurals. Firebase Remote Config has no Windows or Linux support in Flutter: those keep the build's value.
 
+### 4d. Own paywall or RevenueCat Paywalls
+
+Asked as "can the paywall's benefit list be changed without a release?" (checked 2026-12-20, docs and community answers, not built yet):
+
+- Adding a benefit almost always means a new gated feature, which needs code and a release anyway. A remote benefit list only saves a release for rewording or reordering, so it is rarely worth building by hand.
+- If the paywall must change remotely, prefer RevenueCat Paywalls over a home-made remote list: the whole page (copy, benefit order, images, plans, preselected plan) is edited in the dashboard, and Experiments can A/B test price and plan mix.
+- Flutter `purchases_ui_flutter` (Paywalls, Customer Center) does not run on macOS or web; the core `purchases_flutter` does. An app with a macOS build keeps its own paywall there, so there are two paywalls to keep in step.
+- Paywall copy is typed by hand, so it does not follow a remote switch that moves an item between Free and Pro. Listing a benefit the plan does not unlock is a store rejection risk.
+- The app's own funnel events (paywall `source`, checkout started, cancelled, failed with error code) must be wired again through the Paywalls callbacks; RevenueCat's paywall stats live apart from the app's analytics.
+- The UI package version must match the core SDK version, and paywall widget tests have to be rewritten.
+- Experiments needs RevenueCat's Pro plan, free below a monthly tracked revenue threshold that sources give differently ($1,000 or $2,500, not verified): check the plans page first.
+- Move when there are real buyers and a price or plan test to run. With a handful of checkouts a month, no A/B test reaches a result.
+
 ### 5. Wire the keys
 
 - Public SDK keys (`goog_`, `appl_`) are safe in the binary and the repo.
