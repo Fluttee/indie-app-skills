@@ -64,6 +64,14 @@ Done 2026-12-12 (a few files, two buckets, new custom domain on the other accoun
 
 Shell gotcha: in zsh, `W="npx wrangler"; $W r2 ...` fails (no word splitting); write the command out.
 
+## Expiring images that some users keep (pins, favorites)
+
+Checked 2026-12-19 (Deno tests, SQL tests, one image on an iOS simulator against R2).
+
+- **A bucket lifecycle rule cannot leave a prefix out.** R2 and S3 rules match by prefix (and S3 by tag) to include objects, never to exclude them. When keys start with the user id, a rule "delete after 7 days" also deletes any `kept/...` copy in the same bucket. Keep the copies that must not expire in a **second bucket with no rule**, reachable with the same token (add it to "Apply to specific buckets only"). Without a lifecycle rule (Supabase Storage, an hourly delete job of your own), a prefix your job skips is enough, but make the bucket a config value so a later move to R2 does not lose the copies.
+- **Find where the bytes really live before designing.** A project that moved to R2 still lists its old Supabase Storage bucket and the old cleanup cron. Check `supabase secrets list -o json` (the `updated_at` of the `*_S3_*` secrets) and the newest `storage.objects.created_at`: if Storage got nothing after the secrets changed, the bytes are elsewhere.
+- **Row first, then bytes, then mark.** The kept row is written first under the account's limits (count and a bytes pool of its own, apart from the expiring quota), with the blob's size. The function then signs a PUT for exactly that size (the size is part of the signature), and once it sees the object it marks the row stored with a new change counter, so other devices fetch the copy. A refused row moves no bytes; an unkeep frees the bytes at once and the copy goes at the account's next keep call or in the cleanup (only copies older than the URL lifetime, so an upload in flight is not deleted).
+
 ## Client
 
 - Disk image cache with a stable key for signed links: see [[flutter-network-image-cache]] (`cacheKey` = URL without the query).
