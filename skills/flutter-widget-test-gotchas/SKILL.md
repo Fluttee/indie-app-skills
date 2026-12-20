@@ -49,6 +49,22 @@ addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
 Keep one test without it that pumps fixed durations (`pump(const Duration(seconds: 3))`) and checks `tester.takeException()` is null, so the moving path is still covered.
 
+When the loop sits on the first screen (a rippling play button on home), most test files hang at once, and turning reduced motion on everywhere would also stop the one-shot animations other tests check. Give the looping widget a test-only switch instead, set for every test file in `test/flutter_test_config.dart`, and cover the loop in its own test that sets it back (verified 2026-12-20, Flutter 3.50.1: 39 hanging tests passed again):
+
+```dart
+// In the widget
+@visibleForTesting
+static bool still = false; // checked next to MediaQuery.disableAnimationsOf
+
+// test/flutter_test_config.dart
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  <LoopingWidget>.still = true;
+  await testMain();
+}
+```
+
+The loop's own test sets the switch to false in `setUp` and back to true in `tearDown`, pumps a few seconds and checks `tester.hasRunningAnimations`.
+
 ## 6. A pushed route needs two pumps when you cannot settle
 
 With an endless spinner on the new screen, `pump(const Duration(seconds: 1))` right after the tap that pushes the route finds nothing: the route's first frame only builds it. Pump once with no duration, then once with the transition's length:
