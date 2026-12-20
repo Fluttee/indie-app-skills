@@ -24,6 +24,23 @@ Verified 2026-12-17 with `msix` 3.18.0, Flutter 3.50.1, runner `windows-2022`. T
 
 This tests the manifest and the app with its package identity, not the signature or the read-only install folder.
 
+## One build for the zip and the Store
+
+- Tell the packaged build apart at run time: `GetCurrentPackageFullName` (in the `win32` package) answers `APPMODEL_ERROR_NO_PACKAGE` outside a package. The family name is the first and last part of the full name (`Name_Version_Arch_ResourceId_PublisherId`)
+- Packaged: turn off the app's own update check and link the Store page instead, `ms-windows-store://pdp/?PFN=<family>` (`launchUrl` opens it)
+- The install folder carries the version and changes at each update. For a path that stays, set `execution_alias` in `msix_config`: Windows makes `%LOCALAPPDATA%\Microsoft\WindowsApps\<alias>.exe` (seen for a registered unpacked package on the runner). It is a reparse point: from Dart check it with `FileSystemEntity.typeSync(path, followLinks: false)`; whether `File.existsSync` sees it is not verified
+
+## Open at Login from a package
+
+- Seen on `windows-2022` (2026-12-21): a `.lnk` written to `[Environment]::GetFolderPath('Startup')` by a process inside the full-trust package lands in the real Startup folder, not in the package's `LocalCache` copy. So a login item made as a Startup shortcut works without a `windows.startupTask`. Point it at the execution alias. Not verified: the app starting at a real sign-in, and the same on Windows 10 or 11 desktops
+- `nativeapi` / `launch_at_startup` 0.6 already take this route for a packaged app (a Startup shortcut instead of the `Run` key)
+- To check such a write in CI, run a script inside the package: `Invoke-CommandInDesktopPackage -PackageFamilyName <family> -AppId <id> -Command <full path of powershell.exe> -Args "-NoProfile -ExecutionPolicy Bypass -File <script>"`, and have the script log to a folder outside the user profile (the workspace). An inline `-Command` gave no result and no error (2026-12-21)
+
+## In the release workflow
+
+- Pack in the same job, after the zip, from the same `runner\Release` (`--output-path`, `--output-name`). `continue-on-error: true` on the package and check steps keeps a Store failure from blocking the zip's publish while the Store build is new
+- Write the check's report in a `finally`, so a stop halfway still leaves it in the run summary
+
 ## Where the data goes
 
 - Files the app writes to `%APPDATA%` land in `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Roaming\...`
