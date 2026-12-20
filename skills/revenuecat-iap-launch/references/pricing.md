@@ -15,6 +15,23 @@
    - What works: sell the lower price as a **launch price with an end date** ("Launch price", "Price goes up on <day>"), keep the day in Remote Config so it can move or turn off without a release, and raise the price in every store on that day. Do not put the future price as a number in the app or on the site: store prices differ per country, and the later price may change. A real sale later is a temporary price change in the stores
    - When a subscription sits next to it, keep the mark small: a "Launch price" pill like the "Save N%" one on the yearly option, no countdown or banner on every tab. A loud countdown pushes buyers from the renewing plan to the one-time one (owner's decision 2026-12-14, not measured)
 
+## Free trial: when it fits
+
+Decided on two apps (2026-12-20), reasoning only, no measured result yet. A store free trial helps only when all four hold:
+
+1. **The plan is a subscription.** Neither store puts a free trial on a one-time product. If buyers pick lifetime, a trial cannot reach them.
+2. **Pro has to be used to be felt.** "No ads" is understood without trying; more devices, longer history or bigger limits show only after use.
+3. **The need lasts.** For a short need (exam prep, a 2-week project) a trial covers much of the need, and users cancel before paying. A paid first-period discount fits better there.
+4. **Free does not already show what Pro gives.** A rewarded ad that removes ads for a while is already a trial of "no ads".
+
+Also check where buyers drop. A trial still goes through the store payment sheet and needs a payment method, so it does not fix a drop at that sheet.
+
+When it fits:
+- Trial on the yearly plan only, monthly without one, so the trial pulls toward yearly.
+- Length: at least as long as the Free limit it lifts takes to bite (a Free history of 3 days needs more than a 3-day trial). 7 days is the usual pick for a daily-use utility; 3 days suits impulse apps where the value shows at once.
+- Wait for a baseline: some subscribers without a trial, so the trial can be judged on paid subscribers, not trial starts. Stop rule: turn the offer off in the consoles if paid subscribers do not rise in 4 to 8 weeks.
+- The paywall must state the terms and show them only to eligible users (`flutter.md`, "Offers on the paywall"). A paywall that reads offers from the store lets the trial turn on and off with no release.
+
 ## Plan order
 
 Put **lifetime first** (preselected) when:
