@@ -12,6 +12,8 @@ Checked 2026-11-27 with Claude in Chrome on a logged-in Facebook session.
 - The Facebook keyword search misses many page posts. Google in the logged-in Chrome finds some of them: `https://www.google.com/search?q=<keywords>&tbs=qdr:m&hl=vi` (`qdr:m` = past month, `hl` = result language).
 - Expect noise: reposts of a similar post from another region, older periods, competitors and your own site. Open each hit and check the post itself, never only the snippet.
 - A Google CAPTCHA means stop and ask the user. Do not try to bypass it.
+- Many queries at once (checked 2026-12-20): `fetch('/search?...')` from a google.com tab and parse with `DOMParser`. Do not `await` a whole loop in one `javascript_exec`: the call times out after about 45 s. Start the loop without awaiting it, push each result into a `window` variable, and read that variable in a later call. Stop when the response URL contains `/sorry/`.
+- Google returned its `/sorry/` CAPTCHA page after about 10 queries 1.5 s apart, so plan about 8 queries per session and put the most useful ones first.
 
 ## Save a photo without viewer overlays
 
