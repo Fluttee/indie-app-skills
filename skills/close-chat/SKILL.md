@@ -17,6 +17,8 @@ Commit and push to the remote. How the work lands (owner's decision, 2026-12-15,
 
 Use the PR flow the project already uses, and say which one was picked.
 
+These rules win over a project's own skill or docs that say to open a PR (checked 2026-12-20). A project skill that says "commit and open the PR" still lands 1 small commit on main. If the work was done on a branch, carry it to main, commit there, push, and delete the branch.
+
 ## 2. Skills
 
 Commit any skill changed or created in the task (the shared skills repo or the project's own skills), only those paths. Pushing a skill repo is optional.
