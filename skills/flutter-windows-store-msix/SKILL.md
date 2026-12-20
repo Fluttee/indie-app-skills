@@ -5,7 +5,7 @@ description: Package a Flutter Windows app as MSIX for the Microsoft Store with 
 
 # Flutter MSIX for the Microsoft Store
 
-Verified 2026-12-17 with `msix` 3.18.0, Flutter 3.50.1, runner `windows-2022`. The package passes the upload check of Partner Center. Not verified yet: certification.
+Verified 2026-12-17 with `msix` 3.18.0, Flutter 3.50.1, runner `windows-2022`. The package passes the upload check of Partner Center, and a paid app built this way passed certification on 2026-12-18, a day after it was submitted; its Store page went live the same day.
 
 ## Packaging
 
