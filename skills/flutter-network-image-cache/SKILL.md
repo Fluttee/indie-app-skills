@@ -46,6 +46,8 @@ Image(
 
 Declare the return type: a ternary of the two providers infers `Object`, which `ResizeImage` rejects.
 
+Give only one side (`cacheWidth, null`) or pass `policy: ResizeImagePolicy.fit`. With both sides set, the default `ResizeImagePolicy.exact` decodes the image into exactly that box, so a user's portrait upload shown in a square icon comes out squashed, and `BoxFit.cover` cannot undo it because it only sees the decoded image (found 2026-12-22 with `ResizeImage.resizeIfNeeded(size, size, ...)` on uploaded app icons). With `fit`, the image keeps its shape inside the box and `cover` crops it.
+
 ## Signed URLs (`cached_network_image`)
 
 Checked 2026-12-12 with `cached_network_image` 4.1.1 and `flutter_cache_manager` 3.x.
