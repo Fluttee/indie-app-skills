@@ -13,7 +13,8 @@ Checked 2026-11-27 with Claude in Chrome on a logged-in Facebook session.
 - Expect noise: reposts of a similar post from another region, older periods, competitors and your own site. Open each hit and check the post itself, never only the snippet.
 - A Google CAPTCHA means stop and ask the user. Do not try to bypass it.
 - Many queries at once (checked 2026-12-20): `fetch('/search?...')` from a google.com tab and parse with `DOMParser`. Do not `await` a whole loop in one `javascript_exec`: the call times out after about 45 s. Start the loop without awaiting it, push each result into a `window` variable, and read that variable in a later call. Stop when the response URL contains `/sorry/`.
-- Google returned its `/sorry/` CAPTCHA page after about 10 queries 1.5 s apart, so plan about 8 queries per session and put the most useful ones first.
+- Google returned its `/sorry/` CAPTCHA page after about 10 queries 1.5 s apart, so plan about 8 queries per session and put the most useful ones first. The next day, 9 queries 2.5 s apart passed with no CAPTCHA (checked 2026-12-21).
+- A TikTok post id holds its post time: `datetime.fromtimestamp(id >> 32)` gives the upload time (checked 2026-12-21, it matched the "1d ago" label). Use it to drop old posts from search results without opening them.
 
 ## Save a photo without viewer overlays
 
@@ -88,6 +89,14 @@ Checked 2026-12-04 on TikTok web (a 26 s, 720 x 1280 video panning down a 2-page
 3. Stitch in the page: draw the first frame whole, then for each later frame only its bottom `d` rows, at the running height. Stop after the last row you need. The seams were invisible.
 4. Show that tall canvas at natural size with a `t(x, y)` helper on an overlay `div` (`position:fixed; inset:0; z-index:2147483647; background:#000`), then tile capture and stitch as above.
 5. Check whether the video loops the document (it played the 2 pages twice): read only one pass.
+
+## Video that shows a document as a slideshow
+
+Checked 2026-12-21 on TikTok web (a 120 s, 576 x 1024 video: 5 still pages of a signed table, then unrelated clips).
+
+1. Find where the slides change instead of guessing: seek every 0.25 s, draw each frame on a small canvas (72 x 128), and compare it with the previous one (mean absolute difference of every 4th pixel's red channel). A still slide scores 0, a slide change about 6 to 12, live footage 20 and up.
+2. Take one frame from the middle of each still segment and read it as above (canvas, then zoom).
+3. Count the pages against the document itself (row numbers, page numbers, the signature page). That slideshow skipped page 5 of 6: the video was not a full copy of the document.
 
 ## Reading results through `javascript_exec`
 
