@@ -41,7 +41,10 @@ Run the crawl checks in the landing-page-seo audit checklist (`200` home, real `
 Steps and wording: [references/search-console.md](references/search-console.md).
 
 - Google Search Console: Domain property verified by DNS TXT (one-click on Cloudflare), submit the sitemap, URL Inspection then Request indexing for `/`. Repeat Request indexing after major content changes.
+  - The one-click Cloudflare path grants Google OAuth access to the Cloudflare account. When the zone belongs to someone else (a company account) or OAuth is not wanted, pick "Any DNS provider" in the same dialog and add the TXT record by hand; it verified within seconds (2026-12-21). Keep the record: removing it drops the verification.
+  - One domain can have several verified owners (each adds their own TXT record) or delegated users added by an owner; all of them see the same property data and submitted sitemaps.
 - Bing Webmaster Tools: import from Search Console (Bing powers Copilot and DuckDuckGo results and is one of the sources other AI search tools use).
+  - The import verifies the site but did not bring the sitemap of a Domain property just submitted in Search Console (sitemap count 0, 2026-12-21): submit `sitemap.xml` in Bing's Sitemaps page too. A site added by hand first stays "Not verified" until the import.
 - IndexNow: on Cloudflare turn on Crawler Hints (needs the hostname proxied); on other hosts add an IndexNow key file and ping on deploy. Web Analytics: cookieless, no consent banner.
 
 ### 3. Hosting and domain decisions
