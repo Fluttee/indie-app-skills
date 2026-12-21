@@ -194,6 +194,15 @@ Checked 2026-11-29 (firebase_analytics 12.x, purchases_flutter 10.x, iOS).
 - Deleting sandbox customers in RevenueCat changes nothing: it does not touch Firebase, does not cancel the Apple subscription, and sandbox is already excluded when the toggle is off.
 - Going forward: read IAP revenue in RevenueCat (sandbox off), ad revenue in Firebase or AdMob.
 
+## Tracing a real buyer to what they did in the app
+
+Checked 2026-12-21 (purchases_flutter 10.13, firebase_analytics 12.x, iOS, an app without accounts).
+
+- An app with no `logIn` and no attributes shows a buyer in RevenueCat as `$RCAnonymousID:...` with every attribute empty. That is expected: neither Apple nor RevenueCat ever gives the buyer's name or email, and IDFA is empty once ATT is denied. The customer page still shows country, product, local price and the time of first open and purchase.
+- Find the buyer in GA4 without code: Explore → User explorer, add a filter Transactions > 0, open the user whose Purchase revenue matches the RevenueCat price, sort the timeline Ascending. Clicking an event shows its parameters (for example the paywall `source`). Sandbox buyers show up here too, so match on time, country and amount.
+- For later buyers, link the two once per launch: after `Purchases.configure`, read `FirebaseAnalytics.instance.appInstanceId` and pass it to `Purchases.setFirebaseAppInstanceId(id)`. Fire and forget, inside try/catch, skip a null or empty ID, so analytics never blocks startup or buying. It is a subscriber attribute, so calling it every launch is fine, and buyers from older builds get linked when they open the new one. Put `appInstanceId()` on the app's analytics interface (no-op returns null) instead of reaching for the Firebase singleton in the IAP layer.
+- Do not also turn on RevenueCat's Firebase or GA4 integration only to trace buyers: Firebase already auto-logs iOS IAP, so purchase revenue gets counted twice (see the section above). The attribute alone is enough to look the user up.
+
 ## Evidence rules
 
 - Quote the exact ID strings from the app config next to every value the user must type.
