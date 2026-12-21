@@ -123,6 +123,7 @@ First App Store submission (version page items that block Submit, first-upload b
 - The app is driven by script for captures and the script fails mid-flow: stop before any submit or purchase step, check state, then continue. Chain irreversible steps only after an explicit success check, never with `&&` after a step that can fail silently.
 - Captures differ in system chrome (status bar, cutout, breadcrumbs): make the set consistent before rendering.
 - Headless Chrome needs absolute `file://` paths for local images and fonts.
+- Headless Chrome on macOS lays a page out at least 500 CSS px wide: `--window-size=390,844` gives a 390 px screenshot cropped from a 500 px layout, so a phone-width check looks cut off on the right (Chrome 159, 2026-12-22, measured `innerWidth` with `--dump-dom`). For phone widths use `--force-device-scale-factor` with a wider window and scale down, or DevTools device emulation.
 - A console page redirects to the home page: the URL guessed was wrong; navigate through the menu instead.
 
 ## Approval points
