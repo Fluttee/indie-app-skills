@@ -90,6 +90,17 @@ A strict site-wide `_headers` policy (`script-src 'self'; style-src 'self'`) bre
 - The component's `<script>` is inlined as a module script and Astro adds its hash to the meta CSP, so it runs with no extra rule. Checked in Chrome with `wrangler dev`.
 - Starlight styles Markdown images with no border: add one in `customCss` (`.sl-markdown-content img`) when the pictures are light and the theme is dark.
 
+## A page from another repo
+
+For a docs page whose text lives elsewhere, such as a public changelog in the release repo, added as a submodule. Built locally with Astro 7.4.12 and Starlight 0.43.1 on 2026-12-21; the live Workers Builds deploy was not checked.
+
+- A small Node script runs as `prebuild` and `predev` in `package.json` (npm runs them on `npm run build`, which `wrangler deploy` calls). It reads the submodule's file, and when it is not there fetches the raw file from GitHub: Workers Builds docs do not say whether submodules are cloned (checked 2026-12-21, not verified)
+- It writes `src/content/docs/docs/<page>.md` with front matter and the file's body (its own `# ` title dropped, as the page title comes from the front matter). Add the written page to `.gitignore` so nobody edits the copy
+- Fail the build when neither source works or the text lacks its expected headings: the last good deploy stays live, instead of an empty page going out. Tested with the file moved away and not yet on GitHub (404, the build stops)
+- A comment in a `.md` page is `<!-- -->`; `{/* */}` is MDX only
+- `tableOfContents: { maxHeadingLevel: 2 }` keeps "On this page" to one line per entry for a long list of versions
+- Workers Builds builds only on a push that touches the site's include path: a commit that only moves the submodule pointer deploys nothing. Push the source file first, then deploy with a site change or New deployment
+
 ## Sitemap and theme
 
 - Starlight adds `@astrojs/sitemap`, which writes `sitemap-index.xml` for the docs. Keep a hand-written `sitemap.xml` and list both in `robots.txt`.
@@ -100,6 +111,12 @@ A strict site-wide `_headers` policy (`script-src 'self'; style-src 'self'`) bre
 ## Known noise
 
 `astro build` warns "collection i18n does not exist" without an i18n setup. It is harmless.
+
+`wrangler dev` with a `build.command` rebuilds when a watched file changes, and that rebuild can hang (seen 2026-12-21, Wrangler 4): requests then time out with no error. Stop it and start it again after editing.
+
+A headless Chrome `--screenshot` of a `wrangler dev` page never finishes loading. Pass `--timeout=4000`, or serve `dist/` with a plain static server (`python3 -m http.server`, paths with `.html`) for screenshots (seen 2026-12-21).
+
+`astro dev` alone does not serve the `public/*.html` pages at their clean paths (`/` and `/compare` answer 404, `/index.html` works): look at those pages through `wrangler dev`.
 
 ## Check
 

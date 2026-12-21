@@ -61,7 +61,11 @@ Set up and tested 2026-12-16 on a GitHub runner (`macos-15`, Homebrew 7.0.21) wi
 - Keep SECURITY.md short: where to report, what to include, never send a PIN or password, which versions get fixes (the latest), and a link to the README's privacy section. Do not copy another app's "no telemetry" style promises: they are false for an app with analytics, crash reports or ads.
 - One line under the README's feedback section points to SECURITY.md: issues are public.
 - CONTRIBUTING.md: skip. Nobody sends code to a repo with no source, and the README's feedback section plus the issue forms already say how to report.
-- CHANGELOG.md: skip when Releases, the store notes and an in-app What's New already list changes: a fourth list drifts. Never publish the source repo's internal changelog (migration numbers, internal doc paths).
+- CHANGELOG.md: add it once the site also needs a changelog page (decided 2026-12-21), and make it the one user-facing list the others read from, or it drifts. Rules that held:
+  - Written for users from the source repo's internal changelog, every platform (phone-only lines say so), with no migration numbers, build numbers, commit hashes or internal doc paths
+  - One entry per version name, `## <version> (<date>)`, with New, Changed and Fixed. A desktop release's "What's new" is the desktop lines of the entries since the last desktop release
+  - The release check script fails when the entry for the version being built is missing, or differs from the pushed file
+  - Push it before the release, since the site reads the pushed file (`starlight-docs-on-workers-assets`, "A page from another repo")
 - The community profile API (`GET repos/<owner>/<repo>/community/profile`) does not list SECURITY.md and counts only Markdown issue templates, not `.yml` forms: its "no" there is not a missing file.
 
 ## Before going public

@@ -74,6 +74,16 @@ print("duplicate titles:", [t for t, n in titles.items() if n > 1])
 - Images have `width`/`height`; below-the-fold images lazy.
 - Optional: `npx lighthouse $SITE --only-categories=performance,seo --quiet --chrome-flags=--headless`.
 
+## Competitor sites
+
+Read every rival with a site, not only the ones named in the request (a competitor list in the repo counts). Done for 25 clipboard apps on 2026-12-21.
+
+- Content: one reader per 4 or 5 sites, each told what our site already has, so it reports only gaps: hero line and CTA, prices and trial, sections we lack, claims, what changed since the last note
+- Source: one `curl` loop over the home pages with a desktop browser User-Agent, printing `<title>`, meta description, `og:image`, canonical, the `hreflang` count, the JSON-LD `@type` set, the `sitemap.xml` URL count (and how many look like `/blog`, `/vs/`, `/compare`, `/alternatives`) and whether `llms.txt` answers 200. The sitemap count shows who invests in search pages faster than reading the blogs
+- Pages that render only with JavaScript (a Lovable or similar build, some vendor sites) come back as a title: mark them unread, never guess their content
+- Take: one honest "where others win" block on a compare page (seen at a rival that lists where it falls short), an FAQ answering the objection most rivals lead with (for example "no account"), plans and limits written out in `llms.txt`, and other apps with a similar name named there as unrelated
+- Leave: unsourced logo strips and user counters, meta keywords
+
 ## Structured data
 
 - `python3 -c 'import json,re,sys; ...'` or the bundled `scripts/check_faq_jsonld.py index.html`.
