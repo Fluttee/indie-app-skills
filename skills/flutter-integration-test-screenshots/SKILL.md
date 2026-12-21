@@ -1,6 +1,6 @@
 ---
 name: flutter-integration-test-screenshots
-description: Take app screenshots for store listings or docs by driving a Flutter app with integration_test and flutter drive, when no tap tool (idb, cliclick) is installed. Covers the test setup with sample data, in-memory storage and no-op ads and notifications, navigating with GoRouter, binding.takeScreenshot, the driver file that saves PNGs, the run command, the Android surface note, and why a debug build launched with simctl shows only the native launch screen. Use when a user asks for store screenshots of a Flutter app, "capture each screen automatically", or when simctl launch shows a blank launch screen.
+description: Take app screenshots for store listings or docs by driving a Flutter app with integration_test and flutter drive, when no tap tool (idb, cliclick) is installed. Covers the test setup with sample data, in-memory storage and no-op ads and notifications, navigating with GoRouter, binding.takeScreenshot, the driver file that saves PNGs, the run command, the Android surface note, that flutter drive uninstalls the app (and its data) when done, and recording a video of the run with cut marks and the app's own sound mixed in. Use when a user asks for store screenshots or a short demo video of a Flutter app, "capture each screen automatically", or when simctl launch shows a blank launch screen.
 ---
 
 # Flutter screenshots with integration_test
@@ -76,13 +76,27 @@ flutter drive --driver=test_driver/integration_test.dart \
 
 Get the id from `flutter devices`. Use a simulator that already exists.
 
+`flutter drive` installs the test build over the app on that device and, when done, stops and **uninstalls** it, so the data of the build that was there is gone too (`DriveService.stop` in flutter_tools, seen 2026-12-21 with Flutter 3.50.1). On a simulator someone also tests on, pass `--keep-app-running` (no uninstall; the test build stays installed) and put the usual build back after: `flutter build ios --simulator --debug`, then `xcrun simctl install <device id> build/ios/iphonesimulator/Runner.app`. Ask before running on a simulator the owner is using.
+
 ## Android (not verified)
 
 The `integration_test` docs say Android needs `await binding.convertFlutterSurfaceToImage();` once before the first `takeScreenshot`. Not run in this check.
 
 ## Do not use simctl launch for a Flutter debug build
 
-A debug iOS build installed and started with `xcrun simctl launch` (not through `flutter run`) stays on the native launch screen (checked 2026-11-30). Use `flutter run` or `flutter drive` to see the Flutter UI.
+A debug iOS build installed and started with `xcrun simctl launch` (not through `flutter run`) stayed on the native launch screen (checked 2026-11-30). Not reproduced 2026-12-21 (Flutter 3.50.1, iOS 27 simulator): `flutter build ios --simulator --debug`, `simctl install` and `simctl launch` opened the app normally. If it hangs, use `flutter run` or `flutter drive`.
+
+## Record a video of the run
+
+Checked 2026-12-21 on an iOS simulator, Flutter 3.50.1.
+
+- `framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive` and wait with `tester.binding.delayed(...)`, so every animation plays in real time. Send pointer events as device events (`binding.shouldPropagateDevicePointerEvents = true`, `handlePointerEventForSource(..., source: TestBindingEventSource.device)`): a test gesture paints a crosshair under the finger.
+- Start `xcrun simctl io <device id> recordVideo --codec=h264 <file>.mp4` once the drive log prints "Connected to Flutter application", and stop it with SIGINT. Recording through the Xcode build made the simulator hang.
+- The simulator writes frames only when the screen changes, so still gaps can mark where to cut. A screen with an endless animation (a pulsing button) has none, and `pumpAndSettle` never returns on it. Mark the cuts instead: insert a full-screen black `OverlayEntry` for a second in the root navigator's overlay, then find it with ffmpeg `blackdetect=d=0.5:pic_th=0.95`, measured below the status bar, which iOS draws on top. Use the first and the last black span, so a dark theme mid-run does not count.
+- The recording has no sound. Have the test note when the app plays each effect (and its pitch) and set `binding.reportData = {...}`: the default `writeResponseData` of `integrationDriver` writes it to `build/integration_response_data.json`. Mix with ffmpeg: each effect `asetrate=<rate * pitch>,aresample=48000,adelay=<ms>|<ms>` (pitch by speed, as SoLoud's `scale` does), the music looped with `-stream_loop -1`, `amix=normalize=0`, then `alimiter`. Check sync by looking at frames around a merge.
+- A simulator runs only debug builds, and each code path stalls the first time it runs: a merge plus a dialog opening froze for 0.5 s. Run every effect and screen of the take once before the first cut mark (a warm-up the cut leaves out), then seed the data again. Measured after: no stall over 85 ms.
+- The recording runs near 60 fps: cut with `fps=60`. At 30 the motion looked choppy next to the app.
+- A 9:16 clip from a taller phone recording: crop the status bar and home bar, scale the rest to 1920 high, and fill the sides with a blurred copy of the same frame, so a bottom tab bar stays in frame.
 
 ## Keep it reproducible
 
