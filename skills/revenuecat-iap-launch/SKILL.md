@@ -217,6 +217,7 @@ Checked 2026-12-21 (purchases_flutter 10.13, firebase_analytics 12.x, iOS, an ap
 - Pub/Sub permission errors when connecting Google developer notifications: Pub/Sub Editor to Pub/Sub Admin.
 - Play "Test notification couldn't be sent": grant Pub/Sub Publisher on the topic to `google-play-developer-notifications@system.gserviceaccount.com`.
 - Refund done but Pro stays: notifications were not connected at refund time. Connect them, then use Refund on that transaction in RevenueCat Customers.
+- Consumable refunded, RevenueCat shows the refund, but the server keeps the credits (REST sync, no webhook): RevenueCat drops a refunded consumable from `non_subscriptions` instead of setting `refunded_at` (Play, 2026-12-21). Infer it from the missing row: `references/server-webhook.md`.
 - Credentials stay invalid after 36 hours: recheck the three required Play permissions on the app, then use RevenueCat's Check credentials.
 - Release build crashes on iOS: a `test_` Test Store key in a release build. Do not ship that platform until it has an `appl_` key.
 

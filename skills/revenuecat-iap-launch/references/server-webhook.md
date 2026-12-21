@@ -36,7 +36,8 @@ Events repeat and arrive out of order. Each step only moves state forward:
 - One purchase row per store transaction (unique), with its own `expires_at`.
 - Pro end (`pro_until` or similar) only grows on grant: `set pro_until = new where pro_until is null or pro_until < new`. An older renewal sent late cannot shorten Pro.
 - A refund ends Pro now only if the refunded period is the one running; a refund of an old period leaves a newer one.
-- Credits pack: grant adds one ledger row linked to the purchase row; refund adds a negative row for what that purchase gave, floored so the balance does not go below 0. A refund that arrives before its purchase is kept, and the later grant then gives nothing.
+- Credits pack: grant adds one ledger row linked to the purchase row; refund adds a negative row for what that purchase gave. A refund that arrives before its purchase is kept, and the later grant then gives nothing.
+- Do not floor the refund at the balance (`least(given, balance)`): buy a pack, spend it, get a refund, and the spent credits are kept for free, again and again. Let the balance go below zero instead (decided 2026-12-22): spends that check `balance < cost` block by themselves, and credits earned pay it back. Before dropping a `balance >= 0` check, search every function for `least(x, balance)` (fines, fees): with a negative balance it returns a negative amount, which adds credits or breaks a `>= 0` check on a column that copies it (found in two functions that way). Use `greatest(least(x, balance), 0)`. Also let an admin add credits to a balance below zero.
 - No account for the user id: return "no_user" and log it, so it can be fixed by hand.
 - Keep the credit amount in server config, not in the product id, so it can change without a new store product.
 
@@ -44,10 +45,13 @@ Events repeat and arrive out of order. Each step only moves state forward:
 
 Webhooks need the paid Pro plan. Verified on 2026-11-30 against a Test Store account, built as one Edge Function plus the same apply function:
 - The app calls a server function with the user's access token after a purchase, after Restore, and when the SDK shows a Pro end later than the server's (a renewal, or a purchase whose sync was lost). The server takes the user id from the token only, so nobody can sync another account, and reads the purchases from RevenueCat, so nothing the app sends is trusted.
-- The server calls `GET https://api.revenuecat.com/v1/subscribers/{app_user_id}`. A public SDK key works for this GET (tested with a Test Store key); use a v1 secret key (`sk_`) in production, kept as a server secret.
+- The server calls `GET https://api.revenuecat.com/v1/subscribers/{app_user_id}`. A public SDK key works for this GET (tested with a Test Store key, and with a Play `goog_` key on 2026-12-22, which also lists the Test Store purchases); use a v1 secret key (`sk_`) in production, kept as a server secret.
 - Response, under `subscriber`:
   - `subscriptions.<product>`: the latest period, with `expires_date`, `refunded_at`, `is_sandbox`, `store_transaction_id`, `price {amount, currency}`. Play keys may be `productId:basePlanId`.
-  - `non_subscriptions.<product>`: a list of every consumable bought, with `id` (RevenueCat's), `store_transaction_id`, `is_sandbox`, `price`. Whether a refunded consumable stays listed with `refunded_at` is not verified; treat `refunded_at` as a refund if present.
+  - `non_subscriptions.<product>`: a list of every consumable bought, with `id` (RevenueCat's), `store_transaction_id`, `is_sandbox`, `price`, `store`.
+  - **A refunded consumable disappears from the list**, with no `refunded_at` anywhere (verified 2026-12-21 on Google Play: a license-tester order refunded in Play Console Order management; RevenueCat's customer history showed "issued a refund", the REST answer no longer listed it, and `other_purchases` fell back to the previous purchase). A sync that only looks for `refunded_at` never takes credits back. App Store not checked yet.
+  - So infer the refund: a consumable the server holds as active that RevenueCat no longer lists is refunded, and one held as refunded that it lists again (without `refunded_at`) comes back. Guards, each one from a review of the first version (2026-12-22): read the held rows **before** calling RevenueCat, so a purchase stored during the call is never judged by an older answer; skip rows younger than about 10 minutes; skip when the answer has no `first_seen`, no `non_subscriptions` or no `subscriptions`; skip rows stored before `first_seen` (the customer was deleted and made again); skip the webhook's `event:<id>` rows (no store transaction to match); if reading the held rows fails, still apply the grants; look back a fixed window (60 days). This needs the transfer setting "Keep with original App User ID", or a restore on another account looks like a refund.
+  - The daily scheduled sync must also visit accounts with a consumable bought within that window, or a refund waits until the user opens the app and taps Restore.
 - Map each entry to the same apply call as a webhook event: a Pro period becomes grant to `expires_date`, or refund when `refunded_at` is set. Each consumable becomes a grant. Key on `store_transaction_id`, so syncing again gives nothing twice. Skip `is_sandbox` unless the account is on the sandbox test list (see the webhook rules above).
 - Keep a purchase with the account that bought it. RevenueCat moves a purchase to whoever restores it on the same store account, so the sync of a second account lists the first one's transaction. In the apply function, a grant for a transaction owned by another user returns "duplicate"; a refund or an end still applies to the owner. Also set Project settings, General, "Transferring purchases seen on multiple App User IDs" to "Keep with original App User ID" (the default is "Transfer to new App User ID"; checked 2026-11-30).
 - Renewals reach the server only when the user opens the app. A daily scheduled sync covers the rest (built and run on 2026-11-30):
@@ -61,7 +65,7 @@ Webhooks need the paid Pro plan. Verified on 2026-11-30 against a Test Store acc
   - A transaction refunded on one account may be taken by another that lists it later (the store moved it); an active one stays with its owner.
   - A daily sync driven by subscription end dates never visits an account that has only the one-time unlock. Sync from the app whenever the SDK and the server disagree, in both directions (a purchase the server missed, a refund it has not heard of).
   - Checked 2026-12-09: a Test Store non-consumable shows up in `non_subscriptions.<product>` of the REST v1 subscriber right after the purchase, and a sync built this way stored it (a `store` row) within seconds.
-  - Not verified: whether RevenueCat drops a refunded one-time purchase from `non_subscriptions` or keeps it with `refunded_at`. Treat either as a refund, and check with a sandbox refund on each store.
+  - Verified for a Play consumable on 2026-12-21: RevenueCat drops a refunded one-time purchase from `non_subscriptions` (see above). Not checked for a non-consumable or on the App Store; handle both a drop and `refunded_at`.
   - A screen that unlocks a server-side feature must ask the server before saving, not only the SDK: the SDK can say owned while the server refuses (sync not done, another account owns the purchase).
 - The Test Store yearly subscription lasts about 1 hour (expires 1 h after purchase), which is handy for testing ends and renewals.
 
@@ -73,4 +77,5 @@ Webhooks need the paid Pro plan. Verified on 2026-11-30 against a Test Store acc
 ## Tests
 
 - Parser: each event type, Play `:basePlanId`, sandbox skip, missing user or expiry.
-- Apply (SQL): duplicate event, renewal out of order, refund of a pack down to 0, refund before purchase, unknown user, and that a normal user cannot call the apply function.
+- Apply (SQL): duplicate event, renewal out of order, refund of a spent pack (balance below zero), a fine or fee while below zero, refund before purchase, unknown user, and that a normal user cannot call the apply function.
+- Sync: a held consumable missing from the answer becomes a refund, one listed again comes back, and each guard above refuses to guess.
