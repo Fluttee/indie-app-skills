@@ -18,6 +18,7 @@ From one Flutter app redesign (2026-11-24) after an end user called the UI "AI s
 7. **Tint inside tint**: a tinted banner holding a tinted pill button.
 8. **Low density**: a 10-person list where only 7 fit, in an app people check daily.
 9. **Warm cream "editorial" backgrounds** on a functional app.
+10. **A blurred colored glow behind a hero item** (CSS `drop-shadow` or Flutter `BoxShadow` with a large blur in gold or the accent): on a light background it reads as a muddy smudge. The owner of a game called it odd on a share card mockup (2026-12-22) and picked the bare item over sharp-edged options (rays, a medal disc). On a dark background the glow looks fine, so check a glow in the light theme first.
 
 ## Toning it down is not enough
 
