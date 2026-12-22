@@ -20,6 +20,23 @@ The ids never change after the first store upload (Play and the App Store refuse
 
 Android gets `<org>.<dart_name>`. Apple ids cannot hold `_`, so iOS and macOS get `<org>.<dartName>` in camelCase.
 
+When the owner wants ids that do not end in the Dart name (for example `com.<name>.app` on every platform), do not make the Dart name `app`: the link scheme would become `app://`. Run `new_app.sh` with the real Dart name, then a second `package_rename` pass (done and checked 2026-12-23, package_rename 1.10.1, `dart analyze` and `flutter test` clean):
+
+```yaml
+# a temporary config outside the repo; run: dart pub global run package_rename --path <file>
+package_rename_config:
+  android:
+    package_name: <new id>
+    override_old_package: <org>.<dart_name>
+    lang: kotlin
+  ios:
+    package_name: <new id>
+  macos:
+    package_name: <new id>
+```
+
+It moves `MainActivity` and sets `namespace`, `applicationId` and the Apple bundle ids (`RunnerTests` follows). Then replace the old ids in `landing/` (`.well-known` files, store links), which the second pass does not touch, and check with `git grep` that neither old id is left.
+
 ## 2. Make the repo and rename once
 
 ```sh
