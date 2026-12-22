@@ -160,6 +160,15 @@ Checked 2026-11-30, `google_mobile_ads` 9.2.0, in code and tests. Policy lines a
 - **Save the pacing one write at a time:** a store that writes several keys (SharedPreferences) can interleave two quick saves, such as the interstitial's show time and then the offer time. Chain them: `_saving = _saving.then((_) => store.save(pacing))`, with a store whose `save` never throws.
 - **One full-screen ad at a time:** keep a `fullScreenShowing` flag in the adapter, checked before `show()` and again after every `await` (a rewarded load can take 30 s, and an interstitial may open meanwhile).
 
+## Rewarded: continue after a loss
+
+Checked in widget tests 2026-12-22, not on a device with real ads yet.
+
+- **Block the screen while the ad loads.** A sheet that closes before `showRewarded()` leaves the page usable for as long as the load takes (up to its timeout). A tap there can change the state and open a second sheet over the first. Push a `DialogRoute` with a spinner (`barrierDismissible: false`, `PopScope(canPop: false)`), then in `finally` call `removeRoute` if it is still active. The load needs a timeout, or the user is stuck.
+- **An earned reward survives every way out:** a canceled pick, another board or level, the page closed during the ad. Keep a pending flag until it is used, and turn it into a stock item on exit. A flag in memory only is lost when the app is killed.
+- **Closed early and unavailable are different.** Only unavailable (offline, no fill) should open a way on without an ad.
+- **Test with a fake whose answer is a `Completer`.** One that answers at once never shows the bugs of the loading time.
+
 ## Rewarded: turn interstitials off for a while
 
 Checked 2026-11-30 in widget tests and on an Android release build with sample units.
