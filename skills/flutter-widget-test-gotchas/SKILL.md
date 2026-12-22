@@ -166,3 +166,14 @@ Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with
 ## 19. Do not run several `flutter test` commands at once in one project
 
 To speed up a big suite, three `flutter test` processes were started together. One ran, two stopped before any test: `Failed to change install names in LocalFile` and `Failed to code sign binary ... build/native_assets/macos/<name>.dylib: No such file or directory`. They all write `build/native_assets`. Run one command with more workers instead: `flutter test -j <cores>`. Checked 2026-12-22 on macOS, in a project with a plugin that has native assets.
+
+## 20. `AnimatedSwitcher` with keyed children crashes on fast taps: test it
+
+Checked 2026-12-22 with Flutter 3.50.1. The default `transitionBuilder` keys the fade by the child's key, and only the outgoing entry that matches the current child is dropped. Switching A, B, A, B faster than the fade leaves two outgoing "A" entries: "Duplicate keys found". `pumpAndSettle` between taps hides it.
+
+- Test: tap back and forth 4 times with `pump()` then `pump(const Duration(milliseconds: 40))`, and check `tester.takeException()` is null each time.
+- Fix: a builder with no key, so each entry gets its own: `transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child)`. Make it a top-level function, or every rebuild updates all entries.
+
+## 21. No overflow error does not mean large text fits
+
+Checked 2026-12-22 with Flutter 3.50.1. At `tester.platformDispatcher.textScaleFactorTestValue = 3`, a screen of fixed boxes (tiles, day cells) passed `takeException()` while its numbers were cut ("16" shown as "1"): text clips inside a fixed box without an error. Render it to a PNG (point 18) and look. Where the boxes cannot grow, limit the scale with `MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3)`.
