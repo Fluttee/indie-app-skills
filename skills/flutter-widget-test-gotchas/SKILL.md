@@ -162,3 +162,7 @@ Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with
 ## More
 
 - A static future chain that hangs the next test, and the `Expando` fix: [references/serialise-async-across-tests.md](references/serialise-async-across-tests.md)
+
+## 19. Do not run several `flutter test` commands at once in one project
+
+To speed up a big suite, three `flutter test` processes were started together. One ran, two stopped before any test: `Failed to change install names in LocalFile` and `Failed to code sign binary ... build/native_assets/macos/<name>.dylib: No such file or directory`. They all write `build/native_assets`. Run one command with more workers instead: `flutter test -j <cores>`. Checked 2026-12-22 on macOS, in a project with a plugin that has native assets.
