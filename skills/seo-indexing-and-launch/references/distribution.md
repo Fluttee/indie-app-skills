@@ -68,6 +68,8 @@ Starting points per audience. These are reasoning, not measured: replace them wi
 
 Write the chosen day, hour, time zone and the reason next to the listing copy. After the launch, add the result (points, rank, installs), so the next launch has real numbers.
 
+The agent cannot remind the maker between chats. A date written only in a TODO or a planning tool was missed (2026-12-20). Set up a reminder for each dated step the maker must do (a calendar event, a scheduled task, an alarm) in the same chat that picks the date.
+
 ## AlternativeTo
 
 Open the pages of 2 or 3 known competitors, "Suggest alternative", add the app: name, website, license (Free, Open Source), platforms, tags (category words people search), a description that says what it does differently.
@@ -131,6 +133,8 @@ Vietnamese product directory: Unikorn (<https://unikorn.vn/products/new>), for t
 
 - Step 1: "Sản phẩm của tôi" or "Đề cử sản phẩm" (cannot change after submit). Enter the site URL and click "Kiểm tra" to fill the name, slug and slogan from the page meta, then rewrite them. Logo square, max 5 MB, 256x256 recommended. Name max 40, slogan max 70 and must not repeat the name. One category from a two-level list (a macOS utility fits "Tiện ích / Tối ưu hệ thống"). Description 500 to 4000 characters, answering: what it is, the problem, 3 to 5 features, who it is for, how to start (platform, install steps), how it differs. Up to 6 images, the first is the cover; 16:9 frames from a promo video work well. Name, slogan, URL and slug changes later need admin review; logo, images, tags and description do not.
 - The description is a rich text editor: typing `1. ` starts a numbered list, so type only the first number. Text like `name.app` turns into a link to that domain, so write "app <Name>" instead.
+- The editor is Tiptap (ProseMirror). A page script can paste the whole description at once: dispatch a `paste` ClipboardEvent with `text/html` (`<p>` lines, `<ol><li>` for steps) on the focused editor. Lists and paragraphs survive. Selecting all first did not replace the text "Kiểm tra" put there (2026-12-22): check the start of the editor and delete what is left.
+- Read the drafted copy against the live site on the day it is sent: install steps, stores and links can change between drafting and sending (a store build replaced a "Run anyway" step within five days, 2026-12-22).
 - Step 2: video is YouTube only. Color is a fixed swatch. Pricing: Miễn phí, Freemium, Trả phí, Mã nguồn mở, Doanh nghiệp. Technologies come from a fixed list (Swift and SwiftUI exist, AppKit did not). Tags max 5: typing shows matches with how many products use each; click the match, or click "Tạo tag" for a new one. Enter is not reliable: it took the first match on 2026-12-10 and added nothing on 2026-12-17. The GitHub field may be filled in from the site's links (a `releases/latest` page was seen) or hold a `https://github.com/` prefix: clear it before typing. "Liên kết khác" takes name plus URL pairs (download page, stores).
 - Step 3: a Cloudflare Turnstile check and "Gửi sản phẩm", which accepts the terms. Leave that click to the maker.
 - No draft is kept: leaving the page loses everything (it happened on 2026-12-17). Keep the copy in the repo, and fill the form only on the day it will be sent.
