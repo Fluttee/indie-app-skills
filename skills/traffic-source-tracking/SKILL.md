@@ -54,7 +54,11 @@ Checked against Apple's App Store Connect Analytics help on 2026-12-03:
 - The App Store link in the share page must carry `ct` as well, or iOS installs from every channel land in "App Referrer" or "Web Referrer" without a campaign.
 - Safari's Smart App Banner is a separate path: without tokens its installs have no campaign, whatever the page's store links carry. Apple's help says to add `pt` and `ct` to it but not how. Developers on Apple's forum write `<meta name="apple-itunes-app" content="app-id=<id>, affiliate-data=pt=<token>&amp;ct=<campaign>&amp;mt=8">` (read 2026-12-16, not verified here; one of them saw no data).
 
-### Read them by code: Analytics Reports API
+### Microsoft Store
+
+Add `cid=<campaign>` to the listing link: `https://apps.microsoft.com/detail/<product id>?cid=<campaign>`. At most 100 characters, no account token needed. Partner Center shows page views and installs per campaign in the acquisition reports (search summary of Microsoft Learn, "Create a custom app promotion campaign", 2026-12-24; not yet seen with real data).
+
+### Read App Store campaigns by code: Analytics Reports API
 
 Apple's docs, read 2026-12-17. The reader was built and tested on made-up files only: check report names and the file format on the first real one.
 
