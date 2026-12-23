@@ -95,7 +95,23 @@ dimensions first, hash only groups with more than one asset).
 - Android 17, Pixel 7a: `deleteWithIds` on 5 ids shows one system dialog
   ("Allow <App> to delete 5 photos?", previews, Deny and Allow) and deletes
   for good: no `.trashed-` file is left. For the system trash on Android
-  11+, use `PhotoManager.editor.android.moveToTrash` (not tested yet).
+  11+, use `PhotoManager.editor.android.moveToTrash`: on the same Pixel it
+  shows one dialog, "Allow <App> to move 5 photos to trash?" (Deny, Allow).
+- What the plugin returns as deleted (read in the 3.12.0 source, not all
+  tried on devices): Android 11+ `moveToTrash` and `deleteWithIds` reply
+  every id on OK and none on cancel. Android 10 (API 29) tries each item and
+  shows one RecoverableSecurityException dialog per photo the app does not
+  own. Android 9 and older call `ContentResolver.delete` and reply every id
+  even when nothing was deleted, and need `WRITE_EXTERNAL_STORAGE`
+  (maxSdkVersion 28) in the manifest. iOS replies every id asked for once
+  `performChanges` succeeds, also ids that were already gone. So check
+  existence (`AssetEntity.fromId`) before and, on Android 10 and older,
+  after the call, and count only what really went.
+- One id that no longer exists makes the Android call throw for the whole
+  batch ("Failed to find asset"): drop missing ids first.
+- Android 11+ packs every URI into one `PendingIntent`; send a few hundred
+  ids per call (about 500) to stay under the binder transaction limit. Each
+  call is one dialog.
 - iOS 17.7, iPad: one system dialog for 5 assets. It says the photos are
   removed from iCloud Photos on all devices and stay in Recently Deleted for
   30 days, with previews and Delete or Deny.
@@ -111,9 +127,24 @@ dimensions first, hash only groups with more than one asset).
   `flutter drive` run stuck at "Dart VM Service was not discovered": stop it
   and run again.
 
+## Other plugin traps (3.12.0 source)
+
+- Android `createTimeCond` / `DateTimeCond` filter on MediaStore
+  `DATE_ADDED`, while `createDateTime` comes from `DATE_TAKEN`. Restored,
+  downloaded or received photos then fall in the wrong month: filter by
+  month in Dart on `createDateTime`. On iOS the filter uses `creationDate`
+  and matches.
+- iOS thumbnails (`thumbnailDataWithSize`, `AssetEntityImageProvider`) set
+  `networkAccessAllowed = YES` with no option to turn it off: a preview of
+  an iCloud-only photo may download a small derivative. Native code is the
+  only way to keep the network off.
+- `isFavorite` comes with the listing (iOS `favorite`, Android 11+
+  `is_favorite`, always false before), so preferring favorites as the
+  keeper costs no extra call.
+
 ## Not verified yet
 
 - Real iPhone numbers, and libraries with videos and iCloud
   "Optimize iPhone Storage".
-- `moveToTrash` on Android 11+: dialog wording and whether the gallery
-  shows the items in its trash.
+- `moveToTrash` on Android 11+: whether the gallery shows the items in its
+  trash, and Allow completing (the first run was interrupted).
