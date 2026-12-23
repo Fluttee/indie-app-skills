@@ -26,6 +26,14 @@ Checked 2026-11-29: Flutter 3.50, firebase_core 5.1.0 / 5.2.0, firebase_messagin
 
 Prefer moving the lagging plugins up over moving the newer ones down: a downgrade can undo fixes and needs a lock pin.
 
+## Newer releases use a range, and still clash
+
+Checked 2026-12-23: firebase_messaging 17.2.0, firebase_analytics 13.2.0, firebase_crashlytics 6.2.0, firebase_performance 0.12.3, firebase_remote_config 7.2.0 and firebase_in_app_messaging 0.10.3 declare `from: "13.3.0"`. firebase_core 5.3.0 still pins `exact: 13.3.0`, and the releases before these pin `exact: 13.2.0`.
+
+- One plugin added at its newest release next to older locked ones fails with `depends on 'firebase-ios-sdk' 13.3.0..<14.0.0 and ... 13.2.0`. `flutter pub get`, the analyzer, the tests and Android all pass, so build iOS after adding a Firebase plugin.
+- The search in step 2 finds nothing in the newer packages: use `rg -n 'firebase-ios-sdk"|firebaseSdkVersion: Version'` instead.
+- Raise all of them together in `pubspec.yaml`. An iOS simulator build passed with the set above.
+
 ## Not verified
 
 - CocoaPods builds (SPM off): the podspecs pin the SDK through `firebase_core`, so the error text differs. Same idea, not tried here.

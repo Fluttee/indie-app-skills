@@ -34,3 +34,10 @@ After a Flutter upgrade, `pubspec.lock` still pins the old package versions. A p
 - 0.6.0 needs `sdk: ^3.14.0` and Flutter `>=3.50.0`. For an app using only the Flutter plugin APIs (window, tray, shortcuts, `DragToMoveArea`), the bump needed no Dart code change: the other breaking change (native callbacks get `Pointer<Void>`) is internal.
 - `package:flutter/material.dart` / `cupertino.dart` are deprecated in favor of `package:material_ui` / `package:cupertino_ui` (after 3.47.0-0.0.pre). Their types are distinct, so packages still on `flutter/material` need legacy-typed values. Migration steps, packages already migrated, and the Android Gradle 9 / AGP 9 errors (`resValues`, `proguard-android.txt`, `jcenter()`), runtime-only breakages (dotfile assets dropped; in release, resources read by `getIdentifier` removed by the R8 resource shrinker, e.g. Google sign-in `serverClientId`), Flutter AGP thresholds and the Android Studio each AGP needs: see [references/flutter-3.50-material-ui-and-android.md](references/flutter-3.50-material-ui-and-android.md).
 - `flutter run` on macOS may regenerate `macos/Flutter/GeneratedPluginRegistrant.swift` with `firebase_core` moved first, and bump `test_api` in `pubspec.lock`. Both are generated changes: commit them with the upgrade.
+
+## GeneratedPluginRegistrant errors that are not an upgrade problem
+
+Seen 2026-12-23 (Flutter 3.50, AGP 9.3), `cannot find symbol` in `GeneratedPluginRegistrant.java`:
+
+- It names `integration_test` or another dev plugin: a `flutter test` or `flutter pub get` ran in the same project during the release build and rewrote the file. Run nothing else there while it builds.
+- It names Kotlin plugins that did build before: an interrupted build left their Kotlin output empty (no `.class` under `build/<plugin>/tmp`). Recompile only those: `./gradlew :<plugin>:compileReleaseKotlin --rerun`, then build again. No `flutter clean` needed.
