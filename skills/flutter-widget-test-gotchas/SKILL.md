@@ -177,3 +177,11 @@ Checked 2026-12-22 with Flutter 3.50.1. The default `transitionBuilder` keys the
 ## 21. No overflow error does not mean large text fits
 
 Checked 2026-12-22 with Flutter 3.50.1. At `tester.platformDispatcher.textScaleFactorTestValue = 3`, a screen of fixed boxes (tiles, day cells) passed `takeException()` while its numbers were cut ("16" shown as "1"): text clips inside a fixed box without an error. Render it to a PNG (point 18) and look. Where the boxes cannot grow, limit the scale with `MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3)`.
+
+## 22. An `AnimatedSwitcher` hides the last change of the child it replaces
+
+Checked 2026-12-23. One state change that both updates screen A (the last move's merge, the final score) and switches to screen B under another key never shows A's update: the outgoing child is the old widget, faded out as it was. In the app it looks like the result cuts in the moment the finger lifts.
+
+- Fix: save the result at once, but keep A on screen with the new state for the length of its effect (a `Timer` held in the state, cancelled in `dispose`), then switch. A state opened already finished goes straight to B.
+- A stays mounted longer, so delayed work it queued before (a hint dialog after 900 ms) can now open over B. Check "still playing" again after the delay, not only `mounted`.
+- Test: pump the hold in 100 ms steps, not one big `pump`. A tween started by the change is still at its first value after a single long pump, because its first frame only starts it.
