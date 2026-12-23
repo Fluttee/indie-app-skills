@@ -90,9 +90,30 @@ dimensions first, hash only groups with more than one asset).
 - Never add test photos to a person's real phone. On a real device, measure
   their library as it is, and delete only images the test created, by id.
 
+## Batch delete (checked 2026-12-23)
+
+- Android 17, Pixel 7a: `deleteWithIds` on 5 ids shows one system dialog
+  ("Allow <App> to delete 5 photos?", previews, Deny and Allow) and deletes
+  for good: no `.trashed-` file is left. For the system trash on Android
+  11+, use `PhotoManager.editor.android.moveToTrash` (not tested yet).
+- iOS 17.7, iPad: one system dialog for 5 assets. It says the photos are
+  removed from iCloud Photos on all devices and stay in Recently Deleted for
+  30 days, with previews and Delete or Deny.
+- To see a dialog on a device, capture it yourself: Android with `adb
+  exec-out screencap -p` and `adb shell uiautomator dump` (gives the texts
+  and button bounds to tap with `adb shell input tap`); a physical iOS
+  device with `xcrun devicectl device capture screenshot` in a loop that
+  starts before the step (screen-record is not supported on iOS 17). Ask
+  the person to wait a few seconds before tapping.
+- On a physical iOS 17 device `flutter test integration_test/...` failed to
+  connect to the app (WebSocket connection refused); `flutter drive
+  --driver=test_driver/integration_test.dart --target=...` worked. One
+  `flutter drive` run stuck at "Dart VM Service was not discovered": stop it
+  and run again.
+
 ## Not verified yet
 
 - Real iPhone numbers, and libraries with videos and iCloud
   "Optimize iPhone Storage".
-- How many system dialogs a batch `deleteWithIds` shows, and its wording on
-  Android 11+ (trash vs delete).
+- `moveToTrash` on Android 11+: dialog wording and whether the gallery
+  shows the items in its trash.
