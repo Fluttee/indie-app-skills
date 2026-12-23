@@ -51,6 +51,8 @@ Create `<channel_id>` from Dart with `createNotificationChannel` (importance hig
 
 - Sources: `getInitialMessage()` (cold start), `onMessageOpenedApp` (background), and the local plugin's tap and launch details (Android foreground pushes).
 - The same tap can arrive twice on a cold start. Keep a set of opened `messageId`s and drop repeats.
+- Do not mark a tap as opened while no screen listens. When Android dropped the process but kept the task, the tap comes through `onNewIntent`, so `onMessageOpenedApp` can fire before the first screen listens. Marked as opened there, it is lost and `getInitialMessage()` then looks like a repeat: the app opens on Home. Hold it and give it out as the initial message. Seen and fixed on a Pixel, Android 17, firebase_messaging 17.2.0 (2026-12-23).
+- Test four states with a real push (Console, Send test message, custom data included): open, background, process dropped (`adb shell am kill <package>` after Home, not `force-stop`), swiped away. An iOS simulator does not show the dropped-process case.
 - Keep the service one per process. A "Try again" path that builds the services again would otherwise listen twice and show each push twice.
 - Open only routes the app allows (an allow-list), and skip the push when that screen is already on top, so Back does not need two presses.
 
