@@ -1,6 +1,6 @@
 ---
 name: cloudflare-workers-d1
-description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", "sessions expire while in use", "renew a session cookie", "delete files from R2", "stop storing a file type", or hits vitest-pool-workers deprecation or D1 limit errors.
+description: Set up and test a Cloudflare Workers + D1 project in TypeScript, keep a multi-tenant D1 database isolated without row-level security, and seal customer secrets so a public-facing Worker can encrypt but not decrypt them. Covers the Vitest integration (renamed package), applying D1 migrations in tests, D1 statement and batch limits, BLOB handling, a tenant-scoped query wrapper, and RSA-OAEP envelope encryption with WebCrypto. Use when the user asks to "scaffold a Worker", "test D1 with vitest", "multi-tenant D1", "store API keys / refresh tokens in D1", "encrypt secrets in a Worker", "add a cron to a Worker", "run a script against D1", "protect a Worker with Cloudflare Access", "set a wrangler secret", "sessions expire while in use", "renew a session cookie", "delete files from R2", "stop storing a file type", "deploy on every push to main", "set up Workers Builds", or hits vitest-pool-workers deprecation or D1 limit errors.
 ---
 
 # Cloudflare Workers + D1
@@ -54,6 +54,7 @@ Source: developers.cloudflare.com/d1/platform/limits (page dated 2026-11-20).
 
 - Export `{ fetch: app.fetch, async scheduled(controller, env, ctx) {...} }` as the default export and add `"triggers": { "crons": [...] }` to `wrangler.jsonc`.
 - Local run: `wrangler dev --test-scheduled`, then open `http://localhost:8787/__scheduled` (add `--env-file <file>` for extra vars). Checked 2026-11-23 on wrangler 4.166.0.
+- Freeing the dev port after stopping `wrangler dev`: `lsof -ti :8787` also lists clients still connected to it, such as a browser's network process. Kill only the listener: `lsof -ti tcp:8787 -sTCP:LISTEN`, and check the command with `ps -p <pid>` first (macOS, 2026-12-23).
 - Make the job idempotent (upsert) and expire runs stuck in `running`.
 
 ### Fitting a sync job into Workers Free
@@ -149,3 +150,14 @@ Checked 2026-12-11 with wrangler 4.170.0 on production D1 and R2 (Free).
 - `ALTER TABLE t ADD COLUMN c TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(c) AND json_type(c) = 'array')` applied fine on D1. Narrowing an existing CHECK (removing an allowed value) needs a table rebuild in SQLite; leaving the old value allowed and refusing it in code is a cheaper choice, noted in the migration.
 - Try the migration on a scratch SQLite with seeded rows first (`sqlite3 db < 0001.sql`, seed, then `.read 000N.sql`). A test suite that applies every migration to an empty database never runs the data-moving part.
 - zsh: never name a loop variable `path` (`while read key path`). zsh ties `$path` to `$PATH`, so every command after it is "command not found".
+
+## 12. Deploy on every push to main (Workers Builds)
+
+Checked 2026-12-23 on a Worker with a D1 binding and a cron, GitHub repo, dashboard only (no workflow file).
+
+- Worker, Settings, Builds, "Git repository", Connect. The repository list holds only the repos the "Cloudflare Workers and Pages" GitHub App can reach (GitHub, Settings, Applications, the app, Repository access). After adding a repo there and pressing Save, reload the dashboard and open Connect again; before Save it was not listed.
+- Fields: production branch, build command (optional), deploy command (default `npx wrangler deploy`), preview command with "Enable Preview builds" on by default (turn it off for production-only deploys), and under Advanced the root path, the API token (an existing build token of the same account can be picked, or "Create new token"), build variables and build cache.
+- Run D1 migrations in the deploy command so they always come first: `npx wrangler d1 migrations apply <db> --remote && npx wrangler deploy`. With an existing build token of the account and no pending migration, the build passed and the new version served traffic. Applying a real pending migration from a build is **not verified**, nor which token permissions it needs.
+- Time: build command `npm ci && tsc ... && vitest run` (43 files, 585 tests with `@cloudflare/vitest-plugin`) passed in the build image and took 3 min end to end; build command `npm ci` alone took 30 s. Running the tests in the build blocks a broken deploy but slows every push; ask the owner which they want.
+- The build shows on the commit as a GitHub check run named "Workers Builds: <worker>". Wait for it from a shell with `gh api repos/<owner>/<repo>/commits/<sha>/check-runs` until its `status` is `completed`, then confirm with `wrangler deployments list` (the new version is listed as a deployment by the account owner).
+- Note the setup in the repo (README deploy step): it lives only in the dashboard, so nothing in the code says that pushing to main deploys.
