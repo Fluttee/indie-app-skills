@@ -42,6 +42,10 @@ URL parameters of `https://search.google.com/search-console/performance/search-a
 - After picking 500 rows per page, the table DOM held every row (752 queries). Read `table tbody tr` cells with page JavaScript and filter there: position 4 to 20 with real impressions is the "close to the top" list, the cheapest wins (fix title, heading, opening answer).
 - `/search-console/inspect?resource_id=...&id=<url>` returned 404. Open URL Inspection from the top search box instead.
 - The Pages report (`/search-console/index?resource_id=...`) lists URLs per reason after clicking the reason row. "Discovered, currently not indexed" on posts means Google does not value them yet: add internal links from pages that already get clicks.
+- A home page that ranked for a few weeks can go back to "Crawled, currently not indexed" (seen 2026-12-23 on a one-page app site on a subdomain; several other subdomains of the domain were not indexed either).
+  - Rule out technical causes first: compare past deploys for `noindex`, robots and canonical changes, fetch as Googlebot, then read Manual actions and Security issues. Match the drop date against the deploys before blaming one.
+  - If all are clean, Google gives no reason. The likely ones are few followed links, a shared name and one thin page. Links from GitHub READMEs and AlternativeTo were `nofollow` when checked, so do not count on them.
+  - Response chosen: one page per search intent, linked from the home page, then Request indexing. Its effect is not measured yet.
 
 ### A head term the site never shows for (observed once, 2026-12)
 
