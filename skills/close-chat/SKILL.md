@@ -19,6 +19,11 @@ Use the PR flow the project already uses, and say which one was picked.
 
 These rules win over a project's own skill or docs that say to open a PR (checked 2026-12-20). A project skill that says "commit and open the PR" still lands 1 small commit on main. If the work was done on a branch, carry it to main, commit there, push, and delete the branch.
 
+**Check the branch before committing "on main"** (learned 2026-12-23). Another session can switch the shared working tree to its own branch between your turns, with a clean status, so nothing looks wrong. Run `git branch --show-current` right before `git commit`:
+
+- If it is not `main`, do not commit there and do not run `git checkout main` (that moves the other session's tree). Land the commit from a temporary worktree: `git worktree add <scratch>/wt-main main`, commit or `git cherry-pick <sha>` there, `git pull --rebase origin main`, push, then `git worktree remove <scratch>/wt-main`.
+- Never run `git pull --rebase origin main` on a branch that is not `main`: it rebases that whole feature branch onto main and rewrites another session's history. If it already happened, find the branch's old tip in `git reflog show <branch>`, check that the tree is clean, `git reset --hard <old tip>` (it should match `origin/<branch>`), and land your commit from a temporary worktree as above.
+
 ## 2. Skills
 
 Commit any skill changed or created in the task (the shared skills repo or the project's own skills), only those paths. Pushing a skill repo is optional.
