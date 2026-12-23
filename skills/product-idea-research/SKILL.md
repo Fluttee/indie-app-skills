@@ -88,11 +88,17 @@ Pick 2 or 3 steps that take days, not weeks, and set a kill criterion for each:
 
 Verdict first, then: the decision table (scorecard), competitors and prices table, demand evidence, feasibility and cost per use, alternative directions compared, risks, validation plan with kill criteria, and gaps that could change the verdict. Keep sources linked and tagged. Write in the user's language.
 
+Save it in the project's repo in the same task, a report that exists only in the chat is not done:
+
+- `docs/MARKET_RESEARCH.md`: the report, with the date, links to the raw notes and the evidence tags.
+- `docs/research/<YYYY-MM-DD>/`: one note per track, plus the raw store data and scripts with a README on how to rerun them, when there are any.
+- Research again later: add a new dated folder and update the report. When the plan changes after scoring, score again and say which rows moved.
+
 ### 8. Next steps after a Go
 
 The report is not a build plan. After a Go (or an approved pivot), the order is:
 
-1. Write the product description (idea, scope, never-build list, phases with exit criteria). The owner approves it.
+1. Write the product description, `docs/DESCRIPTION.md` (idea, scope, never-build list, phases with exit criteria). Mark which lines the owner decided and which are proposed, and compare the features with the owner's template and shipped apps: a default is dropped only when the owner says so. The owner approves it.
 2. Design before code: follow `app-design-workflow` (style options from real apps, the owner picks, every screen mocked, the owner approves the full set).
 3. Create the app from the owner's template (for Flutter: `flutter-new-app-from-template`), then a short tech spike on the riskiest part, then screens against the approved mockups.
 
@@ -121,4 +127,6 @@ Validation steps from step 6 run alongside design. They never replace the design
 - Brand name check: run each candidate through the iTunes Search API and `google-play-scraper` `gplay.search({term, num})`, then look for an exact-name app in the same category. In a crowded niche most invented names are already taken, so check 25 or more. The iTunes API started returning HTTP 403 after a burst of calls from one IP (seen 2026-12-22): space the calls and recheck the final pick just before reserving it in App Store Connect, where the exact-title uniqueness check happens.
   - An exact-name search is not enough: also search the names it sounds like when said aloud (one letter added or dropped, words reversed, a famous app it rhymes with). Seen 2026-12-23: a candidate came back clean, but the name one letter longer was used by five apps in the same niche, and another candidate sounded like a top photo editor. Names in short-video channels are heard before they are read.
   - A clean store search is not enough either: check the `.com` and `.app` domains (`whois`, and RDAP `https://pubapi.registry.google/rdap/domain/<name>.app`, where 404 means free) and open any site found. Seen 2026-12-23: three candidates with zero store hits each had a pre-launch site for an app in the same niche, on domains registered one to three months earlier. In a hot niche, reserve the domain and the App Store Connect name as soon as the name is picked.
+- An idea copied from a viral post (a web game, a TikTok demo): sort the competitor list by release date (`released` in `google-play-scraper`, `releaseDate` in the iTunes API), not by installs. Seen 2026-12-22: a viral web game was followed by more than 20 near-identical store apps in about 10 weeks, each with under 1,000 installs and the same marketing claim. Store search by installs hid the wave, since the old leaders filled the top results. A wave like this means the "edge" row scores 0 unless the plan differs in more than polish.
 - Done-for-you work inside customers' store accounts: Google terminates "related" developer accounts together and does not publish the linking signals [fetched, Play help 2491922]. Prefer offers that need no account access (async review reports), and treat hands-on access as a capped add-on with a dedicated Google identity and least-privilege invites.
+- Use the product that inspired the idea (play it, not only read its page) before listing differentiators or drawing styles. Seen 2026-12-23: only the page text had been read, and a later play session showed that the daily challenge, the collection and a core interaction already existed there, so the edge section and the picked style both had to change.
