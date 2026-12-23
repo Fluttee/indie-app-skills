@@ -39,9 +39,20 @@ Keep the plugin behind an interface in the data layer.
   crashed the app natively in the Mali GPU driver (`libGLES_mali.so`). For a
   scan, decode on the CPU (for example the `image` package), not `dart:ui`.
 - For thousands of photos on Android, the plugin's thumbnail is too slow
-  (30 minutes for 20,000). Options, not tried yet: the system's cached
-  thumbnails (`ContentResolver.loadThumbnail`, API 29+) or a downsampled
-  decode (`inSampleSize`) in native code.
+  (30 minutes for 20,000). What worked (measured): a MethodChannel that
+  takes a batch of 100 MediaStore ids, calls `ContentResolver.loadThumbnail`
+  (API 29+, the system's cached thumbnails) on a 4-thread pool, scales each
+  to 9x8 with `Bitmap.createScaledBitmap` and returns the gray bytes:
+  4.4 ms per asset, 20 to 40 times faster, about 90 s for 20,000. Images and
+  videos are separate MediaStore collections: pass the media type with
+  each id. Keep the pool in a companion object, not per activity.
+- On the iOS simulator the same native idea (`PHImageManager` sync request,
+  64x64, network off, drawn into a 9x8 DeviceGray context, 4 threads) was
+  only about 25% faster than 8 plugin calls in flight. Photos added with
+  `simctl addmedia` have no cached thumbnail, so `.fastFormat` fails (error
+  3303) and a `.highQualityFormat` fallback is needed there.
+- Native and plugin thumbnails crop and scale differently, so their dHash
+  values differ: never compare hashes made by different paths.
 
 Plan around per-call cost: batch, run a few calls at once, and only make
 expensive calls on candidates (for exact duplicates, group by file size and
