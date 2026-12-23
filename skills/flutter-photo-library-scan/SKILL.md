@@ -96,7 +96,10 @@ dimensions first, hash only groups with more than one asset).
   ("Allow <App> to delete 5 photos?", previews, Deny and Allow) and deletes
   for good: no `.trashed-` file is left. For the system trash on Android
   11+, use `PhotoManager.editor.android.moveToTrash`: on the same Pixel it
-  shows one dialog, "Allow <App> to move 5 photos to trash?" (Deny, Allow).
+  shows one dialog, "Allow <App> to move 5 photos to trash?" (Deny, Allow);
+  after Allow all ids come back and Google Photos lists them in its Trash
+  for 30 days. Trashed items vanish from normal MediaStore queries and from
+  `adb shell ls` of their folder.
 - What the plugin returns as deleted (read in the 3.12.0 source, not all
   tried on devices): Android 11+ `moveToTrash` and `deleteWithIds` reply
   every id on OK and none on cancel. Android 10 (API 29) tries each item and
@@ -146,5 +149,4 @@ dimensions first, hash only groups with more than one asset).
 
 - Real iPhone numbers, and libraries with videos and iCloud
   "Optimize iPhone Storage".
-- `moveToTrash` on Android 11+: whether the gallery shows the items in its
-  trash, and Allow completing (the first run was interrupted).
+- `moveToTrash` on Samsung Gallery: whether its trash shows the items.
