@@ -46,6 +46,13 @@ Quick fix when a set exists at another iPhone size with nearly the same aspect r
   - Keep tests on empty fakes by default (override the provider in the shared test pump helper), so existing tests do not start seeing the sample.
   - The fake sign-in signs in at once, so captures need no real account. Reinstall the normal build after the capture. Never pass the flag to a release build: nothing stops that build from shipping fakes.
   - Write the command, the sign-in step and the screens to open in the store README.
+- **Flutter without a device: draw the screens in a golden test** (checked 2026-12, Flutter 3.50: 20 captures in 2 languages in about 12 seconds). Use it when the repositories have in-memory fakes. No simulator, no network, no status bar to clean, and a retake is one command.
+  - A file such as `test/store/store_shots.dart` pumps the real app per locale and route with sample data in the fakes, then `matchesGoldenFile` writes the PNG. Run it with `flutter test --update-goldens <file>`. Leave `_test` out of the file name so the normal suite skips it.
+  - Set `tester.view.physicalSize` and `devicePixelRatio` to a real phone (1080x2205 at 2.625 is a 1080x2408 phone without its bars).
+  - Load every font weight the app uses with `FontLoader`, under the family names the app asks for, and the icon fonts. Without that the text renders as boxes.
+  - Fix the clock where the app allows it. A place that reads `DateTime.now()` itself needs sample dates relative to now, or it shows things like "1h left".
+  - Match sample numbers to the live config (rewards, group sizes), not to the code's defaults.
+  - It shows no system UI, maps, web views or other platform views: capture those on a device.
 - System permission dialogs (notifications) cannot be granted for all services with `simctl privacy`; ask the user to tap Allow.
 - Remove in-app prompts and banners that compete with the screen's message by changing app state, not by editing pixels.
 - Check every capture at full resolution for debug banners, the "back to <other app>" breadcrumb in the iOS status bar, and system chrome that differs between captures. Make the set consistent before rendering.
