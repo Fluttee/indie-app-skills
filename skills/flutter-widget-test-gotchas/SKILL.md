@@ -196,4 +196,4 @@ Checked 2026-12-24 with Flutter 3.50.1. A route below an opaque one is built but
 
 ## 25. A device screenshot can hold the frame before
 
-Checked 2026-12-24 on an iPad simulator (iOS 27.0). `binding.takeScreenshot` right after `pumpAndSettle` still showed a strip of the outgoing page. A `pump(const Duration(milliseconds: 500))` before the shot is the fix tried; not re-run on a device yet.
+Checked 2026-12-24 on an iPad simulator (iOS 27.0). `binding.takeScreenshot` right after `pumpAndSettle` still showed a strip of the outgoing page. A `pump(const Duration(milliseconds: 500))` before the shot fixed it (iPhone simulator, same day).
