@@ -68,6 +68,13 @@ Because Android hands you every app's events, filter in memory to the packages y
    - Back from that page can land in an old Settings screen instead of your app. Seen 2026-11-28 on a Samsung phone (Android 13) when a Settings task was already open in recents. Cause, from the `usage_stats` 2.0.1 source: it starts the intent with only `FLAG_ACTIVITY_NEW_TASK`, so Android brings the existing Settings task forward and pushes the page on top of its old stack. A fix would start it with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` (or `FLAG_ACTIVITY_NO_HISTORY`), through `android_intent_plus` or a small method channel. **(Fix not verified.)** The user can still return through recents.
 3. Re-check on return: `AppLifecycleListener(onRestart: ...)` fires when the app comes back from Settings or from the measured app. Re-read access there, and re-sync usage. Close the disclosure screen automatically once granted.
 
+### Never pay users to grant it (Play policy, read 2026-12-23)
+
+Do not give points, coins or premium days for turning on Usage Access, notifications or any other device setting. Play's Deceptive Behavior policy (2.2.4, https://support.google.com/googleplay/android-developer/answer/17006354) does not allow apps to encourage or incentivize users into modifying device settings, and the restricted permissions page (answer/16585319) does not allow manipulating users into granting permissions. The policy does not name these two permissions: Usage Access is switched on in Settings, so it is the clearer risk; notifications are the cautious reading.
+
+- Reward the result instead: the first completed action, whatever proved it (usage events or a manual proof), so declining the permission costs nothing.
+- Removing a reward that a released version promises on screen: ship the app without the promise first, then set the server reward to 0. The other way round breaks a promise to users on the old version.
+
 ## Launcher pitfall (`external_app_launcher` 4.0.4)
 
 `LaunchApp.openApp` returns `1` when it opened the app and `0` for both "sent to the store" and "failed" (it catches exceptions and returns a message string internally). To show a failure message, call `isAppInstalled` first and treat `0` as a failure only when the app is installed.
