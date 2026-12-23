@@ -6,8 +6,8 @@ description: Scan a phone's photo library from Flutter with photo_manager (list,
 # Photo library scan in Flutter
 
 Checked 2026-12-23 with `photo_manager` 3.12.0, Flutter 3.50, on an iOS 27.0
-simulator with 20,000 small JPEGs. Phone numbers are not measured yet: run
-the same spike on a real iPhone and Android phone before sizing the feature.
+simulator with 20,000 small JPEGs and a Pixel 7a (Android 17) with its real
+library (538 photos and videos). A real iPhone is not measured yet.
 
 ## Measure first
 
@@ -24,6 +24,24 @@ Keep the plugin behind an interface in the data layer.
 | `thumbnailDataWithSize(64x64)` + decode to 9x8 | 9.9 ms each, 5.4 ms with 8 in flight | run concurrently |
 | `isLocallyAvailable(isOrigin: true)` | 11 ms each, concurrency barely helps | too slow for every asset |
 | `originFile` + SHA-256 (7 KB files) | 24 ms each | the plugin copies the file first |
+
+## Costs seen (Pixel 7a, real photos of about 3 MB)
+
+| Call | Cost | Note |
+|---|---|---|
+| `getAssetListPaged` | about 1,800 assets/s | fine |
+| `thumbnailDataWithSize(64x64)` | 105 ms each | decodes the full photo: the bottleneck |
+| decode to 9x8 with `dart:ui` | 20 ms each | GPU path |
+| `isLocallyAvailable` | 0.3 ms each | no iCloud on Android |
+| `originFile` + SHA-256 | 82 ms per photo, 3.9 MB/s | |
+
+- 8 `dart:ui` decodes at once (`instantiateImageCodec` then `toByteData`)
+  crashed the app natively in the Mali GPU driver (`libGLES_mali.so`). For a
+  scan, decode on the CPU (for example the `image` package), not `dart:ui`.
+- For thousands of photos on Android, the plugin's thumbnail is too slow
+  (30 minutes for 20,000). Options, not tried yet: the system's cached
+  thumbnails (`ContentResolver.loadThumbnail`, API 29+) or a downsampled
+  decode (`inSampleSize`) in native code.
 
 Plan around per-call cost: batch, run a few calls at once, and only make
 expensive calls on candidates (for exact duplicates, group by file size and
@@ -43,6 +61,13 @@ dimensions first, hash only groups with more than one asset).
 - `originFile` copies each original into the app's temp or cache folder and
   never deletes it. Call `PhotoManager.clearFileCache()` when the pass ends.
 
+## Running the measurements
+
+- Pipe `flutter test` output to a file, not through `rg` or `grep`: piped
+  output is block buffered and shows nothing until the end.
+- An Android run once stayed on "Test starting..." for 10 minutes with no
+  log; stopping it and running again worked. Cap each run with a timeout.
+
 ## Test library on the iOS Simulator
 
 - `xcrun simctl addmedia <udid> <files...>` in batches of 500: about 19
@@ -56,7 +81,7 @@ dimensions first, hash only groups with more than one asset).
 
 ## Not verified yet
 
-- Real iPhone and Android numbers, and libraries with videos and iCloud
+- Real iPhone numbers, and libraries with videos and iCloud
   "Optimize iPhone Storage".
 - How many system dialogs a batch `deleteWithIds` shows, and its wording on
   Android 11+ (trash vs delete).
