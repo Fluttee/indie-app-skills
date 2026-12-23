@@ -37,6 +37,15 @@ Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send
 - Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
 - Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
 
+### Test the exact AAB on a phone before production
+
+Checked 2026-12-23 (bundletool 1.18.3, Pixel 7a).
+
+- Without a new build: `bundletool build-apks --connected-device` with the upload key, unzip the `.apks`, then `adb install-multiple splits/*.apk`. No standalone bundletool is needed: the jar in the Gradle cache runs with its dependencies on the classpath (guava, protobuf, dagger, kotlin-stdlib, ddmlib and others), main class `com.android.tools.build.bundletool.BundleToolMain`.
+- Play signs its installs with another key, so the Play version must be uninstalled first (local data and sign-in are lost, ask the owner), and the test install must be removed later to get Play updates again.
+- Check that the account on the phone is not restricted before planning the test, or the main flow cannot be tried.
+- A translated listing with no phone screenshots shows the default language's images greyed out. The first upload replaces all of them.
+
 ## Data safety
 
 - After each data type dialog's Save, also press the page's "Save draft". Leaving the step without it lost the dialog answers.
