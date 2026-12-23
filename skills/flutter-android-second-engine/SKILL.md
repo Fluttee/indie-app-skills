@@ -35,21 +35,29 @@ For a release build, set `android:debuggable="true"` in a throwaway copy of the 
 
 ## Fix
 
-Use the plugin's activity, as its README asks:
+Use the plugin's activity, as its README asks, and destroy the shared engine when the app is closed:
 
 ```kotlin
 import com.ryanheise.audioservice.AudioServiceFragmentActivity // or AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
 
-class MainActivity : AudioServiceFragmentActivity()
+class MainActivity : AudioServiceFragmentActivity() {
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) AudioServicePlugin.disposeFlutterEngine()
+    }
+}
 ```
 
-Use the Fragment one if the activity was a `FlutterFragmentActivity` (needed by `local_auth` and some payment SDKs). If the app does not use audio, removing the plugin also works.
+- Use the Fragment class if the activity was a `FlutterFragmentActivity` (needed by `local_auth` and some payment SDKs). If the app does not use audio, removing the plugin also works.
+- Why `onDestroy`: the plugin's classes keep the engine after the activity is destroyed. After back and reopen the app came back with white status bar icons on a white screen, because the style was not sent to the new activity. With the override the next launch starts fresh.
+- Leave the override out if audio must keep playing after the app is closed, and set the status bar style again on resume.
 
-Result in the check: 2 engines became 1, and the language survived 5 of 5 force-stops with no corrupted box. Before, it was lost every time it was tried.
+Result in the check: one engine, the language survived every kill (also about 2 seconds after choosing it), no corrupted box. Before, it was lost every time it was tried. Back and reopen, removal from recents, and app links (open, background, closed) worked.
 
 ## Not verified yet
 
-- These classes keep the engine alive after the activity is destroyed (`shouldDestroyEngineWithHost` is `false`). Test back at the root, reopening, deep links, notification taps and payment SDK returns.
+- Tapping a real push notification, returning from a payment SDK, and audio playback with this activity.
 - `hive_ce` 2.20.1 and later throw instead of wiping a box when the first frame cannot be read. That does not fix two writers.
 
 ## Related
