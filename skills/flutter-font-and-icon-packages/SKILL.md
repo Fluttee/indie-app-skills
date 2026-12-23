@@ -31,6 +31,7 @@ Not for: app icons or splash (see `app-icon-update`, `flutter-splash-screen`).
 ## Check a family before you pick it
 
 - Vietnamese (or another script): read the `subsets` of the family in `https://fonts.google.com/metadata/fonts` (strip the leading `)]}'` line before parsing JSON). On 2026-11-10 these had no `vietnamese` subset: Figtree, Albert Sans, Outfit, Sora, DM Sans, Instrument Sans, Urbanist, Rubik.
+- Fredoka has no Vietnamese letters either (checked 2026-12-24 in the font files). Baloo 2 is a close rounded match that has them: use it as the family for that locale, not only as a fallback, or one word mixes both fonts.
 - Tabular digits: many sans families have proportional digits by default, so countdowns and durations jitter. Download one weight (`https://fonts.gstatic.com/s/a/<sha256>.ttf`, hash from `google_fonts_lite.dart`) and list GSUB features with fontTools; if `tnum` is there, set `fontFeatures: [FontFeature.tabularFigures()]` on number styles instead of adding a mono family.
 - Google Sans Flex (checked 2026-11-10): in `google_fonts` 9.0.0 as static weights 100 to 900, about 128KB each; full Vietnamese; digits proportional by default, `tnum`, `lnum`, `zero`, `frac` present. Rendered on an iOS 27.0 simulator through `GoogleFontsLite.getFont`; not yet checked on an Android release build.
 

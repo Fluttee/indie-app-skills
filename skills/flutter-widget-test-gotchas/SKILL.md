@@ -185,3 +185,15 @@ Checked 2026-12-23. One state change that both updates screen A (the last move's
 - Fix: save the result at once, but keep A on screen with the new state for the length of its effect (a `Timer` held in the state, cancelled in `dispose`), then switch. A state opened already finished goes straight to B.
 - A stays mounted longer, so delayed work it queued before (a hint dialog after 900 ms) can now open over B. Check "still playing" again after the delay, not only `mounted`.
 - Test: pump the hold in 100 ms steps, not one big `pump`. A tween started by the change is still at its first value after a single long pump, because its first frame only starts it.
+
+## 23. Confetti never settles
+
+Checked 2026-12-24 with Flutter 3.50.1 and the `confetti` package. `pumpAndSettle` times out once a `ConfettiWidget` plays, even after its duration. Turn on reduced motion (point 5) and skip the confetti then, or pump fixed steps.
+
+## 24. A page under another route may not be laid out
+
+Checked 2026-12-24 with Flutter 3.50.1. A route below an opaque one is built but offstage: what its `LayoutBuilder` builds (an ad slot that loads at a known width) does not exist until the page shows. Expect that load only after the page above closes.
+
+## 25. A device screenshot can hold the frame before
+
+Checked 2026-12-24 on an iPad simulator (iOS 27.0). `binding.takeScreenshot` right after `pumpAndSettle` still showed a strip of the outgoing page. A `pump(const Duration(milliseconds: 500))` before the shot is the fix tried; not re-run on a device yet.
