@@ -24,7 +24,8 @@ If the design needs a pinned card or a dashed ring, a custom overlay is about 30
   - Wrap a widget whose own `key` is taken in a `KeyedSubtree(key: globalKey)`. It adds no render object, so the key resolves to the child's box.
 - Dim with one path: `Path()..fillType = PathFillType.evenOdd..addRect(screen)..addRRect(hole)`.
 - Dashed ring: `for (metric in (Path()..addRRect(hole)).computeMetrics())` add `metric.extractPath(d, d + dash)` every `dash + gap`.
-- Animate the hole between steps with `TweenAnimationBuilder<Rect?>(tween: RectTween(end: hole))`.
+- Animate the hole between steps with `TweenAnimationBuilder<Rect?>(tween: RectTween(end: hole))`. A step that points at nothing (a list of items, a closing note) has a null hole, and the builder then throws "Tween provided to TweenAnimationBuilder must have non-null Tween.end value": draw the plain dim layer without the builder for that step (checked 2026-12-24).
+- Clamp the card's text scale (1.3 worked on 360x640) or let its body scroll, or the Next button leaves a short screen. Walk every step in a widget test, in every language.
 - Put the card at the top unless the target is in the top part of the screen, then at the bottom.
 
 ## Follow the page below
