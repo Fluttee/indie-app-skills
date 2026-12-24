@@ -118,7 +118,7 @@ Remote config value (partial JSON, only the keys present override):
 Checked 2026-11-10, Flutter 3.47.7. The simulator Debug build was verified. The Release fallback is read from the Xcode docs and not built yet.
 
 - `ios/Flutter/Release.xcconfig` can read the app's `.env` as build settings, using `#include? "../../.env"` (`?` means the file may be missing). Then `Info.plist` uses `<key>GADApplicationIdentifier</key><string>$(GAD_APP_ID)</string>`.
-- An xcconfig has no `#` comments, and a `#` line in `.env` breaks the iOS build. Keep `.env` to `KEY=value` lines. Put the comments in `.env.example`, and say there that the copy must drop them.
+- An xcconfig has no `#` comments, and a `#` line in `.env` breaks the iOS build. With Flutter 3.50.4 and the Runner scheme's prepare pre-action, the error misleads: "Missing Flutter build settings. Run flutter build ios --config-only", and `--config-only` does not fix it; removing the `#` lines does (checked 2026-12-24). Keep `.env` to `KEY=value` lines. Put the comments in `.env.example`, and say there that the copy must drop them.
 - Values have no quotes, because Xcode keeps the quotes as part of the value.
 - To fall back to Google's sample app ID when the key is missing or empty, use `GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)`.
 - `Debug.xcconfig` sets the sample ID with no include, so a debug build never shows a real ad, whatever `.env` holds.
