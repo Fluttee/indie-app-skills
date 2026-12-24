@@ -1,6 +1,6 @@
 ---
 name: macos-menu-bar-sampling-app
-description: Pitfalls in macOS menu bar apps that sample processes on a timer. Covers reading every process with `top` instead of a limited list, retrying without changing the sample size, and releasing SwiftUI content of a closed window so it stops updating. Use when building or reviewing a system monitor or any menu bar app with a reused settings window, or when totals per user or app look too low or jump after a slow sample.
+description: Pitfalls in macOS menu bar apps that sample processes on a timer. Covers reading every process with `top` instead of a limited list, retrying without changing the sample size, and releasing SwiftUI content of a closed window so it stops updating, keeping an open popover lined up with a status item that changes width, and unit tests that hang on a macOS folder permission. Use when building or reviewing a system monitor or any menu bar app with a reused settings window, or when totals per user or app look too low or jump after a slow sample.
 ---
 
 # macOS menu bar app that samples processes
@@ -25,3 +25,18 @@ A window kept for reuse (`isReleasedWhenClosed = false`) also keeps its `NSHosti
 - Test it: hold the first hosting view in a `weak` variable, close, wait, expect `nil`. Then rebuild with the real view and expect the same window frame.
 
 Not verified: how much memory this saves in a running app.
+
+## Keep an open popover under a status item that changes width
+
+Verified 2026-12-25 on macOS 26, with a custom popover window placed under the item.
+
+- macOS resizes the status item's window first and moves it later. Placing the popover right after setting the new title, or on the next main queue turn, uses the old position and leaves it off by tens of points.
+- Observe `NSWindow.didMoveNotification` for `statusItem.button?.window` and place the popover again there. Compare the window on every notification, and skip it when the popover is hidden or on another screen.
+- Leave `didResizeNotification` out: it fires before the move, so the popover could hop the wrong way first (from review, not seen).
+
+## Unit tests that hang after a rebuild
+
+A test that reads a repo file through `#filePath` can hang in `open()` when the repo is in Desktop, Documents or Downloads. The likely cause is macOS waiting for folder access for a test host signed ad hoc, whose identity changes on each build.
+
+- Seen 2026-12-25: the full suite stopped at the same test twice, with the thread in `open()` (`sample <pid>`). The same code passed from a copy outside Desktop. The permission dialog itself was not seen.
+- Answer the dialog if there is one, or run the tests from a copy or worktree outside those folders.
