@@ -50,7 +50,13 @@ Wrap the package behind an interface, so the UI and the tests use fakes:
 - When the running build is below the platform's minimum, show a blocking screen with one Update button. It runs the immediate update on Android and the store page on iOS.
 - A fallback "open the store listing" link only makes sense on Android (a Play URL). On iOS, the store page from step 1 is that link.
 - On iOS, only gate when the app has its App Store id in config. When the lookup fails (offline, not sold in that country) and no id is set, Update has no page to open, and the user is locked out.
-- On Android, when the immediate update returns `inAppUpdateFailed` or throws (not installed from Play), open the Play listing (`https://play.google.com/store/apps/details?id=<package>`) instead of leaving the button dead.
+- On Android, when the immediate update returns `inAppUpdateFailed` or throws (not installed from Play), open the Play listing (`https://play.google.com/store/apps/details?id=<package>`) instead of leaving the button dead. Do the same when the check says there is no update (a staged rollout, or a minimum raised too early). Not after `userCanceled`.
+- When the store page does not open either, let the user into the app with a message: the block has no way out then.
+- Draw the block above the Navigator (a `Stack` in `MaterialApp.builder`: the app, a `ModalBarrier`, the dialog), not with `showDialog`. Covered by widget tests, not seen on a device yet (2026-12-24, Flutter 3.50.4):
+  - The context of `MaterialApp.builder` has no Navigator, so `showDialog` from it throws. If a `try` around the launch check hides that, the block never shows and nobody notices. Test it in the real app widget, not with a `home:` page.
+  - A dialog is a route: a deep link, a notification or `router.go` puts a page over it or removes it, and the back button closes it even with `barrierDismissible: false`.
+  - Wrap the app under it in `ExcludeFocus` and `ExcludeSemantics`, and return true from `didPopRoute` while blocked. Android's predictive back swipe does not ask `didPopRoute`: it can still pop a page under the block (read in the source), the block stays.
+  - Snack bars are under the block. Show the download and install news in the block's own text, and do not let a check that ends later overwrite a newer install event.
 
 ## 7. A flexible update that already finished downloading
 
