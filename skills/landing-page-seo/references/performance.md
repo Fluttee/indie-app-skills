@@ -54,6 +54,13 @@ Reduced motion, null-safe and Promise-safe:
 
 Keep the original GIF in the repo when awesome lists or store pages use it as a screenshot.
 
+## Host without byte ranges, and a loop with no hard cut
+
+- Safari asks for byte ranges to play a video URL. Check the host: `curl -s -o /dev/null -D - -H 'Range: bytes=0-1' <url>` should answer 206. Cloudflare Workers static assets answered 200 with the whole file (checked 2026-12-24).
+- For a short clip on such a host, `fetch` it whole and set `video.src = URL.createObjectURL(blob)`, with the poster showing meanwhile. The CSP needs `media-src blob:` and `connect-src 'self'`. Checked in Chrome; not checked yet on a real iPhone or Safari.
+- Loop without a jump: cut the first half second off and crossfade it onto the end (ffmpeg `xfade`), then take the poster from the new first frame.
+- Play/pause button (owner's choice on two sites): with a mouse it shows only while the pointer is on the clip or on keyboard focus (`@media (hover: hover)`); on touch it stays at 0.6 opacity. Pause off screen with an `IntersectionObserver`, and keep a pause the visitor made. `role="img"` is not allowed on `<video>`: use `aria-label` alone.
+
 ## A YouTube embed instead of the self-hosted video
 
 Use it when the owner wants the page to send views to a channel (for example the same clip uploaded as a Short). Checked in desktop Chrome on 2026-12-01 unless marked otherwise.
