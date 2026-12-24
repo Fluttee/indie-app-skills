@@ -36,6 +36,7 @@ Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send
 
 - Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
 - Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
+- After sending, Publishing overview shows "Changes in review" with "Running quick checks for commonly found issues" (up to 14 minutes, seen 2026-12-24). The changes reach the reviewers only when those checks pass, so look at the page again before calling it submitted.
 
 ### Test the exact AAB on a phone before production
 
