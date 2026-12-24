@@ -34,6 +34,7 @@ Decided by the owner on 2026-11-25, after a redesign where mockup decisions were
 
 - Mockups made in an online tool (a design canvas, Figma, an AI design artifact) must also live in the repo, so they stay readable if the tool is gone: the source files (HTML or exports) and an index page that previews them (live iframes of the HTML files, loaded lazily), plus a script with the exact command to rebuild the index. Skip PNG renders when the HTML is in the repo: they add megabytes to git history and repeat what the HTML shows. If images were committed by mistake on an unmerged branch, rewrite those commits (`git push --force-with-lease`) so they never reach main.
 - Link the offline copy from the design spec.
+- An app that shipped without mockups: draw the set from the code instead of redrawing it by hand. Flutter: widget tests open every screen and state with sample data and write images, light and dark, with one command and no device (how: `flutter-widget-test-gotchas`, section 18). Here the images are the design, so they do go in the repo: WebP keeps them small (94 screens, 176 images, 7.5 MB, 2026-12-24), grouped so one group can be retaken alone, with a static index page and a README that lists what the set does not cover. Name the capture files without `_test`, so the normal suite skips them. Look at every image once: a fake that is empty, a missing back button, or a Pro lock that the default no-op ads service hides all pass the test.
 
 ## Checks before writing UI code
 

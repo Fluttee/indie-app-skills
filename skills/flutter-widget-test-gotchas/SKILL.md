@@ -157,7 +157,11 @@ Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with
 - Load the icon font as `packages/<package>/<family>`.
 - A monospace style that names system fonts (`Menlo`, `Consolas`, `monospace`) stays boxes too: no system font exists in a test. Load a mono font file under that family, or leave code out of the sample data (2026-12-18).
 - A whole app screen renders the same way, for a store or landing picture with made-up data: reuse the screen test's fake view models and provider overrides (import them by relative path from a script outside `test/`, so the suite skips it), and pass the app's own theme with the font applied. Checked 2026-12-18 with Flutter 3.50.1 on a phone Home screen at 402x874, 3x.
-- Good for spotting a hint that drops out in a longer language. It does not replace a look at the real window: shadows are drawn as solid borders, and the font is not the system's.
+- App theme with no font family (it relies on the system font)? Leave the app alone and fix the text just before the capture: walk the render tree from `tester.binding.renderViews.single`, and for each `RenderParagraph` whose `text.style?.fontFamily` is null, wrap its `text` in a `TextSpan` with the loaded family, then `pump()` once. Do the same for emoji runs with a loaded emoji font (`/System/Library/Fonts/Apple Color Emoji.ttc` on macOS). Overriding the `FlutterTest` family did not work. A Cupertino time wheel asks for `CupertinoSystemText` and `CupertinoSystemDisplay`: load a font under those names too (2026-12-24, Flutter 3.50.4).
+- `debugDisableShadows = false` during the capture draws real shadows. Set it back to `true` in a `finally`, or the test fails.
+- Set `tester.view.display.size` and `devicePixelRatio` too, not only `tester.view`: code that reads `View.of(context).display` to tell a phone from a tablet takes the default test display for a tablet. Reset with `tester.view.display.reset`.
+- With a router, `push` a child screen over Home instead of `go`, or its back button is missing from the picture.
+- Good for spotting a hint that drops out in a longer language. It does not replace a look at the real window: shadows are drawn as solid borders by default, and the font is not the system's.
 
 ## More
 
@@ -197,3 +201,7 @@ Checked 2026-12-24 with Flutter 3.50.1. A route below an opaque one is built but
 ## 25. A device screenshot can hold the frame before
 
 Checked 2026-12-24 on an iPad simulator (iOS 27.0). `binding.takeScreenshot` right after `pumpAndSettle` still showed a strip of the outgoing page. A `pump(const Duration(milliseconds: 500))` before the shot fixed it (iPhone simulator, same day).
+
+## 21. A dialog opened from `MaterialApp.builder` throws, and a test with `home:` hides it
+
+Checked 2026-12-24 with Flutter 3.50.4. A lifecycle widget placed in the `builder` of `MaterialApp.router` sits above the Navigator, so `showDialog(context: context)` from it throws "Navigator operation requested with a context that does not include a Navigator". A widget test that puts the same widget in `home:` passes, because there it sits below the Navigator. Pump such a widget through the app's real `builder` in its test. In the app, use the context of the root navigator key.
