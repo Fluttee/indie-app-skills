@@ -35,6 +35,17 @@ Written 2026-12-24. "Verified" means run on macOS 26 on that date. The Windows p
 - Never render copied HTML to show it: it can load remote images
 - Give "paste without formatting" a key. `Shift+Enter` is what other pickers use
 
+## A global "Paste as Text" shortcut
+
+Written 2026-12-24. Built on macOS and covered by Dart tests; the key handling is not checked by hand on either system.
+
+- Check paste access first (`CGPreflightPostEventAccess` on macOS). Without it, ask, and leave the clipboard alone
+- Save the formatted copy to the history, write the text back alone, tell your own monitor to ignore that write, then send the paste keys. Keep the private mark
+- The shortcut's keys are still down when it fires. Wait for all modifiers to be up (`CGEventSource.flagsState`, `GetAsyncKeyState`), with a limit, or the app sees another shortcut
+- Remember the app in front at the press, and paste only while it is still in front
+- Ignore it while your own picker is open: the paste would land in its search field
+- The formatting is lost for good when the app does not save copies by itself, and copied files turn into their names: say so in the docs
+
 ## Adding it to synced rows
 
 - A new nullable column, not a new format inside the old one: builds that do not know the column go on with the text
