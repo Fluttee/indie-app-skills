@@ -1,12 +1,12 @@
 # Browser sign-in for the MCP server (OAuth)
 
-Checked 2026-12-24 with `@cloudflare/workers-oauth-provider` 1.5.0, Hono 4, a Worker with its own user sessions in D1. Real Claude Code and codex-cli 0.166.0 signed in against `wrangler dev`. **Not verified:** a real agent against production, ChatGPT, Cursor.
+Checked 2026-12-24 with `@cloudflare/workers-oauth-provider` 1.5.0, Hono 4, a Worker with its own user sessions in D1. Real Claude Code and codex-cli 0.166.0 signed in against `wrangler dev`; Claude Code also signed in and read data in production. **Not verified:** Codex against production, ChatGPT, Cursor.
 
-The user runs one command (`claude mcp add --transport http <name> <url>`, `codex mcp add <name> --url <url>`), the browser opens, they sign in and press Allow. Prefer it to a token the user has to copy; keep tokens for scripts.
+The user runs one command (`claude mcp add --transport http <name> <url>`, `codex mcp add <name> --url <url>`), the browser opens, they sign in and press Allow. Prefer it to a token the user has to copy; keep tokens for scripts. `claude mcp add` saves to the current folder only by default: add `--scope user` to have the server in every project.
 
 ## CPU (Free plan, 10 ms)
 
-A bare Worker with the package, no database, median / max: token check 1 / 7 ms, Allow page 2 / 7, pressing Allow 4 / 8, `/oauth/token` 2.5 / 8. A full app right after a deploy: 1 to 25 ms on `/mcp` with an unknown token, 7 to 13 ms on the OAuth routes (14 requests in all, none cut).
+A bare Worker with the package, no database, median / max: token check 1 / 7 ms, Allow page 2 / 7, pressing Allow 4 / 8, `/oauth/token` 2.5 / 8. A full app right after a deploy: 1 to 25 ms on `/mcp` with an unknown token, 7 to 13 ms on the OAuth routes (14 requests in all, none cut). Real tool calls from Claude Code, with a few database queries each: 3 to 7 ms, 15 ms for the first one.
 
 ## Design that worked
 

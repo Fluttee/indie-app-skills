@@ -5,7 +5,7 @@ description: Add a remote MCP server (tools only, browser sign-in with OAuth or 
 
 # MCP server on a Cloudflare Worker
 
-Checked 2026-12-24 with Hono 4.13, wrangler 4.166.0, `@modelcontextprotocol/client` 2.6.0, vitest 5.1.1. CPU was measured on a deployed Worker (Free plan) with made-up data. The endpoint was tested on Miniflare with the official client and on `wrangler dev` with real Claude Code and Codex; a real agent against production is **not verified** yet.
+Checked 2026-12-24 with Hono 4.13, wrangler 4.166.0, `@modelcontextprotocol/client` 2.6.0, vitest 5.1.1. CPU was measured on a deployed Worker (Free plan) with made-up data. The endpoint was tested on Miniflare with the official client and on `wrangler dev` with real Claude Code and Codex; Claude Code was also checked against production, Codex there is **not verified** yet.
 
 People should sign in through the browser instead of copying a token: read [references/oauth-sign-in.md](references/oauth-sign-in.md) first. With Supabase as the sign-in, see `supabase-oauth-mcp-server`. For a local server holding a developer's own keys, see `local-mcp-server-secrets`.
 
