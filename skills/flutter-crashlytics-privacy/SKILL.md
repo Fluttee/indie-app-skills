@@ -64,7 +64,7 @@ One "Share usage data" switch can drive all three (checked 2026-11-27 with `fire
 
 ## 6. Policy and store
 
-- Privacy policy: list what Analytics adds on its own too: automatic events (first open, sessions, engagement), language, rough location from the IP, an app instance id; Crashlytics adds device state (memory, storage, battery). Set Analytics data retention in the console (2 months is the minimum) before the policy says so.
+- Privacy policy: list what Analytics adds on its own too: automatic events (first open, sessions, engagement), language, rough location from the IP, an app instance id; Crashlytics adds device state (memory, storage, battery). Set Analytics data retention in the console (2 or 14 months; prefer 14, see `flutter-firebase-usage-data-opt-in`) before the policy says so.
 - Privacy policy: what a report holds (error type, stack, app version, device model and OS, an install id), that it excludes the user content, the provider, and retention (Crashlytics keeps crash data 90 days).
 - Play Data safety: App info and performance > Crash logs and Diagnostics; Device or other IDs (the installation id). Purpose Analytics. See `store-listing-aso/references/data-safety.md`.
 - Test the scrubbing with unit tests: a `FormatException` holding a secret goes out as its type only; the previous handler still gets the error when the recorder fails.
