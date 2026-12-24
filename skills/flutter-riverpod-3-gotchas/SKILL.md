@@ -222,3 +222,7 @@ Checked on riverpod 3.4.3 (2026-12-20), on an iOS simulator (the app logged it) 
 - Fix: a small holder provider that depends on nothing (`class Current { Repo? value; }`). The repository provider sets `ref.read(currentProvider).value = repo` when it builds and clears it in `ref.onDispose` (only if it still holds that instance). The notifier reads the holder, not the repository provider.
 - Test the real shape: override the repository provider with `overrideWith((ref) { ref.watch(notifierProvider); holder.value = mock; return mock; })`, listen to it, then call the notifier method. Check that the test fails with the old `ref.read(repositoryProvider)`.
 - Also log the caught error in such best-effort steps. Here the log line was how the bug was found.
+
+## 20. `ref.exists(p)` is deprecated in flutter_riverpod 3.5.0
+
+Checked 2026-12-24. The replacement is `ref.read(p.exists)` (same on a container). The deprecation message and the API comment say `provider.exist`, which is not the name: the getter is `exists`. It also works with `watch` and `listen`. Raise the constraint to `^3.5.0` in the same change.

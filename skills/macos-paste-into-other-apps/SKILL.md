@@ -36,6 +36,7 @@ Give up when the app does not come to the front in time. Pasting into whatever a
 - **An in-app Restart button works** (verified 2026-11-10, same setup): `NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration:)` with `createsNewApplicationInstance = true`, then `NSApp.terminate(nil)` a moment later (Flutter: the `restart_app` package does this on macOS). The new process saw the permission, and its hotkey and status item worked.
   - The old and new process overlap briefly. Release global resources first: unregister the global hotkey and hide the status item, then register them again when the relaunch fails. Done this way, it worked. Not verified: what happens without the release (the new process may fail to take the same hotkey, and two tray icons may show for a moment).
   - Guard the button against a second press while restarting.
+  - `restart_app` 1.11.0 (checked 2026-12-24 in a sandboxed test app) quits first and opens the app again after the old process is gone, so the two no longer overlap. Let go of the hotkey and icon all the same.
 - When paste access is missing, the code above skips the paste without a word. Show it where the user picks: in the popup's footer ("Allow paste in Settings", Return copies only) and in the settings row, so "it only copies" has a visible reason.
 - A paste wait of ~1.5 s in all (10 tries of 0.15 s) covers apps slow to come back (Electron apps, another Space, a busy Mac).
 
