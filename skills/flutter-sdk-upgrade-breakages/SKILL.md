@@ -41,3 +41,11 @@ Seen 2026-12-23 (Flutter 3.50, AGP 9.3), `cannot find symbol` in `GeneratedPlugi
 
 - It names `integration_test` or another dev plugin: a `flutter test` or `flutter pub get` ran in the same project during the release build and rewrote the file. Run nothing else there while it builds.
 - It names Kotlin plugins that did build before: an interrupted build left their Kotlin output empty (no `.class` under `build/<plugin>/tmp`). Recompile only those: `./gradlew :<plugin>:compileReleaseKotlin --rerun`, then build again. No `flutter clean` needed.
+
+## Caches wiped by a disk cleaner
+
+Seen 2026-12-24 (Flutter 3.50, Gradle 9.5) after `~/.pub-cache` and `~/.gradle/caches` were emptied while the project was open. No code is wrong:
+
+- `dart analyze` suddenly reports thousands of issues (`uri_does_not_exist`), or every test fails at `loading`: package folders are missing. `flutter pub get --enforce-lockfile` downloads them again at the locked versions.
+- `NoClassDefFoundError: com/android/build/gradle/BasePlugin`: likely a Gradle daemon started before the wipe still points at deleted jars. A fresh process built fine: `GRADLE_OPTS="-Dorg.gradle.daemon=false" flutter build appbundle --release`. `./gradlew --stop` also ends other projects' daemons of that Gradle version.
+- After a failed build, an older `.aab` or `.ipa` is still in `build/`. Check its version before uploading.
