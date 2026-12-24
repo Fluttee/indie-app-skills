@@ -1,13 +1,13 @@
 ---
 name: workers-mcp-server
-description: Add a remote MCP server (tools only, static Bearer tokens) to a Cloudflare Worker, sized for the 10 ms CPU of the Free plan. Covers measured CPU of the official server package, mcp-lite and a hand-written endpoint, what a stateless endpoint must answer for both the 2026-07-28 and the 2025 protocol, mounting it next to Hono csrf(), API tokens an owner creates and revokes, testing with the official client inside Vitest, and tool design that keeps an agent from misreading numbers. Use when asked "add an MCP server to my Worker", "let Claude Code or Codex read my SaaS data", "API tokens for agents", "MCP on Workers Free", or when /mcp answers 403 or 405 unexpectedly.
+description: Add a remote MCP server (tools only, browser sign-in with OAuth or static Bearer tokens) to a Cloudflare Worker, sized for the 10 ms CPU of the Free plan. Covers measured CPU of the official server package, mcp-lite and a hand-written endpoint, what a stateless endpoint must answer for both the 2026-07-28 and the 2025 protocol, mounting it next to Hono csrf(), API tokens an owner creates and revokes, testing with the official client inside Vitest, and tool design that keeps an agent from misreading numbers. Use when asked "add an MCP server to my Worker", "let Claude Code or Codex read my SaaS data", "API tokens for agents", "agents should sign in through the browser", "Codex or Claude Code cannot log in to my MCP server", "MCP on Workers Free", or when /mcp answers 403 or 405 unexpectedly.
 ---
 
 # MCP server on a Cloudflare Worker
 
-Checked 2026-12-24 with Hono 4.13, wrangler 4.166.0, `@modelcontextprotocol/client` 2.6.0, vitest 5.1.1. CPU was measured on a deployed Worker (Free plan) with made-up data. The endpoint itself was tested on Miniflare with the official client; a real Claude Code or Codex against production is **not verified** yet.
+Checked 2026-12-24 with Hono 4.13, wrangler 4.166.0, `@modelcontextprotocol/client` 2.6.0, vitest 5.1.1. CPU was measured on a deployed Worker (Free plan) with made-up data. The endpoint was tested on Miniflare with the official client and on `wrangler dev` with real Claude Code and Codex; a real agent against production is **not verified** yet.
 
-For user sign-in through OAuth instead of tokens, see `supabase-oauth-mcp-server`. For a local server holding a developer's own keys, see `local-mcp-server-secrets`.
+People should sign in through the browser instead of copying a token: read [references/oauth-sign-in.md](references/oauth-sign-in.md) first. With Supabase as the sign-in, see `supabase-oauth-mcp-server`. For a local server holding a developer's own keys, see `local-mcp-server-secrets`.
 
 ## Pick the implementation by CPU
 
@@ -47,7 +47,7 @@ One path, one JSON answer per POST, no session id, no stream.
 - Join the token to its creator and account on every request, so removing the person or closing the account stops it at once.
 - Write `last_used_at` at most once an hour, or every read costs a database write.
 - Limit per token, and limit wrong tokens per network.
-- Claude Code, Codex and Cursor accept a static `Authorization: Bearer` header. ChatGPT needs OAuth (from its docs, 2026-12-24).
+- Claude Code, Codex and Cursor accept a static `Authorization: Bearer` header. ChatGPT needs OAuth (from its docs, 2026-12-24). For people, OAuth is the better default: users found copying a token too many steps.
 
 ## Tools an agent does not misread
 
