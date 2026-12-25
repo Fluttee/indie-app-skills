@@ -17,12 +17,23 @@ Checked 2026-12-25 on app.notion.com. The markup changes: recheck the selectors 
 - Put the cursor in a block, then dispatch a `ClipboardEvent('paste')` whose `DataTransfer` has `text/plain` Markdown. Headings, lists, quotes, dividers, bold and inline code become real blocks. `text/html` collapsed everything into one block.
 - A real click places the cursor, but `cmd+Right` jumped to another block. After the click, move the caret to the end of the block with a `Range` on the closest `[data-content-editable-leaf]`, and check the block's text before pasting.
 - To add a paragraph after a bullet: caret at the end, Enter, Backspace, then paste.
+- To replace part of a sentence: click the block, select the phrase with a `Range`, check `getSelection().toString()`, then paste inline Markdown. The text around it stays, and `**bold**` is applied.
 
 ## Images
 
 1. Add a temporary `<input type="file" multiple>` to the page with JavaScript, find its ref, and fill it with `file_upload`.
 2. Dispatch a paste event whose `DataTransfer` holds one or more of those files. The images land after the current block, in order.
 3. Work from the bottom of the page up, so positions above do not move. The input disappears on reload.
+
+### Replace an image
+
+1. Scroll the old image into view, using its current position. Positions measured before an edit drift.
+2. Click it for real and check it is the only selected image, by file name and `naturalWidth`. Stop if it is not.
+3. Paste the new file: it lands right below, with the new block selected.
+4. Wait about 7 s for the upload, click the old image, check again, then Backspace.
+
+- Two images with the same file name are told apart by `naturalWidth`. A 2880 px upload is served at 2048 px.
+- Capture the whole window at native size. A small crop enlarged to the page width looks blurry.
 
 ## Delete a range
 
@@ -33,4 +44,4 @@ Checked 2026-12-25 on app.notion.com. The markup changes: recheck the selectors 
 
 - Verify in a new tab: headings, and `naturalWidth` of each image. Scroll, because blocks off screen are not in the DOM.
 - Reloading the edited tab froze it several times (JavaScript calls hit the 45-second limit). Open a new tab and close the old one.
-- Wait with the `computer` `wait` action, not a `setTimeout` in the page. JavaScript output is cut at 1,000 characters.
+- Wait with the `computer` `wait` action, not a `setTimeout` in the page. JavaScript output is cut at 1,000 characters, and output holding page HTML can come back as `[BLOCKED: Cookie/query string data]`: return only the text needed.
