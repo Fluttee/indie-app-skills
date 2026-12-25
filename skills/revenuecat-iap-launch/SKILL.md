@@ -220,6 +220,7 @@ Checked 2026-12-21 (purchases_flutter 10.13, firebase_analytics 12.x, iOS, an ap
 - Consumable refunded, RevenueCat shows the refund, but the server keeps the credits (REST sync, no webhook): RevenueCat drops a refunded consumable from `non_subscriptions` instead of setting `refunded_at` (Play, 2026-12-21). Infer it from the missing row: `references/server-webhook.md`.
 - Credentials stay invalid after 36 hours: recheck the three required Play permissions on the app, then use RevenueCat's Check credentials.
 - Release build crashes on iOS: a `test_` Test Store key in a release build. Do not ship that platform until it has an `appl_` key.
+- A QC build before any store product exists (Flutter, Android): `flutter build apk --profile`. Flutter's profile build type is debuggable (`android:debuggable` true in the APK manifest), and the SDK ran on the `test_` key with only its "development only" warning, no crash (checked 2026-12-25, Flutter 3.50.4, Pixel, Android 17). The APK is signed with the debug key, so it cannot replace a release install. Not checked: the iOS profile build.
 
 ## Approval points
 
