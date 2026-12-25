@@ -42,7 +42,8 @@ No local build can replace a Play install, so give the test build its own ID and
 
 1. Work in a temporary `git worktree`, so none of this reaches the branch.
 2. Change `applicationId` in `android/app/build.gradle.kts` (e.g. add `.sample1`) and `android:label`, so the owner can tell the icons apart. `namespace` stays.
-3. The Google Services plugin then stops with `No matching client found for package name`. Put placeholder values for the new ID in `google-services.json`: the build passes, and the test build cannot write to the real Firebase project.
+3. The Google Services plugin then stops with `No matching client found for package name`. Put placeholder values for the new ID in `google-services.json`: the build passes, and the test build cannot write to the real Firebase project. The API key must keep the real format (`AIza` + 35 characters, e.g. all zeros): any other text builds fine but crashes at start in `FirebaseInitProvider` with "Please set a valid API key" (seen 2026-12-25).
 4. Run it on fake data (a `--dart-define`). Real sign-in, push and anything tied to the real ID cannot be tested this way: use an internal testing release for those.
 5. `flutter build apk --debug --target-platform android-arm64 --build-name <new version>`, then `adb install`. One ID per state to show (one build each) lets the owner look around without adb. The second build took 44 s against 128 s for the first.
-6. `adb shell cmd locale set-app-locales <id> --locales vi` sets the language of that app only (Android 13+).
+6. When tapping by `adb`, check `dumpsys window | grep mCurrentFocus` before every tap: Back on the first screen leaves the app, and the next tap lands in whatever app is behind it. A black screenshot usually means the phone is locked.
+7. `adb shell cmd locale set-app-locales <id> --locales vi` sets the language of that app only (Android 13+).
