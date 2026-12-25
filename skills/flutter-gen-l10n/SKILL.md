@@ -111,6 +111,15 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 
 `intl_utils` and the Flutter Intl plugins are discontinued (October 2026). The migration keeps the `intl_*.arb` files. Read [references/migrate-from-intl-utils.md](references/migrate-from-intl-utils.md) before switching. It covers placeholders sorted alphabetically (silent swapped arguments), translated placeholder names that gen-l10n rejects, the base-language file rule, keeping `S.current` and runtime overrides, and widget tests with deferred loading.
 
+### Shipping only some languages from one source
+
+A build tool can drop languages before the build: delete the ARB files that are not wanted, then run `flutter gen-l10n` in that package (checked 2026-12-25, Flutter 3.50, deferred loading).
+
+- Keep the template ARB, and the base file of every kept variant (`pt` for `pt_BR`). Without the base the command fails and leaves the old generated files as they were.
+- `flutter gen-l10n` needs no `pub get` first.
+- A build script that still runs `intl_utils:generate` on a gen-l10n source exits 0 and changes no translation in use, so the app silently ships every language. Check the generated locale list, not the exit code.
+- The generated file of a dropped language can stay on disk: nothing imports it.
+
 ## 12. Not covered by gen-l10n
 
 - Native texts: Android `res/values-<code>/strings.xml` with the per-app language (Android 13), iOS string catalogs in the app and each extension. Services, widgets and a keyboard do not get the per-app language on their own: see [references/native-text.md](references/native-text.md)
