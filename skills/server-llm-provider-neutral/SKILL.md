@@ -50,6 +50,15 @@ Checked 2026-12-07 on a Supabase project (Postgres 17 migration with a throwaway
 - `ready` returns the saved row with no call. `generating` under N minutes returns "busy". `failed` may retry, but after 3 failures allow one try per hour, so a provider outage or unreadable output does not become a stream of paid calls.
 - Free users never reach the model: lock the feature instead of generating a preview and hiding it.
 
+## Calls started by the database, and summaries that must not invent
+
+Unit tests with a fake model and a hosted deploy, 2026-12-25. **Not run yet with a real model.**
+
+- `pg_net` does not wait as long as a model takes. Check the shared secret, claim one row, answer 202, and do the work in `EdgeRuntime.waitUntil`. Answer 200 when nothing is due.
+- Give each source text an id in the prompt and ask for the ids behind every point. Drop a point whose ids are not in the input, so the model cannot add one of its own.
+- Ship the feature switched off. Turn it on once the app version that shows the result is live, or results (and notifications) go to apps that cannot show them.
+- `supabase secrets set` run at the same moment as `functions deploy` printed "Finished" but the secret was not stored (seen once, CLI 2.122). Set secrets on their own first, then check `supabase secrets list` and call the function with a wrong secret: 401 means it is loaded, 500 means it is missing.
+
 ## Data sent to the model
 
 - Build the facts in SQL (`SECURITY DEFINER`, revoked from clients) and store the snapshot on the row, so the owner can see what the text was based on.
