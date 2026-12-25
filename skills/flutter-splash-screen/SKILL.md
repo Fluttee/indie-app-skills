@@ -117,6 +117,17 @@ Choose with the user when the project does not already decide it:
 - Wrap the `CustomPaint` in a `RepaintBoundary` so each tick does not repaint the text around it. When reduce motion is on, jump the controller to its end.
 - Not verified yet: the Android 12+ hand-off with a painted logo, and smoothness in a profile build on a real device.
 
+#### The splash logo flies into the first screen (checked 2026-12-25, Flutter 3.50, widget tests; not yet seen on a real device)
+
+When the splash logo itself should break apart or fly into the first screen (parts landing on a board, the name moving to the title), the first screen owns the motion and the overlay hands over to it without a fade:
+
+- Split the raster logo into layers (for example the main shape and a tool on top) from the same source that draws the icon, at the splash size, transparent. Check once that the layers stacked equal the icon (mean pixel difference near 0). Precache every layer in `main` with the logo.
+- A small hand-off object passed down through an `InheritedWidget` above the app: `claim(start)` returns false once the overlay has started leaving or another screen claimed it. The first screen claims in `didChangeDependencies` only when it is the route on top, reduce motion is off and it has something to show; a deep link or a screen pushed over it must not claim.
+- The claiming screen draws the splash pose itself (same background, the layers at the splash logo's exact place and size), so its first frame equals the splash. After the app's first `endOfFrame`, the overlay removes itself at once (no fade, since the screen under it looks the same), waits one more `endOfFrame`, then calls `start`. With no claim it fades out as before.
+- In `start`, measure the targets (`GlobalKey` rects of the board and title), then run the controller from a post-frame callback: starting it in the same frame lets the heavy first frame eat the opening.
+- Stop the entrance and show the plain screen when the size changes mid-way or another route covers the screen. Wait for it to end before showing in-app messages or dialogs. Keep the real title in semantics while it is hidden (`Opacity(alwaysIncludeSemantics: true)`) and block taps (`AbsorbPointer`) during the flight.
+- Widget tests: the overlay leaves at once when a screen claims, no claim once it is leaving, no entrance behind a pushed route, none with reduce motion on or nothing to show. A test helper that turns animations off for every screen test hides the entrance: override it in that test.
+
 ### 5. Startup work behind the splash
 
 - Start heavy work (storage, DI, config, Firebase, ads) after `WidgetsBinding.instance.waitUntilFirstFrameRasterized`. On Android, plugin calls during startup run on the main thread and can delay the first frame.
