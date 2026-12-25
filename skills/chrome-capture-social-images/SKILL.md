@@ -106,6 +106,11 @@ Checked 2026-12-04.
 - On Facebook search pages `innerText` of the feed returns obfuscated text ("Facebook Facebook ..."): read results from screenshots instead.
 - Checked 2026-12-06 on a TikTok profile page: `a[href*="/video/"]` also matched links in the logged-in account's own notification panel, which carry other accounts' post ids. Scope the query to the profile grid or open posts by clicking the grid, and never read the notification panel.
 
-Not verified: TikTok photo posts (the photo viewer capture still works there, the raw image step is untested).
+TikTok photo posts (checked 2026-12-25, a 3-photo post opened from a `vt.tiktok.com` share link):
+
+- The page autoplays: a few seconds after load the tab moves on to the next post of the feed (URL and title change). Read the photos at once into a variable: `document.images` with `naturalWidth` between 1000 and 1500 gave the 3 photos (1284 px wide), skip the 720 x 720 avatar and the 1080 x 1920 thumbnails. The variable survives the move, so capture from it afterwards.
+- Show each photo in a fixed overlay (`position:fixed; inset:0; z-index:2147483647`, an `img` at natural size), then tile capture as above. The raw image URL cannot be fetched with curl (the post page itself returns only a 1.4 KB stub).
+- `zoom` with `save_to_disk: true` saves the file at the `scale` you pass (0.2 gave a 258 px file). Save with no `scale` or `scale: 1`, even when you do not need to look at the image.
+- Hover outside the region before each zoom: the cursor is captured in the saved file.
 
 Checked 2026-12-01 on TikTok web: a `/@<user>/photo/<id>` link taken from a search result opened an unrelated video instead (2 of 2 tries). `/@<user>/video/<id>` links opened fine. Checked 2026-12-04: clicking a photo card in the TikTok search grid opened the right photo post. Not verified: whether the same photo post opens from the account's own profile grid.
