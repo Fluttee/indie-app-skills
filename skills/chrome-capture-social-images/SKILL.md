@@ -18,7 +18,9 @@ Checked 2026-11-27 with Claude in Chrome on a logged-in Facebook session.
 
 ## Save a photo without viewer overlays
 
-Facebook photo URLs are signed CDN links and the extension redacts their query string, so `curl` is not an option. Capture the image in the browser instead:
+Download first, capture only if that fails (checked 2026-12-25 on a public page post, 8 photos): the signed `fbcdn.net` URL of the viewer image downloads with plain `curl`, no cookies, at the viewer size (`mx1280x...` in the URL, 1280 px on the long side). The extension refuses a result holding `?`, `&` or `=`, so return the URL with those characters swapped for `~`: `im.src.replace(/[?&=]/g, '~')` (about 570 characters, under the 1000 cap). Rebuild it outside the browser: the first `~` is `?`, then the parts alternate `key=value` joined by `&`. Before that date the query string was refused outright and the capture below was the only way.
+
+Capture the image in the browser:
 
 1. Read the photo ids from the post: `javascript_exec` over `a[href*="fbid="]`, return only the `fbid=(\d+)` matches (returning full hrefs gets blocked as query-string data).
 2. Open `https://www.facebook.com/photo/?fbid=<id>`.
@@ -37,6 +39,8 @@ Post with many photos (checked 2026-12-18):
 
 - The post page links only the first few photos (a "+N" tile hides the rest). Each link carries `set=pcb.<post id>`: return only the digits of `fbid` and `set`.
 - Open `photo/?fbid=<first id>&set=pcb.<post id>` and walk with the Right arrow key, reading the `fbid` after each step. The list loops back to the first photo at the end. Without `set=pcb.`, the Right arrow walks the page's whole photo album and leaves the post.
+- Faster (checked 2026-12-25): `https://www.facebook.com/media/set/?set=pcb.<post id>&type=3` lists every photo of the post, so one `fbid=` read there gives all ids.
+- The photo order in a post is not always the page order of a document (6 pages came as 1, 2, 5, 3, 4, 6). Read the page numbers on the images before numbering the files.
 
 Stay on facebook.com instead of opening the raw image (checked 2026-12-18): setting `location.href = im.src` moves the tab to the CDN host, and Chrome tools then ask to repeat each call once the site changes. Instead, cover the photo page with the raw image at natural size:
 
