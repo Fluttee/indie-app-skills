@@ -196,6 +196,20 @@ from the bots and writes the level data.
   end near the same move every try, so a target win rate cannot make them
   hard. Pair them with a tile goal (wide spread), or use them as easy
   levels.
+- **Check the limits with a bot that misses moves.** (2026-12-25, 100
+  levels.) The strong bot won 98% of tries, but the same greedy bot shown a
+  random quarter of the chains each move won only 7 to 20% on three levels.
+  Two were meant to be easy: break 12 to 18 obstacles in 14 to 20 moves.
+  They got 6 more moves, with the 3 star mark at the same move as before.
+  Compare two weak bots: once the weak one also aimed at obstacles it won
+  85 to 98% there, so the low number was mostly about not aiming.
+- **Use fresh seeds for that check**, not the tries that set the limits.
+- **Long chain goals need extra moves.** A bot finds a chain of 7 or 8
+  every move, a player does not: add moves and ease the 3 star mark by hand.
+- **Score moves without playing them.** Playing every legal chain took 172 s
+  on one 6x9 level. Computing the score from the chain and playing only the
+  tied best ones brought the slow levels to about 10 s, with the 30 older
+  levels unchanged. Compile the tool too (`dart compile exe`).
 - **Placing obstacles "not touching" can loop forever.** With diagonal
   neighbours, at most 12 cells on a 5×8 board can avoid touching each
   other (every other row and column). A spec with 14 obstacles retried new

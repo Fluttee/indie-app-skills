@@ -46,6 +46,8 @@ buildTypes {
 
 After that, `flutter build apk --profile` followed by `adb install -r <apk>` replaces the release build in place and keeps the data. A profile build has release speed and still includes the dev page.
 
+When the Gradle file does not do this yet, re-sign the finished APK instead of changing the build: `apksigner sign --ks <upload keystore> --ks-key-alias <alias> --ks-pass env:KSP --key-pass env:KP --out <copy.apk> app-profile.apk`, then `adb install -r <copy.apk>`. Read the passwords from `key.properties` into the environment, so they are never printed. `apksigner` is in `<sdk.dir>/build-tools/<version>/`, with `sdk.dir` in `android/local.properties`. The data stayed (verified 2026-12-25, Pixel 7a, build-tools 37).
+
 This does not help against a build installed from Google Play: with Play App Signing, Play re-signs the app with its own app signing key, not the upload key (known Play behavior, not tested on a device here). Uninstall the Play build once; after that, local release, profile and debug builds replace each other.
 
 When `flutter run` hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, it uninstalls the old app by itself and installs again, so the data is lost without a prompt (seen 2026-11-29, Flutter 3.50).
@@ -83,6 +85,8 @@ Actions that pay off for one-time screens (verified 2026-11-29):
 | Running config | Backend (sample data, fake or the server URL) and version. Tap copies, for bug reports |
 | Allow full-screen ads now | Sets the ad pacing to "first seen one day ago" with no last interstitial, no ad-free time and no offer today, then preloads. The next exit that may show an interstitial shows it. The message says what is still needed (time on the screen, a touch) and when the server turns interstitials off (verified 2026-11-30, see `admob-ads-launch`) |
 | Reset ad pacing | As on a new install: the first day without interstitials starts now |
+
+For a game with levels, add "Unlock all levels": every level before the last that is not won gets 1 star, better results stay. Without it nobody can try level 80 on a phone. It overwrites real progress on that phone, so say so (verified 2026-12-25).
 
 Give each once-only store an interface method `Future<void> clear()` that never throws, and test it on the real store (claim, clear, claim again).
 
