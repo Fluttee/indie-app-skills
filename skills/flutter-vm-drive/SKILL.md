@@ -162,6 +162,11 @@ The plain `tap` above did nothing in a macOS desktop window. A tap that worked s
 - **Scope:** `PointerDeviceKind`, `kPrimaryButton` and `GestureBinding` may not be visible from `main.dart`. Evaluate in a Flutter library that imports them, for example the library id of `package:flutter/src/material/ink_well.dart` from `getIsolate`, as the evaluate `targetId`.
 - **Capture by window id,** with no coordinates to convert: get the id from `CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)` (`kCGWindowNumber`, filter on `kCGWindowOwnerName`) in a small Swift script, then `screencapture -x -o -l <id> <file>.png`. Re-read the id after each restart.
 
+- **Without coordinates** (verified 2026-12-25, macOS 26, debug build): when taps by coordinate miss on a Retina window, use a semantics action (`tap` on the node) or a `flutter_driver` tap with a `ByText` finder. `flutter_driver` needs the driver extension enabled in the app's debug entry.
+  - `ByText` matches the whole string, including spaces at the start and end. Read the exact text first.
+  - The semantics tree can lose part of the screen after a tap (a side menu disappeared). `ByText` still found it.
+  - A row in a lazy list is found only once built: scroll near it, then `scrollIntoView` with an `alignment` of about 0.2 leaves room above it.
+
 ### macOS desktop without the VM service
 
 A macOS Flutter window can be clicked from outside with a tiny Swift script that posts `CGEvent` mouse events (`leftMouseDown` / `leftMouseUp` at a screen point, and `scrollWheelEvent2` for scrolling). It needs `import ApplicationServices` for `AXIsProcessTrusted()`, and the terminal app needs Accessibility permission. AppleScript `tell application "System Events" to click at {x, y}` did nothing in a Flutter window (verified 2026-11-29, macOS 26, Flutter 3.50.1).
