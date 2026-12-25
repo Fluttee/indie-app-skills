@@ -33,7 +33,6 @@ Commit any skill changed or created in the task (the shared skills repo or the p
 - No uncommitted changes.
 - No leftover branches or worktrees created in this chat. Remove a worktree only when it has no uncommitted work, everything is pushed or merged and no process runs inside it: `git worktree remove <path>` (never `--force`), then `git worktree prune`.
 - No dev servers, `flutter run`, recordings or other background tasks still running.
-- A phone or other device used in the chat has its screen off.
 
 ## 4. No open todo
 
