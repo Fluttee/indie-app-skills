@@ -60,3 +60,11 @@ This tests the manifest and the app with its package identity, not the signature
 - The reserved name must be free across the whole Store: a name reserved by someone else with no app published still blocks it (2026-12-21). Partner Center derives `Package/Identity/Name` from the reserved name (punctuation dropped), and the package's `display_name` must be that reserved name, which Windows then shows in Start and the taskbar
 - Keywords: 7 at most, 40 characters each, 21 words in all; type one, press Enter, then the next. Short description: optional, about 270 characters
 - Store screenshots without a Windows PC: draw the app's own widgets in a widget test at a desktop size (1366x768 at 2x is 2732x1536, inside the 3840x2160 limit) with made-up data and `debugDefaultTargetPlatformOverride = TargetPlatform.windows`, so key hints read Ctrl. Roboto lacks arrows: give a fallback font with them
+
+### Sending an update (seen 2026-12-25)
+
+- Application overview > Start update copies the live submission into a draft. "Submit for certification" then sits where "Start update" was, so never click there twice
+- Upload the new package on Packages: the older one is struck out by itself, and Save removes it from the draft. The `runFullTrust` warning shows again; the reason given earlier stays, and Submit was not blocked
+- Each screenshot has its own file input: uploading to it replaces that picture in place and keeps the order
+- Additional Testing Information is not part of the draft: change it when the steps in the app change, then "Save description"
+- From a browser agent with a 10 MB upload limit: split the package, load the parts through a file input of your own, join them in the page, check the SHA-256, then set the joined `File` on `input[name=fileuploader]` with a `DataTransfer` and a `change` event
