@@ -117,7 +117,9 @@ Choose with the user when the project does not already decide it:
 - Wrap the `CustomPaint` in a `RepaintBoundary` so each tick does not repaint the text around it. When reduce motion is on, jump the controller to its end.
 - Not verified yet: the Android 12+ hand-off with a painted logo, and smoothness in a profile build on a real device.
 
-#### The splash logo flies into the first screen (checked 2026-12-25, Flutter 3.50, widget tests; not yet seen on a real device)
+#### The splash logo flies into the first screen (checked 2026-12-25, Flutter 3.50, widget tests; seen on a real Android phone 2026-12-26)
+
+Seen by eye on a Pixel 7a (Android 17 beta, 3-button navigation), release build, cold start, 2026-12-26: no jump at the hand-off and the flight looked smooth. Not measured frame by frame, and not yet seen on a real iPhone.
 
 When the splash logo itself should break apart or fly into the first screen (parts landing on a board, the name moving to the title), the first screen owns the motion and the overlay hands over to it without a fade:
 
