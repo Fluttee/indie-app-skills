@@ -206,3 +206,12 @@ Checked 2026-12-24 on an iPad simulator (iOS 27.0). `binding.takeScreenshot` rig
 ## 21. A dialog opened from `MaterialApp.builder` throws, and a test with `home:` hides it
 
 Checked 2026-12-24 with Flutter 3.50.4. A lifecycle widget placed in the `builder` of `MaterialApp.router` sits above the Navigator, so `showDialog(context: context)` from it throws "Navigator operation requested with a context that does not include a Navigator". A widget test that puts the same widget in `home:` passes, because there it sits below the Navigator. Pump such a widget through the app's real `builder` in its test. In the app, use the context of the root navigator key.
+
+## 26. Play every level of a game by touch in a widget test
+
+Checked 2026-12-26 with 130 levels, about 1 minute in all. Finds what a rules-only bot cannot: a drag that does not register, a hint or win dialog that does not open, a layout error on one level.
+
+- Pump the real screen for each level with the earlier levels marked won. Let a bot pick the move from the state, then play it with `startGesture`, `moveTo` over each cell and `up`. Expect the move count to go up by one after every drag.
+- Close a dialog over the board (`ModalRoute.isCurrentOf` is false) and record its texts, to see that each new mechanic explains itself on its first level only.
+- Split the levels over a few test files that import the same `main` with a shard number, in ONE `flutter test -j 4` (point 19).
+- For difficulty use a weaker bot that sees a random quarter of the moves, 30 or more runs a level. A bot that sees every move won 92 to 100% on levels where the weaker one won 30 to 57%. Print the win rate by move limit: a flat curve means a bad starting board (change it), a rising one means too few moves.
