@@ -135,6 +135,14 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
   - Do not hide it with `Offstage` or `Visibility`: the ad keeps refreshing and counting views nobody saw.
   - Turn auto-refresh off for that unit in AdMob, so a covered banner does not refresh.
   - Not verified: an AdMob policy line on the keyboard covering a banner. None was found; the placement rules found are about ads covering content or sitting near controls.
+- **Size: full-width anchored adaptive instead of fixed 320x50** (checked 2026-12-25 in google_mobile_ads 9.1.0 source, widget tests and an iOS simulator; the revenue effect is not measured yet).
+  - `getCurrentOrientationAnchoredAdaptiveBannerAdSize(width)` stays low (about 68 px on a 440 px wide phone). It is deprecated in favor of `getLargeAnchoredAdaptiveBannerAdSize`, which can be 150 px tall, a lot under content the user works on.
+  - In 9.1.0 the "large" flag is not sent with the ad: both native codecs rebuild the size with `isLarge = false`, so the Flutter box and the ad can differ in height. Recheck in newer versions.
+  - Fall back to `AdSize.banner` when the size is null. Check again that ads are still allowed after the `await`.
+  - Put the `SafeArea` outside the `LayoutBuilder` that measures the width. Inside, a side cutout squeezes the ad below the width it was loaded for.
+  - Reserve the last banner's height while the next one loads, so the content does not jump.
+- **Automatic refresh** is set per banner ad unit in AdMob (Advanced settings): Google optimized (the one Google recommends), 30 to 150 s, or off. The plugin follows it (AdMob help, read 2026-12-25).
+- **"Many impressions, low eCPM":** split revenue by ad format before changing anything. In GA4, Explore with `Ad format` and `Total ad revenue` does it. Banners and native ads usually bring most impressions at a low price and pull the average down, so judge a change by ad revenue per daily user, not by eCPM.
 - **Dispose order (also when replacing a banner):** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
 - **In `Scaffold.bottomNavigationBar` (checked 2026-11-11 in a widget test):** the bar gets the screen's full height as its max, so a `Center` around the `AdWidget` stretches the bar over the whole screen. Wrap it in `Column(mainAxisSize: MainAxisSize.min)`, with a `SafeArea(top: false)` so it sits above the system bar. Show nothing (`SizedBox.shrink`) until one fills.
