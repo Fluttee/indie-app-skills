@@ -1,11 +1,11 @@
 ---
 name: translate-user-text
-description: Add a Translate button under text users write (chat, feedback, comments) in an app with a backend. Covers why Google Translate's keyless endpoint fails from cloud servers although it works on a laptop, the official fallback, saving one translation per text and language, access checks, a daily limit, a remote off switch, and hiding the button with on-device language detection in Flutter. Use when the user says "translate chat", "add a Translate button", "use the free Google Translate API", or a translate call returns 429 with a "Sorry..." page.
+description: Add a Translate button under text users write (chat, feedback, comments) in an app with a backend. Covers why Google Translate's keyless endpoint fails from cloud servers although it works on a laptop, calling it from the user's device instead (free, no key), the official API, saving one translation per text and language, access checks, a daily limit, a remote off switch, and hiding the button with on-device language detection in Flutter. Use when the user says "translate chat", "add a Translate button", "use the free Google Translate API", or a translate call returns 429 with a "Sorry..." page.
 ---
 
 # Translate text that users write
 
-Checked 2026-12-25 on a Supabase project (Edge Function, Postgres 17) with a Flutter 3.50 app.
+Checked 2026-12-25 and 2026-12-26 on a Supabase project (Edge Function, Postgres 17) with a Flutter 3.50 app.
 
 ## The keyless Google endpoint does not work from a server
 
@@ -14,9 +14,21 @@ Checked 2026-12-25 on a Supabase project (Edge Function, Postgres 17) with a Flu
 - From a home connection it translated 4 of 4 texts.
 - The same code from a hosted Supabase Edge Function (`ap-northeast-2`) got HTTP 429 and an HTML "Sorry..." page, 18 calls of 18. A call from the database host (`pg_net`) got the same. It was the first traffic of the day, so this is a block on the addresses, not our volume.
 - **Test it from the deployed server before building on it.** A test on a laptop proves nothing. A throwaway function with fixed texts, guarded by a random header, answers in a minute. Delete it after.
-- Do not rotate addresses to get around the block. Use the official API: Cloud Translation (NMT), first 500,000 characters a month free, then 20 USD per million (price page read 2026-12-25). It needs a key and billing. **Not called yet.**
+- Do not rotate addresses to get around the block. Call it from the user's device (next section), or use the official API: Cloud Translation (NMT), first 500,000 characters a month free, then 20 USD per million (price page read 2026-12-25). It needs a key and billing. **Not called yet.**
 
-## Shape
+## Free, without a key: call it from the user's device
+
+Tried from a Mac on a home connection, 2026-12-26: short and long texts (about 2,300 to 3,000 characters), by GET and by POST, all HTTP 200. **Not tried yet on a phone or on mobile data.**
+
+- Both `translate.googleapis.com/translate_a/single` (`client=gtx`, `dt=t`) and `clients5.google.com/translate_a/t` (`client=dict-chrome-ex`) take a form POST with the text as `q`, and answer `access-control-allow-origin: *`. Use POST, so the text is not in a URL.
+- The first answers `[[["<translated>","<original>",...],...],null,"<source language>"]`: join the pieces, a long text comes in several. The second answers `[["<translated>","<source>"]]`, or `["<translated>"]` when the request names the source language.
+- Set a timeout, and turn every failure (no network, not 200, an HTML page, an empty translation) into an error. Packages that give back the original text on failure look like a translation that did nothing.
+- What you lose against the server: no shared saved copy, no daily limit, and a fix needs an app release. Keep the remote switch to hide the button at once when Google blocks or changes the endpoint. An app that is already open hides it at its next config read.
+- Do not keep the server version as a fallback for the free one: it is refused.
+- Privacy policy: the device sends the text to Google, and Google sees the user's network address.
+- Dart package `translator` 1.0.4 (GET, no timeout) does the same with less control.
+
+## Shape with a server (official API)
 
 1. The app sends `{kind, id, lang}`, never the text. The server reads the text itself, so nobody can use the function as a free translator.
 2. A `start` SQL function (service role only) checks the switch, that this user may read the text (same rule as the read policy, blocked users included), the saved copy, then the daily count. It returns `off`, `not_found`, `exists`, `limit` or `started` with the text.
