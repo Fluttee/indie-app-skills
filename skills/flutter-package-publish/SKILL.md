@@ -48,7 +48,8 @@ Run pana on a copy, it writes into the folder. What cost points or blocked the p
 - Android: `INTERNET` is only in the debug and profile manifests of the template. Add it to `main`.
 - macOS: add `com.apple.security.network.client` to both entitlements files.
 - Replace the template README and the counter test.
-- `flutter build ios` with a new Flutter can rewrite files in `example/ios` that an older Flutter cannot build. Restore them.
+- pana and widget tests do not build the platform folders. Run `flutter build` for each platform. An Android project made with Flutter 3.24 (Gradle 8.3, AGP 8.1) fails on 3.50.4 with "Android Gradle Plugin Version Incompatible with Kotlin Gradle Plugin". Delete `example/android`, run `flutter create --platforms=android --org <org> --project-name example .`, then put back the label and `INTERNET`.
+- For iOS and macOS, `flutter build` migrates the project itself. Commit those changes. An older Flutter may then not build the example.
 
 ## CI
 
