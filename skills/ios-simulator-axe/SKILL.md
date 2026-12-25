@@ -84,6 +84,13 @@ ffmpeg -loglevel error -i fr/f%03d.png -vf "select='not(mod(n\,3))',tile=8x3" -f
   ```
   `plutil -p "$P.plist"` lists the keys (Flutter's async prefs API has no `flutter.` prefix). Writing while the app runs is not seen: it keeps what it read. A `flutter run` session ends with the terminate: start it again (2026-12-10)
 - Not verified: `swipe` was refused once ("The input was refused") while the keyboard was open; closing the keyboard first worked.
+- Not verified why: `SIMCTL_CHILD_<NAME>=1 xcrun simctl launch` did not reach a Flutter debug app's `Platform.environment` on an iOS 27 simulator (Xcode 27.1, 2026-12-26), with or without `--terminate-running-process`. Tap through the screen with AXe instead of an environment switch.
+
+## Mouse clicks do nothing, but AXe taps work
+
+Seen several times up to 2026-12-26: the screen showed and `axe tap` reached the app, but the owner's mouse clicks in the Simulator window did nothing. No window covered it (checked with `CGWindowListCopyWindowInfo`). The selected Xcode was 27.1, which has no Simulator.app (its simulators open in `Xcode.app/Contents/Applications/DeviceHub.app`), while the running Simulator.app was version 16.0 from an older Xcode 26.6 still in `/Applications`, driving iOS 27 simulators through the newer system CoreSimulator. `open -a Simulator` (also used by Flutter) kept opening that leftover. Likely cause, not confirmed: the old Simulator.app with the newer CoreSimulator.
+- Check: `xcodebuild -version`, then `defaults read <Simulator.app>/Contents/Info.plist CFBundleShortVersionString` for the running one (`mdfind "kMDItemCFBundleIdentifier == 'com.apple.iphonesimulator'"` finds it).
+- Fix: open the simulator in DeviceHub of the selected Xcode, and remove the old Xcode so nothing opens its Simulator.app. A leftover Simulator.app whose Xcode was deleted ignored `quit app`; it has to be quit by hand.
 
 ## When AXe cannot reach the simulator
 
