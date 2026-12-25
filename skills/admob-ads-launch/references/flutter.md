@@ -200,6 +200,12 @@ Checked 2026-11-10, `google_mobile_ads` 9.2.0. The sizes are read from the plugi
   - Its square image takes up to a quarter of the width, and a wider ad crops it, which the native ads policy forbids.
   - Cap the iOS width at about 410.
 
+**Small template on iOS, dark outline and pointed button** (seen and fixed on iPhone and iPad simulators with test ads, 2026-12-25, `google_mobile_ads` 9.3.0; not checked on a real device):
+- `GADTTemplateView.m` draws a hard-coded dark 1pt border around the ad, and `NativeTemplateStyle` has no option for it. Cut it off: put the `AdWidget` in an `OverflowBox` 1.5 larger on each side, inside a card with `clipBehavior: Clip.antiAlias`. With exactly 1, a faint line stayed at the bottom from rounding to whole pixels.
+- The template's real height is about 102.7. A 103 tall slot shows a line under the ad: use 102.5, less the part cut off.
+- `cornerRadius` also rounds the button, about 31 tall. A larger radius (24) turns its ends into points: pass 15 on iOS and let the card round the outside.
+- Android needs none of this: keep its size and radius as they are.
+
 **Layout:**
 - Keep the slot's height while it loads, so rows below do not jump under a finger.
 - Collapse the slot when nothing fills.
