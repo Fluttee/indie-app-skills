@@ -1,0 +1,55 @@
+---
+name: flutter-package-publish
+description: Get a Flutter or Dart package ready to be public and published on pub.dev. Covers what to check before a private repo becomes public (secrets and emails in the git history, team ids), the pana score, required pubspec and LICENSE fields, names that cannot change after the first publish, the example app on every platform, a CI job on the oldest Flutter version, and widget traps (a request on every rebuild, const widgets that miss a global setting). Use when the user says "publish to pub.dev", "make the package public", "prepare the package", or asks why the pana score is low.
+---
+
+# Publish a Flutter package on pub.dev
+
+Checked 2026-12-26 with Flutter 3.50.4 and pana 0.23.20, up to the dry run. The real publish is not verified here.
+
+A publish is permanent: a version can be retracted, not deleted or replaced. Making the repo public and publishing each need the owner's yes.
+
+## Before the repo is public
+
+- The whole history becomes public, not only the last commit. Search it: `git log --all -p | rg -i "AIza|BEGIN .*PRIVATE|password\s*[:=]"` and the file names for `.env`, `.jks`, `google-services`.
+- Commit author emails become public too (`git log --format=%ae | sort -u`). Tell the owner.
+- Remove `DEVELOPMENT_TEAM` from `example/ios`.
+
+## Measure first
+
+```sh
+dart pub global activate pana
+git clone . <temp> && cd <temp> && dart pub global run pana --no-warning --flutter-sdk <sdk> .
+flutter pub publish --dry-run
+```
+
+Run pana on a copy, it writes into the folder. What cost points or blocked the publish:
+
+- `homepage: none` blocks it. Use an https URL, and add `repository`, `issue_tracker`, `topics` (5 at most).
+- A LICENSE with "TODO" gives 0 of 10. Use the plain text of an OSI license.
+- `screenshots` takes a GIF. The first frame is the thumbnail: start on a finished state.
+- README images need an absolute https URL. They stay broken while the repo is private.
+
+## Fix before the first version
+
+- Spelling in public names: a rename later is a breaking change.
+- `flutter: ">=x"` must hold the Flutter version that ships the Dart version in `sdk:`. Flutter 3.24.0 has Dart 3.5.0, so `sdk: ^3.5.3` cannot be resolved there. The same line in `example/pubspec.yaml` counts: `flutter pub get` in the package resolves the example too.
+
+## Widgets that load something
+
+- A `FutureBuilder` with the call inside `build` asks again on every rebuild. Keep it in `State`, ask again in `didUpdateWidget` only when an input changes, and drop late answers with a request counter.
+- A `const` widget is not rebuilt when a global setting changes. Listen to the setting (`ValueListenable`) in `State`.
+- Do not pass the outer `key` on to the inner widget: a `GlobalKey` would be there twice.
+- A callback inside the `try` hides the caller's own errors. Call it after.
+- `find.text` also finds a widget that extends `Text`, with its original data. In tests, look for the `RichText`.
+
+## Example app
+
+- Android: `INTERNET` is only in the debug and profile manifests of the template. Add it to `main`.
+- macOS: add `com.apple.security.network.client` to both entitlements files.
+- Replace the template README and the counter test.
+- `flutter build ios` with a new Flutter can rewrite files in `example/ios` that an older Flutter cannot build. Restore them.
+
+## CI
+
+Two jobs: the oldest Flutter in `pubspec.yaml`, and the latest stable. Tests of the package and of the example, and `dart pub publish --dry-run --ignore-warnings` (`pub get` can change `example/pubspec.lock`, and a changed file is a warning that fails the command).
