@@ -80,6 +80,7 @@ aab=build/app/outputs/bundle/release/app-release.aab
 - Build only from a clean commit, and print the version and commit.
 - Run `flutter pub get` before `dart analyze`: the analyzer reads the package config the last `pub get` left.
 - Check `android/key.properties` exists before the long build.
+- Building from a new git worktree: ignored files are not there. When `build.gradle.kts` applies the Google services plugin only if `google-services.json` exists, a release without it builds with no error and without that config. The same goes for a git-ignored `key.properties` (debug key). Copy the ignored files the build needs first, and list them with `git status --ignored` in the main checkout (seen 2026-12-26: the missing `google-services.json` was found before the build, so the app's behavior without it was not tested).
 - Upload the `.aab` in Play Console, or with a Play API service account (not covered here).
 
 ## Checklist
