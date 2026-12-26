@@ -138,6 +138,7 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
 - **Size: full-width anchored adaptive instead of fixed 320x50** (checked 2026-12-25 in google_mobile_ads 9.1.0 source, widget tests and an iOS simulator; the revenue effect is not measured yet).
   - `getCurrentOrientationAnchoredAdaptiveBannerAdSize(width)` stays low (about 68 px on a 440 px wide phone). It is deprecated in favor of `getLargeAnchoredAdaptiveBannerAdSize`, which can be 150 px tall, a lot under content the user works on.
   - In 9.1.0 the "large" flag is not sent with the ad: both native codecs rebuild the size with `isLarge = false`, so the Flutter box and the ad can differ in height. Recheck in newer versions.
+  - The height grows with the width (about width x 50 / 320 on phones), so full width can look big on a wide phone. Asking for `min(width, 360)` and centering it keeps the banner about 56 px tall everywhere (seen 2026-12-26 on an iOS simulator and an Android phone).
   - Fall back to `AdSize.banner` when the size is null. Check again that ads are still allowed after the `await`.
   - Put the `SafeArea` outside the `LayoutBuilder` that measures the width. Inside, a side cutout squeezes the ad below the width it was loaded for.
   - Reserve the last banner's height while the next one loads, so the content does not jump.
