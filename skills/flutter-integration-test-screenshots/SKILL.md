@@ -98,6 +98,14 @@ Checked 2026-12-21 on an iOS simulator, Flutter 3.50.1.
 - The recording runs near 60 fps: cut with `fps=60`. At 30 the motion looked choppy next to the app.
 - A 9:16 clip from a taller phone recording: crop the status bar and home bar, scale the rest to 1920 high, and fill the sides with a blurred copy of the same frame, so a bottom tab bar stays in frame.
 
+## Traps in the captures and the repo
+
+Checked 2026-12-26.
+
+- A test gesture still down paints a crosshair in the capture. Shoot after `up()`, or send device events (see the video section)
+- An iOS build for the captures can move versions in the two tracked `Package.resolved` files. Check `git status`, and put them back if the change is not wanted
+- A `captures/` line in `.gitignore` hides that folder at any depth: run `git check-ignore -v <file>` before trusting that the raw images are committed
+
 ## Keep it reproducible
 
 Commit the integration test, the sample data and a README with the exact command, next to the screenshots, so they can be taken again after a UI change.
