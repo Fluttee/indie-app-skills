@@ -172,6 +172,8 @@ Checked 2026-12-17 with Flutter 3.50.1. Wrap the app in a `RepaintBoundary` with
 
 To speed up a big suite, three `flutter test` processes were started together. One ran, two stopped before any test: `Failed to change install names in LocalFile` and `Failed to code sign binary ... build/native_assets/macos/<name>.dylib: No such file or directory`. They all write `build/native_assets`. Run one command with more workers instead: `flutter test -j <cores>`. Checked 2026-12-22 on macOS, in a project with a plugin that has native assets.
 
+If the suite must be split in two processes, start the second about 25 seconds after the first, once the first has written its native assets. Both halves then passed (2026-12-26, macOS, one project).
+
 ## 20. `AnimatedSwitcher` with keyed children crashes on fast taps: test it
 
 Checked 2026-12-22 with Flutter 3.50.1. The default `transitionBuilder` keys the fade by the child's key, and only the outgoing entry that matches the current child is dropped. Switching A, B, A, B faster than the fade leaves two outgoing "A" entries: "Duplicate keys found". `pumpAndSettle` between taps hides it.
@@ -215,3 +217,10 @@ Checked 2026-12-26 with 130 levels, about 1 minute in all. Finds what a rules-on
 - Close a dialog over the board (`ModalRoute.isCurrentOf` is false) and record its texts, to see that each new mechanic explains itself on its first level only.
 - Split the levels over a few test files that import the same `main` with a shard number, in ONE `flutter test -j 4` (point 19).
 - For difficulty use a weaker bot that sees a random quarter of the moves, 30 or more runs a level. A bot that sees every move won 92 to 100% on levels where the weaker one won 30 to 57%. Print the win rate by move limit: a flat curve means a bad starting board (change it), a rising one means too few moves.
+
+## 27. A small button inside a tappable card: test the disabled state and the semantics
+
+Checked 2026-12-26 with Flutter 3.50.4, on a text button inside a card wrapped in an `InkWell`.
+
+- While the button is disabled (`onPressed: null`, for example during loading), it takes no tap, so the tap goes to the card and opens it. Keep a no-op handler while loading. Test: tap the button in its loading state and check the card's `onTap` did not run.
+- `MergeSemantics` around the card swallows the inner button: a screen reader gets one node and cannot reach the button. Keep the button outside the merged part. Test: find the button's own semantics node.
