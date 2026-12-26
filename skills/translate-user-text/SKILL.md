@@ -18,10 +18,13 @@ Checked 2026-12-25 and 2026-12-26 on a Supabase project (Edge Function, Postgres
 
 ## Free, without a key: call it from the user's device
 
-Tried from a Mac on a home connection, 2026-12-26: short and long texts (about 2,300 to 3,000 characters), by GET and by POST, all HTTP 200. **Not tried yet on a phone or on mobile data.**
+Tried from a Mac on a home connection, 2026-12-26: short and long texts (about 2,300 to 3,000 characters), by GET and by POST, all HTTP 200. On an Android phone on Wi-Fi (release build, 2026-12-26) it worked, until the block below. **Not tried yet on mobile data.**
 
 - Both `translate.googleapis.com/translate_a/single` (`client=gtx`, `dt=t`) and `clients5.google.com/translate_a/t` (`client=dict-chrome-ex`) take a form POST with the text as `q`, and answer `access-control-allow-origin: *`. Use POST, so the text is not in a URL.
 - The first answers `[[["<translated>","<original>",...],...],null,"<source language>"]`: join the pieces, a long text comes in several. The second answers `[["<translated>","<source>"]]`, or `["<translated>"]` when the request names the source language.
+- **A home network gets blocked too** (seen 2026-12-26, after many test calls). The block is a **302 to `google.com/sorry`**, not only a 429, and IPv4 and IPv6 are blocked apart: the same phone fails at times and works at times. Treat every status but 200 as refused.
+- The block was per address: 0 of 30 calls passed at `translate.googleapis.com` while 30 of 30 passed at `clients5.google.com`. Ask the second one once when the first refuses (any status but 200), not when there is no network. With that, 12 of 12 translations passed on the phone during the block. The second address can translate worse (Spanish "giro el teléfono", turn the phone, came back as "switch on the phone").
+- Dart package `u_translator` 0.1.0 (pub.dev) has both addresses, a timeout and `translateOrThrow`, but does not switch by itself. `init(service:)` changes one shared instance: call it right before `translateOrThrow`, with no await in between, and pass the test `client` each time.
 - Set a timeout, and turn every failure (no network, not 200, an HTML page, an empty translation) into an error. Packages that give back the original text on failure look like a translation that did nothing.
 - What you lose against the server: no shared saved copy, no daily limit, and a fix needs an app release. Keep the remote switch to hide the button at once when Google blocks or changes the endpoint. An app that is already open hides it at its next config read.
 - Do not keep the server version as a fallback for the free one: it is refused.

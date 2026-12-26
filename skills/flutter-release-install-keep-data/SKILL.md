@@ -46,4 +46,4 @@ No local build can replace a Play install, so give the test build its own ID and
 4. Run it on fake data (a `--dart-define`). Real sign-in, push and anything tied to the real ID cannot be tested this way: use an internal testing release for those.
 5. `flutter build apk --debug --target-platform android-arm64 --build-name <new version>`, then `adb install`. One ID per state to show (one build each) lets the owner look around without adb. The second build took 44 s against 128 s for the first.
 6. When tapping by `adb`, check `dumpsys window | grep mCurrentFocus` before every tap: Back on the first screen leaves the app, and the next tap lands in whatever app is behind it. A black screenshot usually means the phone is locked.
-7. `adb shell cmd locale set-app-locales <id> --locales vi` sets the language of that app only (Android 13+).
+7. `adb shell cmd locale set-app-locales <id> --locales vi` sets the language of that app only (Android 13+). `pm clear <id>` resets it, so set it again after each clear (seen 2026-12-26, Android 17).
