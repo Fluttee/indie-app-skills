@@ -62,12 +62,13 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
   - Days are **Pacific Time**, 12:00 a.m. to 11:59 p.m. PT. A day's report is out the next day, generally by 8 a.m. PT.
   - Columns used for downloads: `Apple Identifier` (the app's Apple ID), `Product Type Identifier`, `Units` (decimal, negative for refunds), `Begin Date` (MM/DD/YYYY). Rows are split by country, version and device: sum them.
   - Product types: first-time download `1`, `1-B`, `F1-B`, `1E`, `1EP`, `1EU`, `1F`, `1T`, `F1`; redownload `3`, `3F`; update `7`, `7F`, `7T`, `F7`. In-App Purchases (`IA1`, `IAY`, ...) carry their own Apple Identifier, not the app's.
-  - In-app purchase money in the same report (Apple's help pages, read 2026-12-26; not compared with a real purchase yet):
+  - In-app purchase money in the same report (Apple's help pages, read 2026-12-26; the amount matched one real VND purchase that day, refunds not seen yet):
     - Types `IA1`, `IA9`, `IAY` (also with `-M`) and `FI1`. `IA3` is a restore: no money.
     - Amount = `Units` x absolute `Customer Price`. The price is per unit, tax included, in `Customer Currency`. A refund has **both** negative, so the plain product would add it.
     - The row names its app only by `Parent Identifier`, the app's **SKU**. Learn SKU to Apple ID from the download rows (`SKU` next to `Apple Identifier`); for an app that sold without a download row, ask `GET /v1/apps?filter[id]=...&fields[apps]=sku` (not run with a real key yet).
     - One day mixes many currencies: convert each row by the day's rate before adding. Missing price, rate or owner: store no row, never a 0.
-    - Not said in the pages: whether sandbox and TestFlight purchases are left out.
+    - Not said in the pages: whether sandbox and TestFlight purchases are left out. One day with a likely test purchase in GA4 read 0 here, so probably yes.
+    - The report's day can differ from the purchase time in Pacific Time: one purchase came a day later than computed (cause not known).
   - The `INSTALLS` report type stopped getting new reports on 2026-11-04, with no replacement.
   - Summary Sales vs App Analytics, one new app, 28 days (checked 2026-12-01): first-time downloads 170 vs 171 (close). Redownloads 8 vs 6 and updates 72 vs 109: they do not match, so label them as Sales report counts, not as the App Analytics figures. App Analytics opens a custom range with `dateSpec=r%3AYYYYMMDD%3AYYYYMMDD`; `dateSpec=d28` falls back to 90 days.
 - What a 404 means (real key, 2026-11-25; the API page lists no 404): read the `detail`.
