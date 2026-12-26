@@ -47,7 +47,7 @@ If every customer invites **one** service account email, the server cannot tell 
 - **Firebase windows differ from the API:** the Firebase console shows 30-day active users, the GA4 Data API has only 1, 7 and 28 days, so the long window always reads a bit lower (312 for 28 days vs 331 for 30 days on one app, 2026-11-29). Label it "28 days".
 - **Ad revenue:** GA4 `totalAdRevenue` is an estimate from the SDK's `ad_impression` events; AdMob's report is the reference ($1.30 vs $1.38 over 28 days on one app, 2026-11-29). Prefer AdMob when both exist.
 - **Installs:** Play installs, App Store units and GA4 `first_open` are different definitions. Show side by side.
-- **IAP:** RevenueCat revenue is gross. Store reports are net proceeds. Pick one as the source of truth.
+- **IAP:** RevenueCat revenue is gross. App Store Summary Sales gives both the customer price (gross) and developer proceeds (net): choose one and say which. Never add two sources for the same purchases. A store only knows its own platform, so choosing per platform is safe (App Store on iOS, GA4 estimate on Android); RevenueCat's project total covers every platform, so it replaces all of them (decided 2026-12-26).
 - **Timezones differ per source** (AdMob account or Los Angeles, GA4 property, RevenueCat UTC, Play vitals daily = Los Angeles). Store the timezone with each daily row.
 - **Re-fetch the last 7 to 30 days** on every run: AdMob and stores revise recent days. Upsert on a unique key.
 - **Per-user ratios across sources:** revenue per user and impressions per user divide ad revenue (AdMob) by users (GA4). If AdMob has a platform the GA4 streams do not cover (an iOS app with no iOS stream), the ratio is inflated. Show "–" with the reason, not a number (decided 2026-12-01).
