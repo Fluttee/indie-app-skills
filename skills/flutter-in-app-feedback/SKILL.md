@@ -1,6 +1,6 @@
 ---
 name: flutter-in-app-feedback
-description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Also covers a Google Form as a serverless endpoint for small reports, and opening it prefilled in the browser as a support link that needs no account. Use when the user asks to "add Send Feedback", "add a Google Form to Contact Support", "report AI output", "send a report to a Google Form", "report a bug from the app", "feedback with screenshot", or "keep feedback offline and send later".
+description: Build in-app feedback for a Flutter app on all platforms. It is sent to your own endpoint (for example a Cloudflare Worker with D1), with an optional screenshot, and kept on the device while offline. Covers which HTTP answers keep or drop a saved feedback, a file outbox with atomic writes and limits, the race between sign-out clearing the outbox and a send in flight, counting text length as a JavaScript server does, a screenshot warning for apps that show private content, the double tap and back-while-sending traps, and testing multipart requests with `http`'s MockClient. Also covers a Google Form as a serverless endpoint for small reports, and opening it prefilled in the browser as a support link that needs no account. Use when the user asks to "add Send Feedback", "add a Google Form to Contact Support", "report AI output", "send a report to a Google Form", "report a bug from the app", "feedback with screenshot", "too many wrong question reports", or "keep feedback offline and send later".
 ---
 
 # Flutter in-app feedback
@@ -135,6 +135,16 @@ Checked 2026-11-30 with `device_info_plus` 13.3.0, unit tests only (no mail app 
 - iOS: `systemName` and `systemVersion`, and `modelName` for the marketing name (`utsname.machine` is only the code, like `iPhone18,1`). Android: `version.release` and `manufacturer` with `model`.
 - Leave out ids (`identifierForVendor`) and the device's own name (`IosDeviceInfo.name`), which can hold the owner's name.
 - Add the block only when the configured link does not set it already: keep a `body=` that the mailto has, or an `entry.<n>` the form link has. Check a form field id against `^entry\.\d+$` before adding it.
+
+## 9. "Wrong answer" reports in a quiz app
+
+Decided 2026-12-27 after two mistaken reports sent a minute apart by one install, during a mock exam. Unit and widget tests only; the effect on the number of reports is not measured yet.
+
+- Show the report button on a question only once the correct answer shows: after answering, and on the result page. Before that, people report an answer they have not seen, or may take a flag icon for "review later".
+- For the reason "wrong answer", show the app's answer in the form and ask which one is right. Keep Send disabled until one is picked: that question is the visible missing step.
+- Send the picked answer's text, not its number. With shuffled answers the number on screen differs from the question bank.
+- A report opened from a screenshot can start while the answer is still hidden. Pass the answers to the form only when they are revealed, or the form gives the answer away. Test the hidden state on every screen that opens it.
+- Do not force a note on every report or tighten the rate limit for this: both also stop the useful reports.
 
 ## Not verified yet
 
