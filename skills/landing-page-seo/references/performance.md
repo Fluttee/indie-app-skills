@@ -112,6 +112,8 @@ Measured on a Vietnamese landing page: 15 files (5 weights x 3 subsets), 168 KB 
 
 Use a week, not `immutable`, when filenames are not fingerprinted.
 
+- New hashed files can answer 404 for a minute or two after a Workers static assets deploy: the new HTML is out while some edge servers still run the old version. A `_headers` rule like `/_astro/* immutable, max-age=31536000` applies to that 404 too, so a browser that hit it may keep the broken picture until a hard reload (seen 2026-12-27: about 5% of requests from one location, none two minutes later). After a deploy with new assets, wait, request each new file many times, then look at the page in a fresh browser profile.
+
 ## Version the stylesheet and script links
 
 A stylesheet or script that keeps its name (`styles.css`, `app.js`) can stay in the browser cache after a deploy, while the HTML is fresh. The page then renders new markup with old CSS (for example a new card class with no rules). Checked 2026-11-18 on Cloudflare Pages with a custom domain:
