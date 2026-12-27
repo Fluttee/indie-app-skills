@@ -25,6 +25,17 @@ Checked 2026-12-03 while filling a new app on an organization Play account (stor
 - To change a graphic that is set: remove it from the slot (the X only unassigns it, the file stays in the library), then upload the new one while the slot is active.
 - Tablet and Chromebook screenshots were not required to save the listing.
 
+## Updating many languages at once
+
+Done 2026-12-27: an update of a live app, 16 languages on Play and 15 on the App Store.
+
+- Build one JSON file per language code from the listing files in the repo. Before filling, compare each live field with the repo's previous version line by line, and change only the lines that differ, so wording edited in the console is kept.
+- To get that JSON into the page without typing it into scripts: add a temporary `<input type="file">` to the page, upload the file to it with the browser tool, read it with `FileReader` into a `window` variable. Remove the input after.
+- Loop over the languages: fill with `focus()`, `select()`, `execCommand('insertText')`, `blur()`, save, then read every field back and compare it with the JSON. One language on App Store Connect had not taken the text (its tab was in the background) and only the read-back showed it.
+- App Store Connect takes the same `execCommand` route for promotional text, description, What's New and review notes. The English subtitle is on App Information, not on the version page.
+- App Store screenshots: one set per localization and device tab. Remove All, confirm, then upload the whole set in one call: 6 files kept their order. An information dialog ("App Previews, Screenshots, and Localizations") covers the page after the upload: press OK before the next step.
+- Count the rows in Publishing overview against what was changed (1 release + 16 descriptions + 2 screenshot sets = 19) before sending.
+
 ## In-app product translations
 
 Checked 2026-12-13 on one-time products. Open the product's edit page, "Manage translations", tick the languages, Apply. A language dropdown (`dropdown-button`, text "<Language> – <code>") then switches the Name and Description fields.
