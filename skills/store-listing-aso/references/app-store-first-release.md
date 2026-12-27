@@ -41,6 +41,11 @@ Filling the page through browser automation (seen 2026-12-05):
 - Before Add for Review, read back every text field by its `name` (`description`, `promotionalText`, `keywords`, `notes`, `demoAccountName`, ...). A review note had landed in `description`, the public description, and nothing on the page flagged it. Set a field through the textarea's native value setter plus `input` and `change` events, Save, reload and read it again.
 - The screenshot tabs (iPhone, iPad, iPhone Duo) did not switch on a coordinate click: the upload went to the visible iPhone tab and failed with "File dimensions are invalid". A JS `click()` on the tab's `[role=tab]` element switched it. Read the "n of 10 App Screenshots" count on each tab after uploading.
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
+- A deep link to a page can load blank. Open the Apps list and click the app's version link; the same deep link worked after that (seen 2026-12-27).
+- The localization menu: a click by accessibility ref after a scroll added the wrong language. Click the menu item from a script by its text, and check the language shown before typing. A wrong one that is not saved goes away with a reload.
+- The review contact (first name, last name, phone, email) can be missing on early saves, then a later Save of Notes fails with "You have one or more errors on this page". Get the contact from the owner before writing Notes, and read the page's error box after each Save (seen 2026-12-27).
+- Age rating asks about references too: scan content names for alcohol, drugs and weapons. Infrequent for both gave 13+ (seen 2026-12-27).
+- App Privacy: each data type goes through purposes, linked to the user, info pages and tracking, behind its own "Set Up". Answers stay a draft until Publish. The privacy URL dialog takes every language before one Save.
 - A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
 
 ## Demo video before the first submission (every app)
@@ -61,6 +66,8 @@ How:
 Forgot it and the version is already Waiting for Review? Notes and Attachment can still be changed without leaving the queue (seen 2026-12-17 on a Mac app: both saved, status stayed Waiting for Review). Choosing the file saves it at once and puts the old Notes text back: attach first, then write Notes, Save, reload and read back.
 
 A Mac app can be recorded by the agent on the Mac itself: see flutter-mac-app-store-release.
+
+An iPhone or iPad: let the owner record it by hand, about 3 minutes in one take (2026-12-27). Driving the device by script instead took hours and gave only cut-up clips: `devicectl` could not record the screen of an older iPad (iPad7,3), and a UI test runner's own recording depends on the app under test. Before the owner starts: Do Not Disturb on, and nothing private on the clipboard, since a clipboard banner from a nearby device showed a password in the recording. To cover such a moment, mask it with ffmpeg (`drawbox=x=0:y=0:w=iw:h=<px>:color=black:t=fill:enable='between(t,<from>,<to>)'`), check the frames around both ends, upload only the masked file, and say in Notes why the bar is covered. The password still has to be changed.
 
 Not checked yet: whether a review with the link up front passes without a 2.1 question. Write it down here after the next first submission.
 

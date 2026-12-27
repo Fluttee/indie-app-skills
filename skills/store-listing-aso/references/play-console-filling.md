@@ -71,6 +71,19 @@ The package name is fixed when the app is created (Create app has a "Package nam
 
 When the developer account is declared as a trader, each app gets an App content item "App-level trader status and Terms of Service". "Yes, my trader status applies to this app" is preselected. The optional Terms of Service URL is shown publicly on Google Play and must be a public, non-PDF page that applies to this app. Save.
 
+## Seen on a second new app (2026-12-27)
+
+- "Store listing contact details" has only a "Save and publish" button: it is public at once, with no draft. Ask the owner before pressing it.
+- Content rating asks to agree to IARC's terms first. Leave that to the owner, or ask.
+- "Save and publish" on the contact details opens a second dialog to confirm: nothing is public until that one is pressed (2026-12-27).
+- Naming alcohol in content (color names, 2026-12-27) kept ESRB at Everyone but gave Brazil 14+, South Korea 15+, Taiwan PG15 and Saudi Arabia 12. Drop such names first if those markets matter.
+- "Send app for review" on the Dashboard stays locked until a production release exists, even with every declaration done (2026-12-27).
+- The questionnaires count references, not only pictures. Scan the app's content for them (item names, words lists): a game whose color names included whisky, gin and gun names had to answer yes to mild references.
+- Data safety, deletion question: Yes needs a URL whose page names the app, the steps, and what is deleted or kept. "Remove answers" leaves the question blank.
+- Sign in details offers "No" for an app that opens without sign-in: no reviewer account is needed.
+- The data type groups are accordions: open each one before looking for its checkboxes. The asset library's file input is made again when the active slot changes: find it again before each upload.
+- Listing step 2 asks for an AI asset declaration, on a first listing too.
+
 ## Production countries
 
-Production, Countries / regions, "Add countries / regions": the checkbox in the table header ticks every country (175 on 2026-12-03), then Save. Countries can be set before any AAB is uploaded.
+Production, Countries / regions, "Add countries / regions": the checkbox in the table header ticks every country (175 on 2026-12-03), then Save. Countries can be set before any AAB is uploaded. To leave some out, untick their rows with real mouse clicks: a script `click()` did not untick them (2026-12-27).

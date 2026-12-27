@@ -23,7 +23,7 @@ Seen 2026-12-13: an app added to AdMob before it is on a store can show `about:b
 
 One message per account is enough: a single European regulations message can hold every app (`%%APP_NAME%%` fills the name, the privacy URL is per app). To merge, add the apps to the message you keep and Publish: AdMob asks "You're already showing this message type on one or more of the apps you've selected", and **Confirm** turns the other messages for those apps into Draft (not deleted). Keep the languages in the kept message (Additional languages, select all).
 
-Browser automation: the message list and editor render in a cross-origin iframe. In one Chromium browser (Microsoft Edge) the extension's screenshot and page reading returned "Blocked" on these pages while Google Chrome with the same extension worked. If the page looks blank or blocked, switch browsers before concluding the page is broken.
+Blank page: an ad blocker extension stops Privacy & messaging from loading. The AdMob menu shows but the content stays empty, with no error, while Apps and Ad units still work (seen 2026-12-26 in Microsoft Edge; it loaded at once after the owner dealt with the blocker). Ask the owner to allow `admob.google.com` in the blocker, then reload. An earlier note blamed Edge itself for "Blocked" answers from the browser extension on these pages; whether the ad blocker caused those too is not verified. The message list and editor may render in a cross-origin iframe, so work from screenshots when page search finds nothing.
 
 ## 1. European regulations (all apps)
 
