@@ -100,6 +100,7 @@ Measured on a Vietnamese landing page: 15 files (5 weights x 3 subsets), 168 KB 
 
 - Serve icons at display size (192px icon for a 36px logo, not the 1024px source).
 - `width` and `height` on every `img`, `loading="lazy"` below the fold.
+- Stacked SVG waves at the bottom of a section can show a thin line on fractional scales (412 px at 2.625, 1536 at 1.25): every layer and the background blend into the clipped edge row. Lowering the SVG, overlapping it or `clip-path` only moved the line. What worked: end the back layers above the edge, behind the front one, and paint the section's last 8 px in the next section's color, also in any script that redraws the paths. Check by reading pixels at several `deviceScaleFactor`s, whole ones hide it (headless Chrome, 2026-12-27).
 - Share image (`og.png`) can stay PNG for sharp text; aim under 100 KB.
 
 ## Cache headers (Cloudflare Pages `_headers`)
