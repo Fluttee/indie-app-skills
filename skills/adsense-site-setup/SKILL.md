@@ -1,6 +1,6 @@
 ---
 name: adsense-site-setup
-description: Decide whether to put Google AdSense on an app's marketing or content website, then sign up, connect and verify the site without slowing it down. Covers when the traffic is worth it, the SEO risks for a site that lives on Google search, signing up with the Google account that already holds AdMob (shared publisher ID and payments), the three verification methods and why the meta tag fits a static site, ads.txt beside app-ads.txt, and what to wait for before placing any ad. Use when the owner asks "có nên gắn AdSense", "should I add AdSense to my site", "monetize the website", "đăng ký AdSense", or after the site's traffic grows.
+description: Decide whether to put Google AdSense on an app's marketing or content website, then sign up, connect and verify the site without slowing it down. Covers when the traffic is worth it, the SEO risks for a site that lives on Google search, signing up with the Google account that already holds AdMob (shared publisher ID and payments), the three verification methods and why the meta tag fits a static site, ads.txt beside app-ads.txt, and placing fixed ad units without layout shift, brand safety blocks and the European consent message. Use when the owner asks "có nên gắn AdSense", "should I add AdSense to my site", "monetize the website", "đăng ký AdSense", or after the site's traffic grows.
 ---
 
 # AdSense on an app's website
@@ -36,12 +36,26 @@ AdSense → Sites → the domain offers three verification methods:
 - Add `ads.txt` with the same line as the existing `app-ads.txt` (`google.com, pub-<ID>, DIRECT, f08c47fec0942fa0`) and make sure the build copies it. Keep both files in step.
 - After deploy, check the live page and `/ads.txt` with curl, then tick "I've placed the HTML <meta> tag", Verify ("Your site is verified"), then Request review. The site shows "Getting ready". Review is said to take 2 to 4 weeks; one approval came in 2 days (2026-12-28). The result comes by email.
 
-## 4. Before placing ads
+## 4. Placing ads
 
-- Place ads only when approved and the traffic still clears the bar for a second month.
-- Start with one fixed-size slot below the main content (reserve its height so nothing shifts), not on the home page, the app download page, a donation page, or pages opened from the app's in-app browser. No Auto ads.
+Checked 2026-12-28.
+
+- A new site's Auto ads is OFF (Ads → By site). Keep it off and load `adsbygoogle.js` only on pages that have a slot: then Google cannot place ads anywhere else even if someone turns Auto ads on later. Competing sites checked the same day all used Auto ads (script only, no `<ins>` in the HTML).
+- Make one unit per placement (Ads → By ad unit → Display ads, Fixed), so the report shows which place earns. 300 x 250 fits a 320px phone when the wrapper's side gutter is 8px or less; 336 x 280 does not fit a 360px phone with a 24px gutter. Check that the site's own phone media query on `.container` does not override the wrapper width (same specificity, later rule wins).
+- No layout shift: decide in a blocking `<head>` script, before first paint, whether ads may show (live host only, not localhost or previews, not the app's in-app browser), set a flag attribute on `<html>`, and let CSS show the fixed-height slot only with that flag. The deferred script then loads AdSense and calls `push({})` once per `<ins>`.
+- Empty slots: hide `.ad-unit[data-ad-status="unfilled"]` (Google's documented attribute) in its own rule, plus `:has()` on the wrapper to hide the label too. Remove the slot in the script's `onerror`, so a blocked script leaves no empty box.
+- Pages opened from the app: hide ads there (store rules on paying the developer outside in-app purchase apply to donation links; ads in a web page opened by the app are kept out for the same reason, owner decision).
+- Privacy page: add that Google and partners use cookies for ads, with links to adssettings.google.com and policies.google.com/technologies/partner-sites (AdSense requires the second).
+- Brand safety → Blocking controls:
+  - Sensitive categories: Gambling and Alcohol come blocked. Others (Dating, Get Rich Quick, Social Casino Games) are toggles.
+  - General categories: search "loan" for Payday & Emergency Loans and Personal Loans; search "driv" finds "Driving Instruction & Driver Education" (blocks rival driving-test apps and driving schools alike).
+  - Advertiser URLs: paste competitor domains separated by commas, then "Block all" (limit 500).
+- European regulations message (Privacy & messaging → European regulations → Create): Publish needs, for each site, a site name, a privacy policy URL and a logo (PNG or JPG under 150 kB). Without a published message, EEA, UK and Swiss visitors get only limited ads.
+- Ad blockers (for example AdGuard) blank some AdSense console pages, such as Privacy & messaging, and hide ads on every site. Allow the AdSense console in the blocker before working there, and do not judge competitors' ad density from a browser with a blocker.
 - Watch Search Console for 2 to 4 weeks after. If the main pages lose ranking, remove the ads.
 
 ## Not verified yet
 
 - Real revenue per 1,000 views for Vietnamese traffic on such a site.
+- Uploading the European message logo by script (DataTransfer on the hidden file input) showed "File uploaded" but the site row kept "Add logo" and the console said "Something went wrong". Upload it with Browse by hand.
+- Whether ads change the ranking of the pages that carry them.
