@@ -197,11 +197,17 @@ Checked 2026-11-29 (firebase_analytics 12.x, purchases_flutter 10.x, iOS).
 
 ## Tracing a real buyer to what they did in the app
 
-Checked 2026-12-21 (purchases_flutter 10.13, firebase_analytics 12.x, iOS, an app without accounts).
+Checked 2026-12-21 (purchases_flutter 10.13, firebase_analytics 12.x, iOS, an app without accounts). The attribute rules below: 2026-12-28, purchases_flutter 12.x, unit tests on the method channel, not seen in a live dashboard yet.
+
+Rule: every app with purchases sends the Firebase app instance id, and every app with login also sends the account's email. Otherwise a buyer cannot be found from the RevenueCat customer page.
 
 - An app with no `logIn` and no attributes shows a buyer in RevenueCat as `$RCAnonymousID:...` with every attribute empty. That is expected: neither Apple nor RevenueCat ever gives the buyer's name or email, and IDFA is empty once ATT is denied. The customer page still shows country, product, local price and the time of first open and purchase.
 - Find the buyer in GA4 without code: Explore → User explorer, add a filter Transactions > 0, open the user whose Purchase revenue matches the RevenueCat price, sort the timeline Ascending. Clicking an event shows its parameters (for example the paywall `source`). Sandbox buyers show up here too, so match on time, country and amount.
 - For later buyers, link the two once per launch: after `Purchases.configure`, read `FirebaseAnalytics.instance.appInstanceId` and pass it to `Purchases.setFirebaseAppInstanceId(id)`. Fire and forget, inside try/catch, skip a null or empty ID, so analytics never blocks startup or buying. It is a subscriber attribute, so calling it every launch is fine, and buyers from older builds get linked when they open the new one. Put `appInstanceId()` on the app's analytics interface (no-op returns null) instead of reaching for the Firebase singleton in the IAP layer.
+- `appInstanceId` is null while analytics consent is denied, so read it after the saved usage data choice has been applied, not right after `configure`. A user who shares no usage data gets no link. `setFirebaseAppInstanceId` also needs `configure` to have finished, but must not wait for `getCustomerInfo`, which fails offline.
+- With accounts: `Purchases.setEmail(email)` after `logIn` of that account, so the email never lands on the previous customer. See `references/flutter.md`, "Accounts".
+- An empty value erases a RevenueCat attribute: skip null and empty.
+- Deleting the account in the app does not delete the RevenueCat customer. If that is the choice, the privacy page and the account deletion page must say that RevenueCat keeps the email and the purchases. The privacy page also names the email and the analytics id among what RevenueCat gets.
 - Do not also turn on RevenueCat's Firebase or GA4 integration only to trace buyers: Firebase already auto-logs iOS IAP, so purchase revenue gets counted twice (see the section above). The attribute alone is enough to look the user up.
 
 ## Evidence rules
