@@ -41,6 +41,9 @@ Written 2026-12-24. Built on macOS and covered by Dart tests; the key handling i
 
 - Check paste access first (`CGPreflightPostEventAccess` on macOS). Without it, ask, and leave the clipboard alone
 - Save the formatted copy to the history, write the text back alone, tell your own monitor to ignore that write, then send the paste keys. Keep the private mark
+- A copy made while this runs is overwritten and lost (added 2026-12-29, unit tests only). Read the change count before the save, compare it right before the write, and start over when it moved. Reading the count after the save misses a copy made during it
+  - Bound the tries and write nothing when they run out. Allow more than three: on Windows an app that renders on request (Excel) can move the count once for the text and once for the HTML
+  - A tiny gap between the last compare and the write stays
 - The shortcut's keys are still down when it fires. Wait for all modifiers to be up (`CGEventSource.flagsState`, `GetAsyncKeyState`), with a limit, or the app sees another shortcut
 - Remember the app in front at the press, and paste only while it is still in front
 - Ignore it while your own picker is open: the paste would land in its search field
