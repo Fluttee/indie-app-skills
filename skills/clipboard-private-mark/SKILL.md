@@ -39,7 +39,7 @@ One write, never "text first, mark after": a clipboard manager may grab the text
 - Android (verified, Robolectric, and on a Galaxy A22 with Android 13): `ClipData.newPlainText(label, text)` and set `clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }` before `setPrimaryClip`.
 - macOS (verified on macOS 26 with a named pasteboard): `declareTypes([.string, concealed], owner: nil)`, `setString(text, forType: .string)`, `setData(Data(), forType: concealed)`. Empty data returns true and keeps the type; a later plain write (`declareTypes([.string])`) drops it.
 - iOS (checked on the simulator, Xcode 27.1: both types show in `simctl pbinfo`; not on a device): `UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text, concealed: Data()]])`. Consider `options: [.localOnly: true]` to keep it off Universal Clipboard. Not verified: that a later `UIPasteboard.string = plain` drops the type.
-- Windows (not compiled or run yet): `OpenClipboard(hwnd)` with a real window (with `NULL`, `SetClipboardData` fails after `EmptyClipboard`), `EmptyClipboard`, `CF_UNICODETEXT`, then each marker as a real `GMEM_MOVEABLE` DWORD 0 block (a `NULL` handle means delayed rendering), `CloseClipboard`. Free a block only when `SetClipboardData` fails. Retry `OpenClipboard` a few times; another app may hold it.
+- Windows (run 2026-12-28 on GitHub Actions, `windows-2022`): `OpenClipboard(hwnd)` with a real window (with `NULL`, `SetClipboardData` fails after `EmptyClipboard`), `EmptyClipboard`, `CF_UNICODETEXT`, then each marker as a real `GMEM_MOVEABLE` DWORD 0 block (a `NULL` handle means delayed rendering), `CloseClipboard`. Free a block only when `SetClipboardData` fails. Retry `OpenClipboard` a few times; another app may hold it.
 - Linux GTK3 (not compiled or run yet): `gtk_clipboard_set_with_data` with `gtk_target_list_add_text_targets` plus the hint atom; the get callback serves `secret` (8-bit, typed with the hint atom) for the hint and `gtk_selection_data_set_text` for the rest; free the text in the clear callback, or yourself when `set_with_data` returns false.
 
 ## Rules
@@ -49,3 +49,13 @@ One write, never "text first, mark after": a clipboard manager may grab the text
 - If the mark travels between devices, put it inside the authenticated encryption (for example its own AAD context, see `encrypted-row-binding`) so a server cannot add or drop it.
 - Dedupe by text loses the mark when the same text was copied plain just before. Rare, and it fails toward "not marked".
 - A plugin method that only some platforms implement: cache a `MissingPluginException` and stop asking, instead of throwing on every poll.
+
+## Test the Windows part without a Windows PC
+
+Checked 2026-12-28 on a GitHub-hosted `windows-2022` runner: `flutter test integration_test/<name>_test.dart -d windows` has a working clipboard there, so the real plugin can be tested.
+
+- Copy from another process, as a password manager does: `powershell.exe -STA` with a small C# `Add-Type` that builds a WinForms `DataObject`, adds each mark as `SetData(name, false, new MemoryStream(BitConverter.GetBytes(value)))`, then `Clipboard.SetDataObject(data, true, 10, 100)`. A `MemoryStream` lands as raw bytes, so the DWORD reads back right
+- Read the marks back from that process first, so a mark that was never written cannot pass for one that was not read
+- Cover both ways: each mark alone, `CanIncludeInClipboardHistory` = 1 (not private) and a plain copy
+- `GetClipboardSequenceNumber` is 0 until something is copied after boot. Copy once before the tests, and let the app handle 0 as "no count"
+- On a Mac, the same check: an `NSPasteboardItem` with the text plus an empty `org.nspasteboard.ConcealedType`
