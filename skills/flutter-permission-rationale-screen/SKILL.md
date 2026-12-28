@@ -1,6 +1,6 @@
 ---
 name: flutter-permission-rationale-screen
-description: An in-app screen that says why before the system's permission prompt (notifications, camera, location) in a Flutter app. Ask the system while the screen is still up and close it after the answer, so the prompt shows over the app's screen and not over the page under it. Covers holding the buttons and Back while the system asks, and not popping the wrong route when the page under it closes the screen meanwhile (ModalRoute.isCurrent). Use when the system prompt shows only after the rationale screen closes, the page under it flashes before the prompt, or a rationale screen can be answered twice. Also covers opening it once per install right after sign-in (offered and asked flags, setting the flag only right before the push), folding it into the last page of a first-run intro or onboarding pages (Skip falls back to the standalone screen, tutorial_begin/tutorial_complete), and the RouteAware didPopNext race that opens a consent form over the next start-up screen.
+description: An in-app screen that says why before the system's permission prompt (notifications, camera, location) in a Flutter app. Ask the system while the screen is still up and close it after the answer, so the prompt shows over the app's screen and not over the page under it. Covers holding the buttons and Back while the system asks, and not popping the wrong route when the page under it closes the screen meanwhile (ModalRoute.isCurrent). Use when the system prompt shows only after the rationale screen closes, the page under it flashes before the prompt, or a rationale screen can be answered twice. Also covers opening it once per install right after sign-in (offered and asked flags, setting the flag only right before the push), folding it into the last page of a first-run intro or onboarding pages (Skip falls back to the standalone screen, tutorial_begin/tutorial_complete), and the RouteAware didPopNext race that opens a consent form over the next start-up screen. Also: the location plugin asking again on every load or resume, a "please allow location" dialog that returns after Cancel, and no blue dot on Google Maps after a first grant.
 ---
 
 # A rationale screen before a system permission prompt
@@ -102,5 +102,17 @@ Added 2026-11-28 from a 3-page intro (how the app works) shown once per install,
 When the page under them is `RouteAware` and runs "on shown" work in `didPopNext` (an ad consent form, a review prompt, in-app messages), every start-up screen it pushes in a row (intro, then the rationale screen) fires `didPopNext` as it closes. That work then starts while the next start-up screen is being pushed, and a consent form can open over the rationale screen.
 
 Fix: a `_starting` flag, true until the post-frame start-up chain has pushed and closed its screens. `didPopNext` skips the "on shown" work while it is true; the chain runs it once at its end. Test it with the route observer attached (it is often left out of the default pump helper, which hides the race): skip the intro, expect the consent fake not started while the rationale screen shows, answer it, expect one start.
+
+## Location: ask once, keep the screen usable without it
+
+Checked 2026-12-28 with `location` 10.0.2 (plugin source for both platforms) and `google_maps_flutter_android` 2.19.13, on an Android 17 phone. iOS read in the source only, not run.
+
+- `Location.getLocation()` asks for the permission by itself on Android. Call it only after `hasPermission()` says granted, or every reload asks again
+- Do not check the permission on `AppLifecycleState.resumed` or from a `VisibilityDetector`: closing the system prompt or your own dialog also triggers them, so a "please allow" dialog comes back after every Cancel. Re-check on resume only when your own button opened the settings
+- Ask once when the screen opens, load the content without a location if refused, and ask again only when the user taps the my-location button
+- Android `hasPermission()` never returns `deniedForever`, only `requestPermission()` does, also right after the second real refusal. iOS returns it from both once refused. Show the "open settings" dialog only on that status, after a tap
+- The plugin keeps one pending permission result: two requests at the same time leave the first future waiting forever. Share one in-flight future
+- `GoogleMap(myLocationEnabled: true)` built before the permission shows no blue dot after the grant, because Android ignores an unchanged value. Pass `false` until the permission is granted
+- Test with a mock of the `lyokone/location` channel: refuse, reload and switch tabs, expect one `requestPermission` and no `getLocation`
 
 Not verified here: the exact number of denials after which Android stops showing the prompt. Check the current Android docs before you rely on it.
