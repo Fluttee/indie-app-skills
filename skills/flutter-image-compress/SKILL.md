@@ -1,6 +1,6 @@
 ---
 name: flutter-image-compress
-description: Resize and compress images in a Flutter app on every platform (Android, iOS, macOS, Windows, Linux) before upload or sync. Covers why `dart:ui` alone cannot make JPEG, the `image` package as a pure Dart JPEG encoder on a background isolate, why `flutter_image_compress` does not cover desktop, how to tell a truly transparent image from a PNG with an unused alpha channel, and how EXIF rotation affects target sizes. Use when images take too much storage or bandwidth, when a "make it smaller" step makes photos larger, or when picking an image compression package.
+description: Resize and compress images in a Flutter app on every platform (Android, iOS, macOS, Windows, Linux) before upload or sync. Covers why `dart:ui` alone cannot make JPEG, the `image` package as a pure Dart JPEG encoder on a background isolate, why `flutter_image_compress` does not cover desktop, how to tell a truly transparent image from a PNG with an unused alpha channel, and how EXIF rotation affects target sizes, and how to take a photo with `image_picker` without leaking its place or time, or losing it when Android closes the app. Use when images take too much storage or bandwidth, when a "make it smaller" step makes photos larger, or when picking an image compression package.
 ---
 
 # Flutter image compress
@@ -66,3 +66,13 @@ Verified: `ui.ImageDescriptor.encoded(...)` reports the size after the EXIF rota
 - Off by default when the image is a user's copy: JPEG blurs text in screenshots a little, and many users expect the image exactly as it was
 - A long side of 2048 px and quality 80 gave 2 to 4 times smaller files on photos and screenshots (measured with `sips`, not with `image`; the `image` encoder's sizes may differ a little)
 - Not verified: JPEG encode time of `image` on a slow phone at 2048 px. Measure before relying on it with a short timeout
+
+## 7. Photos from the camera with `image_picker`
+
+Checked 2026-12-28 in the sources of `image_picker` 1.2.4 (`image_picker_android` 0.8.13+3, `image_picker_ios` 0.8.13+8) and with unit tests. On an Android 17 phone the photo came back after the app's process was ended with the camera open (`settings put global always_finish_activities 1`, then `adb shell am kill <id>`; set it back to 0). A real photo drawn again had no EXIF, IPTC or XMP segment left (the camera had no location access, so GPS is covered by a unit test only). **Not checked on an iPhone.**
+
+- **Details stay in the file.** On Android the picker's own resize (`maxWidth`, `imageQuality`) copies the EXIF, GPS included. `requestFullMetadata: false` does not remove it
+- **Replacing the EXIF is not enough.** `injectJpgExif` of `image` replaces only the first EXIF segment. ImageIO, which the iOS picker writes with, repeats the capture date and time in an APP13 (IPTC) segment (seen on macOS). Decode and encode again (section 3): that drops every segment and bakes the rotation in. Test with a JPEG that has GPS and an APP13 segment
+- **Android may close the app while the camera is open.** Read `retrieveLostData()` at the next start. It does not say which screen asked, so an image picked elsewhere (a feedback screenshot) comes back too. Save a flag before opening the camera, clear it after, and use the lost file only when the flag is set. Call `retrieveLostData()` either way, so an old result is cleared
+- Set `maxWidth` and `maxHeight` when the app has a pixel limit: 48 MP cameras go over it. 4096 keeps a 12 MP photo at its size
+- Error codes (`PlatformException`): `camera_access_denied`, `camera_access_restricted` (iOS), `no_available_camera` (Android)
