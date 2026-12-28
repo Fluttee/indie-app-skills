@@ -38,7 +38,8 @@ If every customer invites **one** service account email, the server cannot tell 
   - `generateAccessToken` (`projects/-/serviceAccounts/<email>:generateAccessToken`, body `{scope, lifetime: "900s"}`) works right after create. The root can mint for itself too.
   - Only delete emails matching your own customer ID pattern (for example `<prefix>-<hex>@`), never the root.
 - With isolation in place, listing is safe and beats typing IDs: GA4 Admin API `accountSummaries` then `properties/<id>/dataStreams` (the stream ID there equals the Data API `streamId` dimension, verified 2026-11-26). Play: list the bucket's installs reports (see sources.md). Enable the Analytics Admin API on the project first.
-- Not verified yet: whether a GA4 grant at property level (not account level) shows in `accountSummaries`.
+- A GA4 grant at property level (Viewer on one property, not on the account) does show in `accountSummaries` (checked 2026-12-27).
+- An app deleted from Firebase, or replaced by another bundle ID, can keep its GA4 data stream, so a picker built on `dataStreams` still lists it. Delete the stream in GA4 (Admin, Data streams) after checking it says "No data received in past 48 hours"; Google's dialog says historical data is kept. Seen 2026-12-27 on two properties.
 
 ## 3. Rules that cause wrong numbers
 
@@ -46,7 +47,7 @@ If every customer invites **one** service account email, the server cannot tell 
 - **Non-additive metrics:** 7-day and 28-day active users and retention cannot be summed from daily rows. Fetch them as their own metrics (GA4 `active7DayUsers`, `active28DayUsers`). A tile that shows a 7-day average of daily users next to Firebase's "users in 7 days" looks like a mismatch: show the distinct count as the headline and the daily average as a side line. Across apps, adding each app's distinct count is fine (one person in two apps counts twice, which is what "users of my apps" usually means).
 - **Firebase windows differ from the API:** the Firebase console shows 30-day active users, the GA4 Data API has only 1, 7 and 28 days, so the long window always reads a bit lower (312 for 28 days vs 331 for 30 days on one app, 2026-11-29). Label it "28 days".
 - **Ad revenue:** GA4 `totalAdRevenue` is an estimate from the SDK's `ad_impression` events; AdMob's report is the reference ($1.30 vs $1.38 over 28 days on one app, 2026-11-29). Prefer AdMob when both exist.
-- **Installs:** Play installs, App Store units and GA4 `first_open` are different definitions. Show side by side.
+- **Installs:** Play installs, App Store units and GA4 `first_open` are different definitions. Show side by side. On a new app the gap is large: 33 Android first opens in GA4 (7 with source Google Play, 26 direct) against 3 total installs in Play Console (2026-12-27). Say it in the caption of the GA4 table ("First opens in GA4, not Play installs").
 - **IAP:** RevenueCat revenue is gross. App Store Summary Sales gives both the customer price (gross) and developer proceeds (net): choose one and say which. Never add two sources for the same purchases. A store only knows its own platform, so choosing per platform is safe (App Store on iOS, Play sales reports on Android, GA4 estimate where a store cannot be read); RevenueCat's project total covers every platform, so it replaces all of them (decided 2026-12-26).
 - **Timezones differ per source** (AdMob account or Los Angeles, GA4 property, RevenueCat UTC, Play vitals daily = Los Angeles). Store the timezone with each daily row.
 - **Re-fetch the last 7 to 30 days** on every run: AdMob and stores revise recent days. Upsert on a unique key.
