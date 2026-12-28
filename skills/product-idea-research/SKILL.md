@@ -75,14 +75,18 @@ Score with [references/scorecard.md](references/scorecard.md). The verdict is on
 
 When the evidence is weak, still give a verdict, but make the validation plan decide it.
 
-### 6. Cheap validation plan (before more code)
+### 6. Cheap validation plan (private, before more code)
+
+Never show an unreleased idea in public: no waiting list, signup or fake door page, public pre-sale, teaser video or community post (owner's rule, 2026-12-28: competitors clone an idea as soon as it is visible). Promote only once people can download or buy the product.
 
 Pick 2 or 3 steps that take days, not weeks, and set a kill criterion for each:
 
 - **Manual quality test**: run 20 to 30 real samples from the target user through the core tech by hand (playground, script). Kill if fewer than about 80 percent are usable without edits.
 - **Talk to users**: 5 to 10 target users, ask what they use and pay today. Do not pitch. Kill if none has paid for a workaround.
-- **Fake door or pre-sale**: landing page or a post in the target community with a price. Kill if signups or deposits stay below a number set beforehand.
-- **Concierge**: deliver the result by hand to 3 to 5 users for money before automating.
+- **Competitor evidence**: read the 1 to 3 star reviews of the closest competitors and check search volume for the main keywords. Kill if no repeated complaint or unserved keyword gives the idea an edge.
+- **Concierge**: deliver the result by hand to 3 to 5 users for money before automating. Reach them one to one, not by a public post.
+
+When these pass, the market test is a small release that sells from day one. Set the kill criterion on real purchases before the release, not on signups. Secrecy only buys a short head start, since a live product gets cloned too: an idea with no edge still scores 0 on the Edge row.
 
 ### 7. Report
 
