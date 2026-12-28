@@ -50,8 +50,12 @@ Checked 2026-12-28.
   - Sensitive categories: Gambling and Alcohol come blocked. Others (Dating, Get Rich Quick, Social Casino Games) are toggles.
   - General categories: search "loan" for Payday & Emergency Loans and Personal Loans; search "driv" finds "Driving Instruction & Driver Education" (blocks rival driving-test apps and driving schools alike).
   - Advertiser URLs: paste competitor domains separated by commas, then "Block all" (limit 500).
-- European regulations message (Privacy & messaging → European regulations → Create): Publish needs, for each site, a site name, a privacy policy URL and a logo (PNG or JPG under 150 kB). Without a published message, EEA, UK and Swiss visitors get only limited ads.
-- Ad blockers (for example AdGuard) blank some AdSense console pages, such as Privacy & messaging, and hide ads on every site. Allowing adsense.google.com is not enough: the logo uploader loads `uploader.js` from `www.gstatic.com/pod-content-ads-contributor/...`, which the blocker still stops, so the logo dialog says "File uploaded", then "You can't make these changes. Something went wrong" (console: `Failed to upload site logo`, script error on `uploader.js`). Pause the blocker, reload, then upload. Do not judge competitors' ad density from a browser with a blocker.
+- European regulations message (Privacy & messaging → European regulations → Create a European regulations message). Publish stays greyed out, with no error shown, until all of these are set:
+  - Each site has a site name, a privacy policy URL and a logo (PNG or JPG under 150 kB), set in "Your sites" → pencil.
+  - User choices → "Do not consent" has a value. It starts as an empty "Select"; pick Off (only Consent and Manage options) or On (adds a Do not consent button: closer to what EU regulators expect, fewer personalized ads).
+  - It only covers the website. The app's consent message is set apart in AdMob → Privacy & messaging.
+  - Without a published message, EEA, UK and Swiss visitors get only limited ads.
+- Ad blockers (for example AdGuard) blank some AdSense console pages, such as Privacy & messaging, and hide ads on every site. Allowing adsense.google.com is not enough: the logo uploader loads `uploader.js` from `www.gstatic.com/pod-content-ads-contributor/...`, which the blocker still stops, so the logo dialog says "File uploaded", then "You can't make these changes. Something went wrong" (console: `Failed to upload site logo`, script error on `uploader.js`). Pause the blocker, reload, then upload. A greyed-out Publish button is not the blocker (see the European message above). Do not judge competitors' ad density from a browser with a blocker.
 - Watch Search Console for 2 to 4 weeks after. If the main pages lose ranking, remove the ads.
 
 ## Not verified yet
