@@ -59,6 +59,16 @@ Reading on focus (way 1) sends a copy made while away on a warm resume. A cold s
 
 Built 2026-12-01, unit tested; not yet checked on a device.
 
+### Do not let the catch-up pull replace a newer local copy
+
+If showing the app also pulls copies from other devices onto the clipboard, a copy made here while away can be lost to an older one:
+
+- Once local copies are only offered and not sent, "time of the last local copy" no longer moves by itself. Move it to the found clip's own time (`ClipDescription.timestamp`, wall clock in ms), not to now: a copy made since on another device is newer and must still apply. Do it for private and skipped clips too.
+- Read the clipboard before the pull. `onStart` (Flutter `onShow`) comes before the window has focus, and a read there is denied (logcat: `ClipboardService: Denying clipboard access ... not in focus`). Retry shortly (5 times, 100 ms apart), then pull anyway: an empty clipboard looks the same as no access.
+- To test over adb: copy on the other device while this one is in airplane mode, copy here, go online, open the app, paste. Paste once while still offline to prove the local copy landed, and check the older copy reached the history, or a pass or a failure means nothing. Nobody may touch either device meanwhile.
+
+Checked 2026-12-28 on a Pixel 7a, release build: both read outcomes (allowed at once, denied then allowed about 100 ms later) seen in logcat, and the newer local copy stayed.
+
 ## A pause the user can reach outside the app
 
 When copies sync on their own, users ask to pause it for privacy. Make the pause reachable where they are (the pinned notification) and save it natively, not only in Dart state:
