@@ -1,6 +1,6 @@
 ---
 name: flutter-keyboard-focus-dialogs
-description: Make a Flutter flow work with the keyboard alone on desktop (type, Enter, Enter) and keep its confirm dialogs safe. Covers focusing a button that the same tap enables (a disabled button refuses focus), Enter and Space on the focused button, putting first focus on the safe choice, what Esc and the Android back button return from a dialog, closing your own open dialog (and only it, even under another one) when a timer or event ends the flow, a row menu (MenuAnchor) that works by key and by click, a reused window that keeps the last session's dialogs, and a text field drawn as tall as the boxes beside it (a dense TextField stays one line tall, and the app theme draws its own border inside). Use when Enter does nothing after a step enables the next button, a confirm dialog submits on a stray Enter, a timed screen leaves a stale dialog on top, a SubmenuButton closes when clicked, or a field looks shorter than its neighbours.
+description: Make a Flutter flow work with the keyboard alone on desktop (type, Enter, Enter) and keep its confirm dialogs safe. Covers focusing a button that the same tap enables (a disabled button refuses focus), Enter and Space on the focused button, putting first focus on the safe choice, what Esc and the Android back button return from a dialog, closing your own open dialog (and only it, even under another one) when a timer or event ends the flow, a row menu (MenuAnchor) that works by key and by click, a reused window that keeps the last session's dialogs, a form dialog whose fields disappear when the on-screen keyboard opens on a phone in landscape, and a text field drawn as tall as the boxes beside it (a dense TextField stays one line tall, and the app theme draws its own border inside). Use when Enter does nothing after a step enables the next button, a confirm dialog submits on a stray Enter, a timed screen leaves a stale dialog on top, a SubmenuButton closes when clicked, or a field looks shorter than its neighbours.
 ---
 
 # Keyboard flow, focus and dialogs
@@ -65,6 +65,16 @@ void _onTimeUp() {
 - `isActive` is false once the route is popping (from source: `_RouteEntry.isPresent` ends at `remove`), so a dialog the user is already closing is left alone.
 - Keep the route in a local of each call, not a field: a dialog still animating out rebuilds and would write its old route back into a shared field after `finally` ran.
 - Do not reuse a flag such as "exit dialog visible" that stays true while that dialog's own "Submit" button runs: the time-up path would then close the wrong thing.
+
+## A form dialog in landscape with the on-screen keyboard
+
+Checked 2026-12-28 with `material_ui` 1.14.0, in widget tests and on a Pixel 7a. About 200 dp is left above the keyboard, and about 165 dp for a password field, whose keyboard has a number row. With a pinned title and buttons, an `AlertDialog` then shows no field at all.
+
+- `scrollable: true` scrolls the title with the content, but the `actions` stay pinned (72 dp with their padding). That was enough for the plain keyboard, not for the password one.
+- When `MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom` is small (280 was used), pass `actions: null` and put the same buttons last in the content, in an `OverflowBar`. Keep them pinned otherwise: always scrolling them hid Save in landscape with the keyboard closed.
+- The field's own scroll runs before the dialog has finished shrinking (it animates its insets for 100 ms), so the field ends up out of view. Wrap the dialog in a `NotificationListener<ScrollMetricsNotification>` and call `Scrollable.ensureVisible(FocusManager.instance.primaryFocus!.context!, alignment: 0.5)` when `depth == 0` and `metrics.viewportDimension` changed.
+- Compare `viewportDimension`, do not react to every notification: it also comes after a scroll by hand followed by a layout, and the form then jumps back.
+- Test with the real sizes: set `tester.view.viewInsets` for each field, and check the field's rect against the scroll view's rect, not only `hitTestable()`.
 
 ## A row menu by key and by click
 
