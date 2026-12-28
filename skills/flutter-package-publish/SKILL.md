@@ -5,7 +5,9 @@ description: Get a Flutter or Dart package ready to be public and published on p
 
 # Publish a Flutter package on pub.dev
 
-Checked 2026-12-26 with Flutter 3.50.4 and pana 0.23.20, up to the dry run. The real publish is not verified here.
+Checked 2026-12-26 with Flutter 3.50.4 and pana 0.23.20, up to the dry run. A real update of an existing package was published on 2026-12-29 with `flutter pub publish --force` (no prompt, uses the saved login). The API showed the new version within a minute. Tag the commit only after that.
+
+A package moved to a verified publisher cannot go back to a personal account. Ask the owner before the move.
 
 A publish is permanent: a version can be retracted, not deleted or replaced. Making the repo public and publishing each need the owner's yes.
 
@@ -40,6 +42,7 @@ Run pana on a copy, it writes into the folder. What cost points or blocked the p
 - A `FutureBuilder` with the call inside `build` asks again on every rebuild. Keep it in `State`, ask again in `didUpdateWidget` only when an input changes, and drop late answers with a request counter.
 - A `const` widget is not rebuilt when a global setting changes. Listen to the setting (`ValueListenable`) in `State`.
 - Do not pass the outer `key` on to the inner widget: a `GlobalKey` would be there twice.
+- Retry: `RetryClient` in `package:http` does it. With a `.timeout()` around it, it still sends one more request when the timeout comes during its delay: throw in `onRetry` when the caller has gone (http 1.7.0, checked 2026-12-28).
 - A callback inside the `try` hides the caller's own errors. Call it after.
 - `find.text` also finds a widget that extends `Text`, with its original data. In tests, look for the `RichText`.
 
@@ -49,6 +52,8 @@ Run pana on a copy, it writes into the folder. What cost points or blocked the p
 - macOS: add `com.apple.security.network.client` to both entitlements files.
 - Replace the template README and the counter test.
 - pana and widget tests do not build the platform folders. Run `flutter build` for each platform. An Android project made with Flutter 3.24 (Gradle 8.3, AGP 8.1) fails on 3.50.4 with "Android Gradle Plugin Version Incompatible with Kotlin Gradle Plugin". Delete `example/android`, run `flutter create --platforms=android --org <org> --project-name example .`, then put back the label and `INTERNET`.
+- `flutter create --platforms=windows,linux` makes no folders, without an error, when `flutter config --list` has them off (checked 2026-12-28, Flutter 3.50.4 on a Mac). `FLUTTER_LINUX=true` does not win over that. Without a change of the owner's config: run it in a temp folder with `XDG_CONFIG_HOME=<empty folder> FLUTTER_LINUX=true FLUTTER_WINDOWS=true`, then copy `linux/` and `windows/` and add both to `example/.metadata`.
+- `material_ui` 1.14.0 needs Flutter 3.47. Only the example needs it when the package imports `widgets.dart` alone, but `flutter pub get` in the repo then fails on an older Flutter.
 - For iOS and macOS, `flutter build` migrates the project itself. Commit those changes. An older Flutter may then not build the example.
 
 ## Notes in the repo

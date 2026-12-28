@@ -29,6 +29,10 @@ Tried from a Mac on a home connection, 2026-12-26: short and long texts (about 2
 - What you lose against the server: no shared saved copy, no daily limit, and a fix needs an app release. Keep the remote switch to hide the button at once when Google blocks or changes the endpoint. An app that is already open hides it at its next config read.
 - Do not keep the server version as a fallback for the free one: it is refused.
 - Privacy policy: the device sends the text to Google, and Google sees the user's network address.
+- Styled text (links, bold, icons): do not translate each piece alone. Send the whole text with a numbered tag for each piece, `<a i=0>Read the </a><a i=1>terms</a>`, and rebuild from the answer. Checked 2026-12-28 on both addresses, English to vi, ja, de, fr and ar:
+  - The tags come back in the word order of the new language, and an empty tag (for an icon) stays. Escape `&`, `<` and `>` before sending; the answer has them as plain characters.
+  - Google also leaves out the last `</a>`, or writes one twice (Japanese, 2026-12-29). Accept both: with that, 3 sentences in 12 languages could all be read, 36 of 36 (the last one checked with a unit test, not live).
+  - Google can break a tag (`<a của ông i=21>`, seen with 26 one-word pieces) or empty one (German). Show the original when a tag is broken, or when a link or an icon is lost.
 - Dart package `translator` 1.0.4 (GET, no timeout) does the same with less control.
 
 ## Shape with a server (official API)
