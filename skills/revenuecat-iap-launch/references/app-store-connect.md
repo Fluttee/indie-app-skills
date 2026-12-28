@@ -34,6 +34,8 @@ Before step 3, check the version number. For a new app, App Store Connect starts
 
 The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
+Changing the display name or description of an **approved** in-app purchase (seen 2026-12-28): the localization gets a second row, "Prepare for Submission", while the approved text stays live. Press Add for Review on the product, then Submit for Review in the draft: it can go alone, with no new app version. Update the Review Notes in the same visit, they often repeat the old text.
+
 Cancelling a submission (App Review > the submission > Cancel Submission) pulls every item out of it: the products and the group turn **Developer Rejected** and the version too. Pressing Add for Review on the version page alone then sends only the app. To resubmit after a cancel (for example to change a review screenshot), redo steps 1 to 4 for every product, the group and the version, and check the draft lists all of them before Submit for Review. If an app-only submission already went out, cancel it and redo the full draft.
 
 ## Subscriptions
