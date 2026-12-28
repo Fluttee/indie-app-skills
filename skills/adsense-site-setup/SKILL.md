@@ -15,7 +15,7 @@ Checked 2026-12-26 on a static Eleventy site (one person's account, Vietnam). Re
 - Risks for a site that lives on Google search:
   - The ad script and late-loading ad boxes hurt speed and layout stability on phones. Search Console's Core Web Vitals may say "not enough usage data" for a young site, so there is no field baseline: measure with PageSpeed Insights before and after.
   - Ads compete with the site's own "install the app" buttons, and may show competitors' apps. Block categories and competitor URLs in Brand safety.
-  - Content copied from official notices can be rejected as low value. Pages that add structure, guides and original text pass more easily **(not verified, approval pending at the time of writing)**.
+  - Content copied from official notices can be rejected as low value. Pages that add structure, guides and original text pass more easily. A site whose main pages are exam schedules rebuilt from official notices, plus original blog posts, was approved in 2 days (2026-12-28).
 
 ## 2. Sign up
 
@@ -34,7 +34,7 @@ AdSense → Sites → the domain offers three verification methods:
 
 - On a static site, put the meta tag next to the viewport tag in the shared layout and in every hand-written page. Build and count that every output HTML file has it.
 - Add `ads.txt` with the same line as the existing `app-ads.txt` (`google.com, pub-<ID>, DIRECT, f08c47fec0942fa0`) and make sure the build copies it. Keep both files in step.
-- After deploy, check the live page and `/ads.txt` with curl, then tick "I've placed the HTML <meta> tag", Verify ("Your site is verified"), then Request review. The site shows "Getting ready". Review takes about 2 to 4 weeks and the result comes by email.
+- After deploy, check the live page and `/ads.txt` with curl, then tick "I've placed the HTML <meta> tag", Verify ("Your site is verified"), then Request review. The site shows "Getting ready". Review is said to take 2 to 4 weeks; one approval came in 2 days (2026-12-28). The result comes by email.
 
 ## 4. Before placing ads
 
@@ -44,5 +44,4 @@ AdSense → Sites → the domain offers three verification methods:
 
 ## Not verified yet
 
-- Whether approval passes for pages built from official notices.
 - Real revenue per 1,000 views for Vietnamese traffic on such a site.
