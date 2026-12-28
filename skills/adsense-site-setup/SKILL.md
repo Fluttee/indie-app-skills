@@ -51,11 +51,10 @@ Checked 2026-12-28.
   - General categories: search "loan" for Payday & Emergency Loans and Personal Loans; search "driv" finds "Driving Instruction & Driver Education" (blocks rival driving-test apps and driving schools alike).
   - Advertiser URLs: paste competitor domains separated by commas, then "Block all" (limit 500).
 - European regulations message (Privacy & messaging → European regulations → Create): Publish needs, for each site, a site name, a privacy policy URL and a logo (PNG or JPG under 150 kB). Without a published message, EEA, UK and Swiss visitors get only limited ads.
-- Ad blockers (for example AdGuard) blank some AdSense console pages, such as Privacy & messaging, and hide ads on every site. Allow the AdSense console in the blocker before working there, and do not judge competitors' ad density from a browser with a blocker.
+- Ad blockers (for example AdGuard) blank some AdSense console pages, such as Privacy & messaging, and hide ads on every site. Allowing adsense.google.com is not enough: the logo uploader loads `uploader.js` from `www.gstatic.com/pod-content-ads-contributor/...`, which the blocker still stops, so the logo dialog says "File uploaded", then "You can't make these changes. Something went wrong" (console: `Failed to upload site logo`, script error on `uploader.js`). Pause the blocker, reload, then upload. Do not judge competitors' ad density from a browser with a blocker.
 - Watch Search Console for 2 to 4 weeks after. If the main pages lose ranking, remove the ads.
 
 ## Not verified yet
 
 - Real revenue per 1,000 views for Vietnamese traffic on such a site.
-- Uploading the European message logo by script (DataTransfer on the hidden file input) showed "File uploaded" but the site row kept "Add logo" and the console said "Something went wrong". Upload it with Browse by hand.
 - Whether ads change the ranking of the pages that carry them.
