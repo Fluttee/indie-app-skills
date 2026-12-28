@@ -101,6 +101,8 @@ Details and commands: [references/performance.md](references/performance.md).
 - A gradient title with `-webkit-background-clip: text` and `-webkit-text-fill-color: transparent` needs a `forced-colors: active` reset (`background: none; -webkit-text-fill-color: currentcolor`), or it may vanish in high contrast mode (not verified on Windows).
 - The same gradient title with a tight `line-height` (about 1) loses the tails of "p", "y" and "g": the gradient is cut to the box, which ends above them. Give the element `padding-bottom: 0.14em; margin-bottom: -0.14em`, and move any `::after` drawn over it up by as much. Checked in Chrome 2026-12-17 at 500 and 1440 px.
 
+- A playable demo in the hero, drawn in a phone frame, reads as a screenshot: a visitor of a game page did not notice it could be played, though a small hand and a hint pointed at the first move (2026-12-28). Put a big play sign in the middle of the empty board, with a ring rippling out behind it (still under `prefers-reduced-motion`), and start the guide only after the tap. A tap on the game itself starts it too. On a phone, put the demo right after the `h1` in the HTML, not with CSS `order`, so Tab and screen readers follow the screen; place it on the right with grid areas on wide screens. After the tap, scroll the whole demo into view (`block: 'nearest'`). Not measured yet: how many more visitors play.
+
 ### 6. Content that matches searches
 
 - Research 2 or 3 problem keywords with a web search. Judge competition by who ranks: big blogs, Apple Support, government sites, many store apps means "hard"; off-topic results means "niche, good fit". Report with source links.
