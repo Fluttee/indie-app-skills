@@ -100,6 +100,33 @@ Differences seen after the move:
 - 404 pages get the `Cache-Control` of the matching `_headers` rule (for example a missing `/assets/x.png` gets the asset cache). Pages answered `no-store`.
 - Web Analytics: a zone site with automatic setup still injects the beacon into the Worker HTML (checked on a custom domain). The beacon is injected only for browser-like requests: test with a browser User-Agent and `Accept: text/html`, plain curl gets none.
 
+## Moving a live site to a new domain while installed apps keep the old one
+
+Checked 28/12/2026 on a Workers static assets site, both zones in one Cloudflare account. Builds already in the stores have the old host compiled in (App Links, Universal Links, QR and email links), so the old host stays for good and only its web pages redirect.
+
+Order:
+1. Add the new host as a second `custom_domain` route on the same Worker. Workers Builds created the DNS record in the new zone by itself. Compare both hosts path by path (status, `Content-Type`).
+2. Change canonical, `og:url`, JSON-LD, sitemaps, `robots.txt` and `llms.txt` to the new host. Keep the old host as an `alternateName`.
+3. Add one Redirect Rule in the old zone: 302 first, 301 after a test on real phones. A Redirect Rule runs before a Worker on a custom domain, so no Worker code is needed. Preserve the query string.
+4. Add the new site to Search Console and Bing, submit the sitemap, ask for indexing. Leave the old sitemaps a few weeks so crawlers find the redirects.
+5. Then the links inside the app, remote config, store pages, OAuth branding and lists.
+
+Rule for step 3 (the target is `concat("https://<new host>", http.request.uri.path)`):
+
+```
+(http.host eq "<old host>"
+ and not http.request.uri.path in {"<app link path>" "/app-ads.txt" "<each css, js and image those pages load>"}
+ and not starts_with(http.request.uri.path, "/.well-known/"))
+```
+
+- Never redirect `/.well-known/*`: the app link files must answer 200 on the old host. Check Apple's CDN and Google's `assetlinks` API again after the rule is on.
+- Leave out the files the app link pages load too, or a strict CSP blocks them after the redirect to another origin.
+- Email sending domains, the bundle ID and extension IDs do not move with the site.
+- New zone settings: Always Use HTTPS, Crawler Hints, its own Web Analytics site, AI crawler settings, and no-email records (SPF `v=spf1 -all`, DMARC `p=reject`, empty DKIM) if it sends none.
+- A Worker custom domain matches its exact host only: `www` needs its own proxied record (`A 192.0.2.1`) plus a redirect rule.
+- Bing's CNAME check fails while the record is proxied: set it to DNS only.
+- Not verified yet: Search Console's Change of Address from a subdomain, and how long indexing takes on the new host.
+
 ## App link files (iOS Universal Links, Android App Links)
 
 Both live under `/.well-known/` on the landing domain and must be served over HTTPS with status 200 and no redirect.
