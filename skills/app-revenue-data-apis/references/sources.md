@@ -46,6 +46,19 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
 - 10 server errors (500/503) per project per property per hour blocks every call from that project to that property: stop early on server errors, do not retry in a burst.
 - `ad_impression` revenue appears only if the app links AdMob to Firebase; it is an estimate.
 
+## Google Search Console API
+
+Checked with a real call on one small Domain property, 2026-12-29. Enable `searchconsole.googleapis.com` in the Cloud project that owns the service account.
+
+- A service account works without OAuth or domain-wide delegation: add its email in Search Console (Settings, Users and permissions) as Restricted, the lowest level. Google's docs did not say so; the live read did.
+- `GET webmasters/v3/sites` lists the properties the account was added to, so the user picks instead of typing. Skip `permissionLevel` `siteUnverifiedUser`.
+- `POST webmasters/v3/sites/<url-encoded siteUrl>/searchAnalytics/query` with `dimensions: ["date"]` gives clicks, impressions, CTR and position per day. Days are Pacific.
+- Two differences from the docs: a day with no impressions **is returned**, with position 0 (store it as null, not as rank 0), and with `dataState: "all"` the metadata key is `firstIncompleteDate`, not `first_incomplete_date`. Rows from that day on can still change.
+- Never average daily CTR or position. CTR = sum of clicks / sum of impressions. Position = sum(position x impressions) / sum of impressions. Lower is better, so a rise is bad news.
+- Do not add properties together: a Domain property and a URL-prefix property of the same site count the same click.
+- The API returns top rows only, so a sum over queries is not the site's total: ask by date for totals.
+- Not verified: how far back data goes (16 months is often quoted), and how these totals compare with the Performance report on a larger site.
+
 ## AdMob API v1
 
 - `accounts.networkReport.generate` and `accounts.mediationReport.generate`, scopes `admob.readonly` or `admob.report`.
@@ -120,6 +133,7 @@ Checked 2026-11-22. "Not verified" means not confirmed in an official source tha
 - https://developers.google.com/play/developer/reporting/overview
 - https://developers.google.com/analytics/devguides/reporting/data/v1/quotas
 - https://support.google.com/analytics/answer/7667196
+- https://developers.google.com/webmaster-tools/v1/searchanalytics/query
 - https://developers.google.com/admob/api/v1/reference/rest/v1/accounts.mediationReport/generate
 - https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports
 - https://developer.apple.com/documentation/appstoreconnectapi/sales-and-finance

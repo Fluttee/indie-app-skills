@@ -1,6 +1,6 @@
 ---
 name: app-revenue-data-apis
-description: Pull mobile app growth and revenue numbers server-side from Google Play, App Store Connect, AdMob, GA4, RevenueCat and ad mediation networks, read-only, for one developer or many (multi-tenant). Covers how each source authenticates, what each report can and cannot give, how far back data goes, quotas, the shared service account tenant-binding trap, currency conversion and a tenant-safe storage schema. Use when the user asks to "build a revenue dashboard", "pull AdMob / App Store / Play / RevenueCat numbers", "aggregate app metrics", "connect a customer's store account", "backfill sales reports", or designs a SaaS that reads other developers' app data.
+description: Pull mobile app growth and revenue numbers server-side from Google Play, App Store Connect, AdMob, GA4, RevenueCat, Google Search Console and ad mediation networks, read-only, for one developer or many (multi-tenant). Covers how each source authenticates, what each report can and cannot give, how far back data goes, quotas, the shared service account tenant-binding trap, currency conversion and a tenant-safe storage schema. Use when the user asks to "build a revenue dashboard", "pull AdMob / App Store / Play / RevenueCat numbers", "aggregate app metrics", "connect a customer's store account", "backfill sales reports", or designs a SaaS that reads other developers' app data.
 ---
 
 # App revenue and growth data APIs
@@ -18,6 +18,7 @@ Checked 2026-11-22 against official docs (pages fetched that day). Items marked 
 | --- | --- | --- |
 | Google Play | Customer invites a service account email in Play Console (View app information + download bulk reports, Global). Read the `pubsite_prod_…` Cloud Storage bucket (URI copied from the console) (UTF-16 CSV, about a week behind; see references) | Service account credentials (yours) |
 | GA4 | Customer adds the same service account as Viewer of the property. GA4 Data API | Same |
+| Search Console | Site owner adds the same service account as a **Restricted** user of the property. Search Console API, scope `webmasters.readonly` (worked in a live read 2026-12-29) | Same |
 | AdMob | OAuth with `admob.readonly`. AdMob API does not accept service accounts | Refresh token |
 | App Store Connect | **Team key** (Individual keys cannot call Sales and Finance) with role Sales, plus key ID, issuer ID and **vendor number** | `.p8` |
 | RevenueCat | API v2 secret key, read-only, `charts_metrics:overview:read` + `charts_metrics:charts:read` | Key |
