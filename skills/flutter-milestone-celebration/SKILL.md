@@ -24,7 +24,8 @@ Checked 2026-11-29 with Flutter 3.50 and `flutter_confetti` 0.9.2, in two produc
 ## Once per milestone
 
 - A small store behind an interface: `Future<bool> claimOnce(String milestone)`, true only the first time. Keys like `kind:id` (`circle-done:42`, `live:<appId>`).
-- SharedPreferences string list, capped (for example the latest 50). Return false on any error, so a failure never repeats a celebration. A reinstall forgets it: at worst one repeat, usually not worth a server table.
+- SharedPreferences string list, capped (for example the latest 50). Return false on any error, so a failure never repeats a celebration. A reinstall or a second phone forgets it.
+- Bound it by the date of the event, for example 7 days after the end. Without that, every old milestone celebrates again after a reinstall, one dialog per milestone, weeks late: an owner reported it as a bug (2026-12-29). Compare in UTC with an injected clock, and skip the claim too when it is too late. Only a store on the server also covers a reinstall inside the window.
 - Claim right before showing, and check `mounted` after the await.
 
 ## Order with other prompts
@@ -43,5 +44,5 @@ Checked 2026-11-29 with Flutter 3.50 and `flutter_confetti` 0.9.2, in two produc
 ## Tests
 
 - Inject the store; tests that open the milestone screen for other reasons pass a store with the key already claimed, so the dialog does not cover taps.
-- Test: the dialog shows, the rating prompt is asked only after it closes, the second visit shows nothing, and reduced motion builds no `Confetti`.
+- Test: the dialog shows, the rating prompt is asked only after it closes, the second visit shows nothing, an old milestone with an empty store shows nothing (both sides of the limit), and reduced motion builds no `Confetti`.
 - A finder like `find.byType(TweenAnimationBuilder<double>)` breaks once bars animate too: match on a property instead (for example `curve == Curves.easeOutBack`).
