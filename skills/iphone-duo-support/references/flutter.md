@@ -85,7 +85,7 @@ void didChangeMetrics() {
 ```
 
 Notes:
-- `physicalSize` can be empty in `main()` before the first frame. The `initState` and `didChangeMetrics` calls cover that.
+- `physicalSize` can be empty in `main()` before the first frame. The `initState` and `didChangeMetrics` calls cover that. A one-time check in `main()` that returns on an empty size locks nothing: a store build with that check turned sideways on an Android 13 phone, while an app that checks again in `didChangeMetrics` stayed portrait on the same phone (seen 2026-12-29; the empty size was read from the code and Flutter's docs, not logged).
 - Remove any older "unlock when the screen is large" logic, so there is one place that sets orientations.
 - `Info.plist` must list every orientation for iPhone and iPad (`UISupportedInterfaceOrientations` and `~ipad`), or the platform call cannot widen the mask.
 - Behavior change to confirm with the user: the Duo outer screen rotates with the phone layout.
@@ -150,6 +150,7 @@ class SceneDelegate: FlutterSceneDelegate {
 - iPad returns `.all` first, so split-screen windows keep rotating.
 - Keep the iPhone `Info.plist` portrait only and `~ipad` with every orientation.
 - In Dart, run the phone portrait lock on Android only (`defaultTargetPlatform == TargetPlatform.android`), and remove other iOS orientation calls so the two do not fight.
+- Test a sideways phone without a device: a widget test with the view at 873 x 393 and a 24 top inset, on the app's main screens and dialogs. No overflow error does not mean usable: look at the picture, since the main button is often just below the fold.
 
 ## Measured sizes cached by width
 
