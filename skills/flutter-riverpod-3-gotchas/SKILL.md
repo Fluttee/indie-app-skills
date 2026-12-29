@@ -226,3 +226,20 @@ Checked on riverpod 3.4.3 (2026-12-20), on an iOS simulator (the app logged it) 
 ## 20. `ref.exists(p)` is deprecated in flutter_riverpod 3.5.0
 
 Checked 2026-12-24. The replacement is `ref.read(p.exists)` (same on a container). The deprecation message and the API comment say `provider.exist`, which is not the name: the getter is `exists`. It also works with `watch` and `listen`. Raise the constraint to `^3.5.0` in the same change.
+
+## 21. A headless engine reads a provider before its async choice is known
+
+Checked on flutter_riverpod 3.5.0 (2026-12-29), on an Android 13 phone, release build.
+
+- Seen: a share handled by a background engine with the app closed was only queued the first time and went out with the next share. The app itself was fine.
+- Cause: the repository depends on an `AsyncNotifier` that picks the server, and uses a "pending" data source that throws until it is known. The screens waited for that choice; the headless code read the repository right after start.
+- Fix: in the headless entry, `await container.read(choiceProvider.future).timeout(limit)` before reading the repository. End the wait early enough that the work is still saved when the choice stays unknown.
+- Test: give the choice from a `Completer`, expect no call before it completes and one after. Mocking the repository alone hides the bug.
+
+## 22. A "5 minutes ago" clock that is late after the app comes back
+
+Checked on flutter_riverpod 3.5.0 (2026-12-29), widget tests. The late label itself was reported on an iPad, not reproduced.
+
+- A minute `StreamProvider` made with `Stream.periodic` stops while the system suspends the app, and Riverpod pauses it while its listeners are paused. Both leave the old time until the next tick, and reloading the rows does not refresh it.
+- Fix: a `StreamController` that emits in `onListen` and `onResume`, on a `Timer.periodic`, and from `AppLifecycleListener(onShow, onResume)`. Skip the tick while `controller.isPaused`, or the ticks pile up.
+- `timeago` 3.7.1 in Vietnamese says "một phút trước" (one minute ago) from the first second. Handle times under a minute yourself.
