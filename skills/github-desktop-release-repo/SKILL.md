@@ -45,6 +45,9 @@ Set up and tested 2026-12-16 on a GitHub runner (`macos-15`, Homebrew 7.0.21) wi
 - No step at a release: a daily workflow in the tap reads `releases/latest`, takes the zip's SHA-256 from the asset's `digest` in the API, rewrites both lines, tests, then pushes with `GITHUB_TOKEN`. GitHub turns schedules off in a public repo after 60 days without activity (GitHub docs, not seen here)
 - Test on the runner, not on a Mac where the app is in use: `uninstall quit:` quits it. Steps: `brew style`, `brew audit --cask --online`, install, `spctl --assess`, open, uninstall with `--zap`
 - `open` hangs on the runner: brew keeps the quarantine mark, so macOS waits for a click on Open. Run `xattr -dr com.apple.quarantine <app>` first, in the test only
+- A second app in the same tap (2026-12-29): add its cask, then run the workflow once per app with a `matrix` (token, app name, source repo, zip name) and `fail-fast: false`. Two jobs may both push a bump, so fetch and rebase before `git push`. The rebase itself is not seen in a real bump yet
+- `url ... verified:` gives a deprecation warning on Homebrew's stable version of 2026-12-29: leave it out
+- A red run with a job "cancelled" and no failed step can be the queue: a macOS job that got no runner was cancelled after 15 minutes (2026-12-29). Read the annotations, then `gh run rerun <id> --failed`
 - App already there from the zip: `--adopt` takes over the same version, `--force` overwrites any. Both tested
 
 ## Issue forms
