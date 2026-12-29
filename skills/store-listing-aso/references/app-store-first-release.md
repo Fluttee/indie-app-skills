@@ -36,6 +36,11 @@ Each of these stops Submit for Review on a first version:
 
 The Add for Review step and the Draft Submission panel list everything still missing. Use that list as the final checklist instead of guessing.
 
+Blockers on an update of an app last submitted long ago (seen 2026-12-29, an app last submitted 2025-10):
+
+- Age Ratings: "Unable to Add for Review: You must respond to the required age ratings questions". The 2025 questionnaire (in-app controls, user-generated content, messaging and chat, shared location, advertising, then dating, health or wellness, weapons, loot boxes) had never been answered, though the banner only named the newer Location Sharing and Dating questions with a later deadline. Edit is under App Information > Age Ratings, 7 steps; older answers stay filled. Take each Yes/No from the app's config (reviews with photos are user-generated content, an in-app chat is messaging), not from guesses, and ask the owner for anything unclear. Yes to user-generated content and messaging still calculated 4+.
+- After that, Add for Review showed an "Agreement Update" dialog (a changed Apple Developer Program License Agreement that only the Account Holder can accept) with only an OK button. It did **not** block: behind it the version had turned Ready for Review, and the Draft Submissions panel (bottom right) still needed Submit for Review, which went through. Read the version status after any dialog instead of assuming it failed, and tell the owner the agreement still needs the Account Holder.
+
 Filling the page through browser automation (seen 2026-12-05):
 
 - Before Add for Review, read back every text field by its `name` (`description`, `promotionalText`, `keywords`, `notes`, `demoAccountName`, ...). A review note had landed in `description`, the public description, and nothing on the page flagged it. Set a field through the textarea's native value setter plus `input` and `change` events, Save, reload and read it again.
