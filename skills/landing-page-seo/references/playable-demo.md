@@ -1,6 +1,6 @@
 # A playable round on the landing page
 
-Checked 2026-12-26 in headless Chrome (Dart 3 app engine, static site, strict CSP). Safari and a real phone: not verified.
+Checked 2026-12-26 in headless Chrome (Dart 3 app engine, static site, strict CSP). A real phone: not verified.
 
 ## The app's own logic, not a copy
 
@@ -15,6 +15,8 @@ Checked 2026-12-26 in headless Chrome (Dart 3 app engine, static site, strict CS
 - `prefers-reduced-motion`: draw results at once
 - Use `aria-disabled` plus a guard in the handler for buttons that turn off as they are pressed. `disabled` drops the keyboard focus to the body
 - WebGL drawing needs a 2D fallback, and redraws after `webglcontextrestored`. Stop the loop when idle or off screen
+- A canvas that gave out a WebGL context never gives a 2D one: `getContext('2d')` returns `null`. When WebGL starts but the shader fails, swap in a fresh canvas (`canvas.cloneNode()`, `replaceWith`), then draw in 2D, and look the canvas up again after it. To test, serve a copy of the page where `getShaderParameter` returns false (checked 2026-12-29, desktop Chrome)
+- iOS Safari selects the text over or near the canvas when a finger drags slowly. Put `-webkit-user-select: none; user-select: none` on the round's container (checked 2026-12-29, Safari on an iOS 27 simulator; a real iPhone not verified)
 - Cap every "run until done" loop by steps
 
 ## Layout traps
