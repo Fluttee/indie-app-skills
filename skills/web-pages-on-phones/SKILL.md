@@ -13,6 +13,7 @@ Checked 2026-11-24 in desktop Chrome and server-side tests (Hono JSX). Items mar
 - Move what matters into text. For a dense header line, make it a `<details>` whose `<summary>` is the line itself: a tap opens the extra lines, no script, works with a strict CSP (`script-src` absent).
 - Keep `title` for nice-to-have explanations that a footnote already repeats. Check each hover-only hint against the footnotes: anything not repeated is invisible on a phone.
 - Open the `<details>` by default when the page is in a non-default state (for example a picked date), so the way back is in sight.
+- A `<details>` styled as a small hint box does not close on a tap outside or Esc: add a few lines of script for both, and return focus to the `<summary>` on Esc. Listen for `pointerdown` on `document`, not `click`: iOS Safari may not send `click` there for a tap on plain text or the background. Position the box against the whole line, not the `<summary>`, or a hint near the right edge runs off a 320px screen. Checked 2026-12-30 in emulated Chrome at 320, 390 and 1280px; the iOS behavior is **not verified** on a device.
 
 ## Date picker without JS
 
