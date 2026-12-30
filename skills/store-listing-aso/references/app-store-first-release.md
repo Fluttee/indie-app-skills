@@ -48,6 +48,7 @@ Filling the page through browser automation (seen 2026-12-05):
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
 - A deep link to a page can load blank. Open the Apps list and click the app's version link; the same deep link worked after that (seen 2026-12-27).
 - The localization menu: a click by accessibility ref after a scroll added the wrong language. Click the menu item from a script by its text, and check the language shown before typing. A wrong one that is not saved goes away with a reload.
+- A new localization on an existing version starts with the text of the primary language copied in, but that text may not be stored: once only the header video was saved and the text fields were empty after a reload (seen 2026-12-30). Fill the fields again, Save, reload and read them back before Add for Review.
 - The review contact (first name, last name, phone, email) can be missing on early saves, then a later Save of Notes fails with "You have one or more errors on this page". Get the contact from the owner before writing Notes, and read the page's error box after each Save (seen 2026-12-27).
 - Age rating asks about references too: scan content names for alcohol, drugs and weapons. Infrequent for both gave 13+ (seen 2026-12-27).
 - App Privacy: each data type goes through purposes, linked to the user, info pages and tracking, behind its own "Set Up". Answers stay a draft until Publish. The privacy URL dialog takes every language before one Save.
