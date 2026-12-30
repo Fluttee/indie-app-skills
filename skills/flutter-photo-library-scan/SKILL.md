@@ -58,6 +58,27 @@ Plan around per-call cost: batch, run a few calls at once, and only make
 expensive calls on candidates (for exact duplicates, group by file size and
 dimensions first, hash only groups with more than one asset).
 
+## Size and "only in iCloud" on iOS (measured 2026-12-30)
+
+- `PHAssetResource.assetResources(for:)` is the cost: 6 to 7 ms per asset on
+  the simulator, whether you read the size, the local flag or both. 8 threads
+  gave almost nothing and asking again was not faster. Read both in one
+  native call, never in two passes.
+- Both come from KVC keys that are not public API (`fileSize`,
+  `locallyAvailable`): check `responds(to:)` first, an unknown key raises an
+  exception Swift cannot catch.
+- Optimize Storage can move an original without a new modification date, so
+  a cached flag goes stale. Asking for every asset on every scan would cost
+  minutes for 20,000. What worked: cache the flag, on a later scan ask again
+  only for a bounded number of the assets offered for deletion (the biggest,
+  plus some by chance), and ask for the marked ones on the confirm screen
+  (100 before it shows, the rest in batches). Second scan of 20,000: 4.3 s.
+- A deleted asset answers with no size: keep the last known flag then, or it
+  flips to "on the device" in the middle of a delete.
+- A reload that awaits these calls while the user can still tap must build
+  its state from the current marks after the last await, or a photo the user
+  just kept is marked for deletion again.
+
 ## iCloud and temp files (read in the plugin's iOS source, 3.12.0)
 
 - `originFile` and `file` ask Photos with network access allowed: an
