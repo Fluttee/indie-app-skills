@@ -1,6 +1,6 @@
 ---
 name: flutter-crashlytics-privacy
-description: Add Firebase Crashlytics to a Flutter app that handles private user content (clipboard, notes, messages) without sending that content in crash reports. Covers release-only collection, the native off switch, the switch that persists on the device, scrubbing exception messages before recordError, chaining FlutterError.onError with existing error hooks, the Android Gradle plugin and R8 mapping (or running without the plugin and google-services.json), Analytics and Performance next to it, and what to write in the privacy policy and Play Data safety. Use when the user asks to "add Crashlytics", "add crash reporting", or when a privacy-sensitive app needs crash reports.
+description: Add Firebase Crashlytics to a Flutter app that handles private user content (clipboard, notes, messages) without sending that content in crash reports. Covers release-only collection, the native off switch, the switch that persists on the device, scrubbing exception messages before recordError, chaining FlutterError.onError with existing error hooks, the Android Gradle plugin and R8 mapping (or running without the plugin and google-services.json), Analytics and Performance next to it, what to write in the privacy policy and Play Data safety, and turning on the crash emails, which are off by default. Use when the user asks to "add Crashlytics", "add crash reporting", "why did I get no email about a crash", or when a privacy-sensitive app needs crash reports.
 ---
 
 # Crashlytics without user content
@@ -68,3 +68,20 @@ One "Share usage data" switch can drive all three (checked 2026-11-27 with `fire
 - Privacy policy: what a report holds (error type, stack, app version, device model and OS, an install id), that it excludes the user content, the provider, and retention (Crashlytics keeps crash data 90 days).
 - Play Data safety: App info and performance > Crash logs and Diagnostics; Device or other IDs (the installation id). Purpose Analytics. See `store-listing-aso/references/data-safety.md`.
 - Test the scrubbing with unit tests: a `FormatException` holding a secret goes out as its type only; the previous handler still gets the error when the recorder fails.
+
+## 7. Turn on the crash emails
+
+Checked 2026-12-30 in the Firebase console on eight projects.
+
+- **Emails about new issues are off by default.** A new project emails only trending issues and regressions; "New fatal issues", "New non-fatal issues" and "New ANR issues" say "None selected". So the first crash of an app reaches nobody until someone opens the console.
+- Turn them on in Project settings > Alerts > Crashlytics (`https://console.firebase.google.com/project/<project id>/settings/alerts`): pick Email for the three rows. The choice is **per app**: do it for the Android app, then pick the iOS app in "Select an app" and do it again. iOS has no ANR row. Reload the page to check it was saved.
+- The emails go to the Google account signed in to the console, and each member sets their own. Check it is an inbox the owner reads.
+- An issue that was already there before the switch is not "new": look at the open issues once by hand when turning it on.
+- One email per new issue, not per crash. No Slack, Discord or Cloud Function is needed for this.
+- What the Crashlytics page says when it is empty: "Add SDK" means no build has reported yet (normal before release); "App detected and we're waiting for a crash" means the SDK works and nothing has crashed.
+- iOS: a "Missing dSYM" row in the dSYMs tab names the version and UUID. `dwarfdump --uuid <archive>/dSYMs/*.dSYM` tells whether a kept archive has it. Upload it from there, and keep the archive of each store build until the upload phase (section 4) is in place.
+
+## 8. Read an issue before calling it a crash
+
+- With `fatal: true` on every uncaught Dart error, an issue marked "Crash" may be an error the user never saw. Read the stack first. Example (2026-12-28): a cubit's `emit` after the screen closed (`Cannot emit new states after calling close`), from an await that finished late. Fix: check `isClosed` after each await, before `emit`.
+- `CrashedByAdbException: shell-induced crash` is your own `adb shell am crash`, not a user. Close it.
