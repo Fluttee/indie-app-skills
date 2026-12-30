@@ -18,6 +18,14 @@ The ids never change after the first store upload (Play and the App Store refuse
 - the display name (`"<App Name>"`), without `" \ & < > { }` or a leading `@` or `?`;
 - the repo owner, name and visibility.
 
+Check the id **before** renaming or calling it decided (learned 2026-12-30: another app on the App Store already had the chosen id, found only at the first signed device build, after Firebase and the landing site were set up):
+
+1. App Store: `curl -s "https://itunes.apple.com/lookup?bundleId=<id>&country=us"`, and one or two more countries. `resultCount` 1 means taken, and the answer names the app and its seller. When a name search finds an app with the same name, look at its `bundleId` too.
+2. Google Play: `https://play.google.com/store/apps/details?id=<id>` answers 404 when no public app has it.
+3. Both only show published apps. The proof is registering it with Apple on the team that will ship the app (Certificates, Identifiers & Profiles, or a signed `flutter build ios`). "Cannot be registered ... because it is not available" means another team holds it, and Apple does not say who.
+
+Two parts are enough (`app.<name>`): Android needs at least two, iOS accepts it. A reversed domain the owner really has is the least likely to clash.
+
 Android gets `<org>.<dart_name>`. Apple ids cannot hold `_`, so iOS and macOS get `<org>.<dartName>` in camelCase.
 
 When the owner wants ids that do not end in the Dart name (for example `com.<name>.app` on every platform), do not make the Dart name `app`: the link scheme would become `app://`. Run `new_app.sh` with the real Dart name, then a second `package_rename` pass (done and checked 2026-12-23, package_rename 1.10.1, `dart analyze` and `flutter test` clean):
