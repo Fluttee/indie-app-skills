@@ -1,6 +1,6 @@
 ---
 name: web-pages-on-phones
-description: Make a server-rendered web page (no or little client JS) usable on a phone. Covers info hidden in `title` tooltips that touch screens cannot open, a no-JS date picker with a GET form, the iOS Safari zoom on small form fields, and checking a page for horizontal overflow at 320 to 390px with headless Chrome. Use when the user says "tooltip does not show on mobile", "hover info on phone", "date picker without JS", "iOS zooms when I tap an input", "page scrolls sideways on phone", or reviews a dashboard or landing page for phone use.
+description: Make a server-rendered web page (no or little client JS) usable on a phone. Covers info hidden in `title` tooltips that touch screens cannot open, a no-JS date picker with a GET form, the iOS Safari zoom on small form fields, checking a page for horizontal overflow at 320 to 390px with headless Chrome, and opening a page full screen and locked to landscape from one tap. Use when the user says "tooltip does not show on mobile", "hover info on phone", "date picker without JS", "iOS zooms when I tap an input", "page scrolls sideways on phone", "open the page full screen", "force landscape on the web", or reviews a dashboard or landing page for phone use.
 ---
 
 # Web pages on phones
@@ -35,3 +35,21 @@ Checked 2026-11-29, Chrome stable on macOS, Node 22 (built-in `WebSocket`).
 ## iOS Safari zoom
 
 - iOS Safari zooms the page when a focused `input`, `select` or `textarea` has a font size under 16px. Set `font-size: 16px` on form fields, even in a small-text header. (**not verified** on a device in this check; long-standing documented behavior.)
+
+## Full screen and landscape from the first tap
+
+Checked 2026-12-30 in headless Edge with touch emulation. The orientation lock and the Android Back button are **not verified** on a real phone.
+
+- `requestFullscreen()` needs a user tap, and full screen ends on every page navigation. So a link that opens page B cannot carry full screen into B, and B cannot ask for it on load.
+- To have B full screen at once: on the tap, add an `<iframe src="B">` over the current page and call `requestFullscreen()` on the iframe, then `screen.orientation.lock('landscape')` (rejects where unsupported: catch it).
+- Browsers without element full screen (iPhone) get B as a normal page, turned with a CSS `rotate(90deg)`. Check `document.fullscreenEnabled` first.
+- Push B's address with `history.pushState` before opening, so a reload opens B as a page and Back returns. On `popstate` away from it, remove the frame. On Forward onto it with no frame, reload.
+- When the user leaves full screen, reload: B goes on as a page. B must keep its state in `sessionStorage`, and until the state is saved the address must hold what B needs to start.
+- Inside the frame, B leaves through `window.parent.location`. Set a "leaving" flag first, or the full screen exit triggers the reload above.
+- A frame that fails to load is stuck in full screen on the browser's error page: on the frame's `load`, look for a known element and open B as a page when it is missing. Skip the frame when `navigator.onLine` is false.
+- Analytics: the parent's `pushState` plus the frame can count two page views.
+- Testing over the DevTools Protocol: a full screen request from a synthetic tap failed with "not granted" until `Page.bringToFront` was called. Background tabs hang, so use one browser process per scenario.
+
+## Squeezed logo in a flex header
+
+- A logo that looks narrow at one width only is a flex item being shrunk: set `flex: none` on the image. The shrinking may hide an overflowing nav, so measure `scrollWidth` again after the fix, at the breakpoint edges too (checked 2026-12-30).
