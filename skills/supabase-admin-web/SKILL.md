@@ -64,3 +64,12 @@ Static files on Cloudflare Workers assets with `not_found_handling: "single-page
 
 - SQL tests for every function: non-admin and `aal1` get 42501, seeded data for each list, the message report returns no body.
 - In the browser, try each action once on the owner's own account and undo it (+1 then -1). Do not try actions that reach other users (hide an app, publish a quest, flip a switch): open the dialog and cancel. Say which test rows stay.
+
+## Keep test data out of the numbers
+
+Done 2026-12-30 on a live project where nearly every row in the admin was test data.
+
+- Delete what nobody needs, hide what has to stay: the store reviewer's account with its sample content, and sandbox purchase rows that the purchase sync uses to know what it already counted.
+- Hide with one small table (`private.test_accounts(user_id, sample, note)`) and helpers used by every `admin_*` read, not by email patterns in each query. Two levels: `sample` hides the account everywhere, the rest only leave revenue and paid-user counts. Let a search still find hidden accounts and never hide reports. Hide a group only when all its members are samples.
+- Deleting a test buyer brings its purchases back into revenue when `purchases.user_id` is `on delete set null`: the row no longer says whose it was.
+- Before deleting on production, run the same script ending in `rollback`: snapshot every table as jsonb before and after, and the difference is both the list of what goes and the backup. Assert the expected counts and the rows to keep inside the script. A dev cleanup script may also match the reviewer's sample data: read it first.

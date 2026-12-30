@@ -35,6 +35,10 @@ Seen on 2026-12-02: the delete removed the files in five buckets, but a sixth bu
 - Supabase: deleting rows of `storage.objects` with SQL is blocked in current projects, so the cleanup has to go through the storage API **(not verified on this project, from Supabase docs)**.
 - Files that must stay for moderation (a sent chat image under review) should be kept on purpose and written down in the privacy policy.
 
+## Foreign keys that can block the delete
+
+A unique index over a nullable foreign key wrapped in `coalesce(app_id, 0)`, with that key `on delete set null`, can make a delete fail. Two rows of another user that differ only by `app_id` both become 0 once both apps are gone, and Postgres raises 23505. Seen 2026-12-30 on a points ledger while deleting several test accounts in SQL. Test it: one user with rows for two owners' items on the same day, then delete both owners.
+
 ## Test before release
 
 - Create a throwaway account on a real build (a public inbox such as mailinator for the email code), upload something in every feature that takes files, then delete the account in the app.
