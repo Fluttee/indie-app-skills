@@ -171,3 +171,14 @@ dimensions first, hash only groups with more than one asset).
 - Real iPhone numbers, and libraries with videos and iCloud
   "Optimize iPhone Storage".
 - `moveToTrash` on Samsung Gallery: whether its trash shows the items.
+
+## Remembering a choice per photo (swiped, kept, marked)
+
+Checked 2026-12-30 (iPad, update over an older install; Android by tests only).
+
+- Keep one history for the whole library, keyed by asset id. A history per month or album asks about the same photo again and leaves dead ends once one group is done. A month is a filter on top.
+- Save the capture time with the id and compare both. Android ids are MediaStore row ids: after a restore or a new phone the same number can mean another photo (from how MediaStore works, not reproduced here).
+- Do not drop choices about photos missing from a listing: access may be limited or a sync running.
+- Store it as an append log in parts (500 per key), so one swipe never rewrites tens of thousands of entries. Write the version marker last when moving old data over, leave the old keys for one release, and let "keep" win a conflict: it can never delete a photo.
+- Counts: listed photos with no choice, never "total minus choices". After a delete take the ids out of the last listing at once; a rescan is too slow for the number on screen.
+- On resume compare the asset count and the first listed id with the last scan, and scan only when they differ. The first id catches one added and one deleted.
