@@ -42,6 +42,15 @@ Keep originals out of the repo. Commit a `mask.sh` that rebuilds the masked copi
 - Length: about 15 s for 11 scenes worked. Sheets the viewer must read get about 2 s, mood photos 0.7 to 1 s, the last photo 2 s.
 - Keep every version under review (`make_video_v2.sh`, `..._v2.mp4`) and give the owner local paths. Delete the unused versions only after the owner approves one.
 
+## Remaking a trend clip with the owner's own photos (checked 30/12/2026)
+
+- When the owner names a trend, reuse its real clip and only replace the words on it. Then copy the trend's own photo effects for the second half: a plain push in was rejected as "normal transitions, not like the sample". This overrides the slow push in rule above for trend posts only.
+- Read the effects frame by frame before coding (`ffmpeg -vf "select='between(n,a,b)',tile"`). The one studied used a whip with split red and blue channels between photos, a flash with slanted blur on each beat, a slight sway, a cold look, a vignette and dust.
+- Cut on the trend's beats and keep its frame count, so its sound still lines up.
+- Ending: a QR on the last scene looked odd to the owner (the viewer holds the phone that shows it). They chose one line with the app name in quotes, so it can be searched in a store, and the web address below. Give it about 2 s of readable time.
+- Build three files: with the trend's sound, silent, and with only the voices (for example the laughs) as the fallback when the music gets muted. Demucs (`--two-stems=vocals`) splits them.
+- The trend's clip and music stay copyrighted, and a remake does not change that. Tell the owner before posting and keep the downloaded clip out of git.
+
 ## Maker post images (checked 02/12/2026)
 
 For a "I built this app" post on a text-first network (Threads), images with no text worked better than captioned store shots: one real photo of the result (masked), then app captures in a phone frame on a light background, 1080x1350 each. One small HTML page renders a frame per capture (`?src=<capture>`, a Dynamic Island only on portrait captures) with the same headless Chrome screenshot as the stickers. When the app is already released, do not copy a sample's pre-launch lines ("still polishing", "sneak peek"): the owner rejected that tone.
