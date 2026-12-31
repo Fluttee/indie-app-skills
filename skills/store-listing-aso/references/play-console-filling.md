@@ -34,6 +34,7 @@ Done 2026-12-27: an update of a live app, 16 languages on Play and 15 on the App
 - Loop over the languages: fill with `focus()`, `select()`, `execCommand('insertText')`, `blur()`, save, then read every field back and compare it with the JSON. One language on App Store Connect had not taken the text (its tab was in the background) and only the read-back showed it.
 - App Store Connect takes the same `execCommand` route for promotional text, description, What's New and review notes. The English subtitle is on App Information, not on the version page.
 - App Store screenshots: one set per localization and device tab. Remove All, confirm, then upload the whole set in one call: 6 files kept their order. An information dialog ("App Previews, Screenshots, and Localizations") covers the page after the upload: press OK before the next step.
+- App Store Connect turns Save on a moment after the blur: wait until it is enabled, click, and wait for the button to read "Saved" before switching language (2026-12-31).
 - Count the rows in Publishing overview against what was changed (1 release + 16 descriptions + 2 screenshot sets = 19) before sending.
 
 ## In-app product translations
@@ -47,6 +48,7 @@ Checked 2026-12-13 on one-time products. Open the product's edit page, "Manage t
 
 Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send an AAB (about 70 MB). The user drops the AAB into the release page. An upload made in another tab sits in the bundle library: on the release page use "Add from library" and pick the version code. Release notes can be typed first, but "Save as draft" stays off until there is a release name, which Play fills in from the bundle: keep that tab open for the user's upload (seen 2026-12-16).
 
+- **Without the user's hands, on a Mac** (used 2026-12-31, only when the owner allows controlling the Mac): click the page's Upload button so the macOS file picker opens, then with AppleScript System Events press Cmd+Shift+G, set the `value` of the text field in the inner sheet to the file's absolute path, and press Return to go there, then Return to open. Set the value, do not type it: a Vietnamese input method garbles typed paths.
 - Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
 - Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
 - After sending, Publishing overview shows "Changes in review" with "Running quick checks for commonly found issues" (up to 14 minutes, seen 2026-12-24). The changes reach the reviewers only when those checks pass, so look at the page again before calling it submitted.

@@ -62,6 +62,7 @@ Core and domain return an enum or a kind (a rule broken, a notice, a result), ne
 - Two plurals in one message (`{a, plural, ...} {b, plural, ...}`) generate fine (Flutter 3.50.1, 2026-12-01).
 - A lone ASCII `'` starts ICU quoting and can swallow a `{placeholder}`. Use the typographic `’` in text (French `l’image`).
 - Placeholders of a plural need `"type": "int"` in the template's `@key`.
+- A percent built in code (`'$score%'`) is wrong in some languages. `intl`'s own patterns (0.20, read 2026-12-31): tr puts the sign first (`%98`), de, fr, es and ru put a no-break space before it, en, it, pt and id have none. Use one ARB key with the number as placeholder (`percentValue`) everywhere, count-up animations and `Semantics` labels too, and search for `}%'` to find the rest. One app ships the tr order and keeps the sign tight in the others.
 - Add an `@key` `description` for every one-word label, verb vs noun, and what a placeholder holds: translators (human or model) read it.
 
 ## 7. Many agents on one template
