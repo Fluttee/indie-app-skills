@@ -104,6 +104,15 @@ Pattern for "open app X for N seconds, then come back": show a bottom sheet in y
 
 Treat client-reported seconds as a claim: clamp to [0, seconds since the window start], only let the value grow, write only rows the caller owns and that are active today, and do not let a later lower reading undo a verified state. Device attestation (for example Play Integrity) is a separate layer.
 
+## Which build of another app is installed (2026-12-31, source read and SQL tests, not verified on a device)
+
+- `UsageStats.getAppInfo(package)` (`usage_stats` 2.0.1) returns the version code and last update time from `PackageManager`. It needs no Usage Access, only package visibility (`<queries>`), and returns null when the app is not visible or not installed.
+- Play's in-app update API only checks the app that calls it. To learn that another app has a newer build without asking its owner, compare phones: the newest build is the highest version code any user's phone has reported. This is a lower bound: nobody updated yet means nobody knows.
+- Keep one row per phone, version and update time, with the time the server first saw it. With the update time in the key, going back to an older build is recorded too.
+- Phone clocks are wrong sometimes. Do not trust an update time in the future, or one much older than the first time the server saw the row: one slow clock would mark everyone's earlier use as "on an old build".
+- One phone on an internal build, or a forged code, also raises the "newest" version. Look at which apps cause the result before acting on it.
+- This is extra data about the user's phone: update the privacy policy and the purposes of "Installed apps" in Play Data safety.
+
 ## Not verified yet
 
 - Android 11, 12, 14, 15 and vendors that kill background apps (Xiaomi, Oppo).
