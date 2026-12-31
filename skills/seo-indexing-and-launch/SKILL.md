@@ -45,6 +45,7 @@ Steps and wording: [references/search-console.md](references/search-console.md).
   - One domain can have several verified owners (each adds their own TXT record) or delegated users added by an owner; all of them see the same property data and submitted sitemaps.
 - Bing Webmaster Tools: import from Search Console (Bing powers Copilot and DuckDuckGo results and is one of the sources other AI search tools use).
   - The import verifies the site but did not bring the sitemap of a Domain property just submitted in Search Console (sitemap count 0, 2026-12-21): submit `sitemap.xml` in Bing's Sitemaps page too. A site added by hand first stays "Not verified" until the import.
+- A page added by a deploy can still answer `404` for a short while after its first `200`, as edge locations update one by one (seen for about half a minute on Cloudflare Workers static assets, 2026-12-31). Wait for `200` on several checks in a row before requesting indexing or calling it live.
 - IndexNow: on Cloudflare turn on Crawler Hints (needs the hostname proxied); on other hosts add an IndexNow key file and ping on deploy. Web Analytics: cookieless, no consent banner.
 
 ### 3. Hosting and domain decisions
