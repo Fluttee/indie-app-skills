@@ -134,7 +134,10 @@ Checked 2026-11-30 with `device_info_plus` 13.3.0, unit tests only (no mail app 
 - Lines like `App: 1.2.0 (12)`, `OS: iOS 26.1`, `Device: iPhone 17 Pro`. Skip a line whose value is unknown, and skip the whole block when all are empty.
 - iOS: `systemName` and `systemVersion`, and `modelName` for the marketing name (`utsname.machine` is only the code, like `iPhone18,1`). Android: `version.release` and `manufacturer` with `model`.
 - Leave out ids (`identifierForVendor`) and the device's own name (`IosDeviceInfo.name`), which can hold the owner's name.
-- To change the address without a release, read it from Remote Config (a plain address, `feedback_email`) and swap only the path of the bundled `mailto:` link, so the subject stays (`uri.replace(path: address)`). Accept it only if it matches a strict address pattern with no `?`, `&`, `%` or comma, else use the bundled one: a bad value must not add recipients or break the row. It never shows a row hidden for lack of a link. Unit tested 2026-12-31, no mail app opened.
+- To change where feedback goes without a release, put the whole link in Remote Config (`feedback_url`), not only the address: one idea in both places, and it can also change the subject or move from a mail to a form. A form's details field needs its own key (`feedback_details_field`), read only together with the remote link, since the bundled field belongs to the bundled form.
+  - Accept only a `mailto:` whose path is one plain address (strict pattern, no `%` or comma) or an `https:` link with a host. Otherwise use the bundled link and its field.
+  - `Uri.tryParse` accepts escapes that are not UTF-8 (`?subject=G%F3p`), and `queryParametersAll` then throws `FormatException`, so tapping the row does nothing. Read the query once in a `try` while checking the link.
+  - It never shows a row hidden for lack of a bundled link. Unit tested 2026-12-31, no mail app or form opened.
 - Add the block only when the configured link does not set it already: keep a `body=` that the mailto has, or an `entry.<n>` the form link has. Check a form field id against `^entry\.\d+$` before adding it.
 
 ## 9. "Wrong answer" reports in a quiz app
