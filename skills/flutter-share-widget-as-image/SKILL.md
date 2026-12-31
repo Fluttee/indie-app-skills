@@ -31,6 +31,15 @@ Checked 2026-12-22 with Flutter 3.50.1 and `share_plus` 13.3.1: widget tests, an
 
 The share sheet offers Save Image as soon as an image is shared. Add `NSPhotoLibraryAddUsageDescription` to `Info.plist` and every `<lang>.lproj/InfoPlist.strings`: iOS closes an app that touches Photos with no usage text.
 
+An app that has only `NSPhotoLibraryUsageDescription` (it picks photos for something else) does not close: Save Image asks for the whole library, with that unrelated reason. Seen on an iOS 27 simulator, 2026-12-31. Add the `Add` key too.
+
+## Offer it after a screenshot
+
+People take a screenshot of a result card instead of pressing Share. On that page, a screenshot can show a snack bar with a Share action (checked in widget tests, 2026-12-31; not on a device).
+
+- If the app already answers screenshots with something else (a bug report), let the page register itself as the share target and give it priority while its route is current.
+- Close the offer when the page is disposed, after the frame. Left open, its action points at a page that is gone and does nothing.
+
 ## Card layout
 
 - A long language must not overflow: each one-line text in `FittedBox(fit: scaleDown)`, the body in `Expanded` > `FittedBox(scaleDown)` > `SizedBox(width: ...)`.
@@ -43,4 +52,4 @@ The share sheet offers Save Image as soon as an image is shared. Add `NSPhotoLib
 - Mock `plugins.flutter.io/path_provider` (a temp folder) and `dev.fluttercommunity.plus/share`. The channel's method is `share` for files and for text alike: tell them apart by the `paths` argument.
 - PNG size without decoding: `ByteData.getUint32(16)` is the width, `(20)` the height.
 - Show every card in every language and expect `tester.takeException()` null.
-- To look at the cards, write the PNGs out from a test behind a `--dart-define`, with the app font and `MaterialIcons` loaded by `FontLoader`. Scripts the font lacks show as boxes there, not on a phone.
+- To look at the cards, write the PNGs out from a test behind a `--dart-define`, with the app font and `MaterialIcons` loaded by `FontLoader`. Scripts the font lacks show as boxes there, not on a phone. So do emoji.
