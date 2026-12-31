@@ -178,6 +178,18 @@ Checked in widget tests 2026-12-22, not on a device with real ads yet.
 - **Closed early and unavailable are different.** Only unavailable (offline, no fill) should open a way on without an ad.
 - **Test with a fake whose answer is a `Completer`.** One that answers at once never shows the bugs of the loading time.
 
+## Rewarded: the player tapped and got nothing
+
+Checked 2026-12-31, `google_mobile_ads` 9.3.0, plugin source and unit tests on a fake ad. A low match rate (no fill) is the network's side; these are the app's. Compare `ad_impression` or AdMob impressions, the SDK's automatic `ad_reward` and the app's own reward event: `ad_reward` above the app's own means rewards were lost in the app.
+
+- **A reward can follow the dismiss.** Do not settle on `onAdDismissedFullScreenContent` alone: wait about 1 s for `onUserEarnedReward` first. Do not `dispose()` before that: the Dart side forgets the ad and drops later events. That this order happens on real devices is inferred from the count gap, not seen.
+- **A tap while the SDK starts must wait for the start**, not answer "no ad". That includes a start that ended early on slow consent: wait for the status to change.
+- **Reload after no fill** a few times with growing delays (30 s, 1 min, 2 min), then again on a tap or when the app resumes. A preload that fails once and never retries leaves every later tap waiting for a cold load.
+- **A tap that joins a load begun earlier** (maybe offline) gets one more request if that load fails.
+- **Expired or failed to show:** drop a loaded ad after about 55 min, and replace one that fails to show with one fresh ad.
+- **Cap the player's wait** (15 s here, start included), but let the load go on: a late ad serves the next tap.
+- Put this in a plain Dart class that takes a `load` function, so tests need no SDK.
+
 ## Rewarded: turn interstitials off for a while
 
 Checked 2026-11-30 in widget tests and on an Android release build with sample units.
