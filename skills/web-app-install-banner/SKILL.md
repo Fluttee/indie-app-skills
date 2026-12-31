@@ -79,6 +79,9 @@ Fixed height plus `overflow: hidden` keeps large system font scaling from spilli
 - Android CTA: Play link with `&referrer=utm_source%3D<web_banner>` so Play Console separates installs from the banner. The App Store link carries no source unless App Store Connect campaign params (`pt`, `ct`) are used.
 - Accessibility: `role="region"` + `aria-label`, close button with `aria-label`, CTA at least 44px tall.
 - z-index above the sticky header, below toasts and the skip link.
+- Color (the owner's choice, 2026-12-31): fill the bar with the app's own color. In the page's own background color it reads as a second header, with the same icon and name twice. When the app icon has the same color as the bar, give it a thin white border. No install numbers compare the two yet.
+- Where: only pages where new visitors arrive (home, pricing, blog, guides). Leave out legal, support and delete-account pages, which people open from inside the app, and any page marked as opened from the app.
+- Links before the store script runs: on a site whose store links come from a deferred script, the `<head>` script only marks `<html>`, and builds the bar on `DOMContentLoaded`, after deferred scripts. The bar's own source (`web_banner`) must not replace the UTM values of the link that brought the visitor.
 - Test with device emulation (`page.setUserAgent` + `setViewport({ isMobile: true })`). Plain `chrome --headless --window-size` ignores the viewport meta and renders a wide page.
 
 ## Delayed bottom card (a second, in-context prompt)
