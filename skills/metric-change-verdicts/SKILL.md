@@ -1,6 +1,6 @@
 ---
 name: metric-change-verdicts
-description: How to turn "this period vs the period before" numbers (users, new users, revenue, ad impressions) into an honest word like "Up 57%", "Not clear yet" or "Too small to call" on an analytics dashboard or report, plus the chart and data rules that keep it honest. Use when building a dashboard headline, KPI tiles with change arrows, a weekly report email, or any "what changed" summary over daily app metrics.
+description: How to turn "this period vs the period before" numbers (users, new users, revenue, ad impressions) into an honest word like "Up 57%", "Not clear yet" or "Too small to call" on an analytics dashboard or report, plus the chart and data rules that keep it honest. Use when building a dashboard headline, KPI tiles with change arrows, a weekly report email, or any "what changed" summary over daily app metrics. Also covers alerting on one odd day: when a daily number is far from an app's own usual day.
 ---
 
 # Honest change verdicts for daily metrics
@@ -38,6 +38,33 @@ Readers want how much it moved, not the number before (owner feedback, 2026-12-0
 
 - On the web, faint can be `color-mix(in srgb, var(--good) 60%, transparent)`. Email clients do not support `color-mix`: use fixed faint hex colours, plus a dark-mode class with its own pair.
 - Week-by-week tables get a change column against the week before with the same rules (money backed by impressions when ads are counted, else weekly users, else new users; floor 1 USD a week). The running week gets no change: it is not a full week. A headline over the page speaks for the last full week. (Built 2026-12-02.)
+
+## One odd day (spike or drop alerts)
+
+Decided and built on 2026-12-31 after a second opinion, on five small apps. Compare a day with the app's own usual day, from earlier days only.
+
+Counts (new users, impressions), day `y`:
+
+- History: the 28 days before, at least 7. Zeros count, days not loaded do not.
+- Usual day `b = max(median of 14 days, floor)`, floor 5 users or 50 impressions. A median, so one spike does not raise the next days' usual.
+- The app's own noise: `s = 1.4826 * MAD(day-to-day differences of ln(y + 0.5)) / sqrt(2)`, `phi = sqrt(max(0.2^2, s^2 - 1 / max(median of 28 days, 5)))`.
+- `zP = 2 * (sqrt(y) - sqrt(b))` covers small counts, `zM = ln((y + 0.5) / (b + 0.5)) / phi` covers noisy apps; `z = sign / sqrt(1/zP^2 + 1/zM^2)`.
+- Jump: `y >= 1.75 * b`, at least 15 more users (200 impressions), `z >= 2.5`. May use a day that is not final: say "so far".
+- Drop: `y <= b / 1.75`, `z <= -2.5`, two days in a row, final days only.
+- Both ways: also 1.75 times away from the median of the same weekday in the last 4 weeks (when 2 or more exist), or a quiet weekend is a "drop" every week.
+
+Purchases of a small app are mostly zero days, so a median or SD is useless. Call a new high instead: at least 10 USD and twice the best of the 56 days before, with 14 or more days of history. No alert for a revenue drop, and leave out estimates that can include test purchases.
+
+Rejected: mean + 3 SD and median + 3.5 MAD (earlier spikes and near-zero series break them), plain Poisson (far too many false alerts on noisy apps), a flat "twice the 7-day average" (misses 200 on an app that is usually at 116).
+
+Pitfalls found in review:
+
+- Check the minimum volume for a drop on the raw median, before the floor. Checked after it, an app with 20 impressions a day reads as "dropped from 50" every day (minimum used: 20 users, 200 impressions).
+- Say "recent best", not "best ever": only the loaded days were compared.
+- When the usual day is the floor, say "usually 5 or fewer", not "usually 5".
+- Count "the last 7 days" from the source's own last day, or a late store report hides a sale.
+
+Showing it: one line an app and number ("New users 376 so far, usually 144 · Dec 30"), drops first, 3 lines at most, nothing when there is nothing. Try it on the page for a few weeks before sending emails.
 
 ## Headline
 
@@ -88,5 +115,6 @@ Default to 7 days, with 28 one link away: people open the dashboard for a quick 
 
 ## Not verified yet
 
+- The odd-day rule on new data: its thresholds were set on the same series it was checked on, with no real drop and no real impressions among them. In a simulation a doubled day was caught about 3 times in 4 on an app with 20% daily noise, and only 1 in 3 at 30%.
 - The thresholds (100 total, 10%, z 3, 25%, 1 USD per week) on bigger apps.
 - Whether readers confuse "Active users 323" (distinct) with the chart's "70 a day" (daily average).
