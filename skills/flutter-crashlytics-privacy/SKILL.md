@@ -86,3 +86,14 @@ Checked 2026-12-30 in the Firebase console on eight projects.
 
 - With `fatal: true` on every uncaught Dart error, an issue marked "Crash" may be an error the user never saw. Read the stack first. Example (2026-12-28): a cubit's `emit` after the screen closed (`Cannot emit new states after calling close`), from an await that finished late. Fix: check `isClosed` after each await, before `emit`.
 - `CrashedByAdbException: shell-induced crash` is your own `adb shell am crash`, not a user. Close it.
+
+## 9. Prove it works before trusting an empty console
+
+Checked 2026-12-31 with `firebase_crashlytics` 6.1.0 (Android SDK 21.1.1) on an Android 13 phone, with the Gradle plugin and `google-services.json`. Not checked on iOS.
+
+- Use a throwaway entry file outside `lib/` (for example in the git-ignored `build/`) that awaits the app's own `main()`, then uses timers to raise one `FlutterError.reportError` and one uncaught `throw StateError(...)`. The app's real hooks and switch are tested, and no app code changes.
+- Build with `flutter build apk --release -t build/<probe>.dart --build-name=0.0.1`, so the fake errors are easy to filter out. It writes over `app-release.apk`: move it away after.
+- The phone has a debug build whose data must stay: sign the probe again with the debug keystore (`apksigner sign --ks ~/.android/debug.keystore`), then `adb install -r`. Put the old APK back the same way.
+- `adb shell setprop log.tag.FirebaseCrashlytics DEBUG` and `log.tag.TransportRuntime DEBUG`, then read logcat: `data collection ENABLED by API`, `Logging app exception event to Firebase Analytics`, then `CctTransportBackend: Status Code: 200` for `crashlyticsreports-pa.googleapis.com`.
+- The console still said "waiting for a crash" right after the 200 and showed the issues a few minutes later.
+- `recordError(fatal: true)` also logs `app_exception` in Analytics, so compare the two. Analytics can hold an `app_exception` that Crashlytics never shows; cause not known.
