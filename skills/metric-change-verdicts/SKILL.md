@@ -66,6 +66,16 @@ Pitfalls found in review:
 
 Showing it: one line an app and number ("New users 376 so far, usually 144 · Dec 30"), drops first, 3 lines at most, nothing when there is nothing. Try it on the page for a few weeks before sending emails.
 
+### Sending it by email
+
+Built on 2027-01-01 (tests only, not yet seen on real mail):
+
+- Check once a day at a fixed morning hour, not after every sync: daily numbers arrive late anyway, and nobody wants mail at night (owner decision). Send nothing on a day without a swing.
+- One email per episode: days of the same item, number and direction, each at most 7 days after the one before. Store the episode in the same transaction as its email and recipients, and claim each send before it goes out, so a run cut off midway never sends twice.
+- Keep without an email what is not news: the first check, a number the last check did not have (new app or source), more than 7 days without a check, a day over 14 days old (a source catching up after an outage).
+- Decide "has this number" the same way the swing is computed. Ours skipped every item that mixed a store figure with an estimate, so those never got an email (found in review).
+- A check that sees only the newest odd day can split one long episode in two when several late days land at once.
+
 ## Headline
 
 - One claim per group (users, money, ads), the strongest in that group, at most two claims.
