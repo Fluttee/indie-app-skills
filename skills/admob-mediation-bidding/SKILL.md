@@ -16,7 +16,7 @@ The blended eCPM on the AdMob home page mixes every format and country. Split it
    - Judge the app by revenue per daily user (Ads ARPDAV), not by eCPM.
 2. Same report, dimensions App + Country. Country mix explains a lot: traffic from Egypt, Algeria or Vietnam earns far less than the US.
 3. Reports > eCPM Trends. Add the Format and Country dimensions, remove Date, filter Country to the app's main country. This compares each format with "peers" in the same country.
-   - The peer group comes from "Manage peer settings" (category, platform). It may default to a category that does not fit (a study app compared with action games). Changing it is an account setting: ask the owner.
+   - The peer group comes from "Manage peer settings" (category, platform). It may default to a category that does not fit (a study app compared with action games). Changing it is an account setting: ask the owner. Ticking a parent category ticks all its subcategories (Education: 9, including Driver's Education and Study Guides & Test Prep, 31,970 apps on 2027-01-01). With a country filter some peer formats are hidden for privacy.
 4. Mediation > Mediation groups. Only "AdMob (default)" means no other network bids.
 5. Blocking controls: check the maximum ad content rating and the blocked categories before blaming demand.
 
@@ -85,8 +85,9 @@ For each network:
    - "Map ad units" then lists every unit: Add mapping, type the network's ID for that app (Unity: Game ID), Add mapping on the unit row, mapping name and placement ID (Unity: `BP_<Format>_<Platform>`), Save, then Done and Save the group.
    - A mapping is saved at once and shared by every group that uses the unit. Unity rewarded shows as its own source "Unity Ads (bidding) (Rewarded)", so the Game ID is typed again there.
    - iOS groups have an extra "IDFA availability" segment; keep All.
-4. Add each network's `app-ads.txt` lines to the developer website's `app-ads.txt`. Unity: Organization settings (Monetize) lists the seller lines (164 lines on 2027-01-01). The same page checks the site's app-ads.txt and fails with "badUrlForm" while the organization's developer website is blank.
+4. Add each network's `app-ads.txt` lines to the developer website's `app-ads.txt`. Unity: Organization settings (Monetize) lists the seller lines (164 lines on 2027-01-01). The same page checks the site's app-ads.txt and fails with "badUrlForm" while the organization's developer website is blank. The Developer website field is on that Monetize page (General settings, pencil), not in the Administration > Organization settings page. One URL per organization; after it was set the page said the file is up to date the same day (2027-01-01).
 5. AdMob > Privacy & messaging: the networks must be GDPR and US states ad partners, or they get no consent in those regions. The defaults may already cover them (2027-01-01): GDPR "Automatically include common ad partners" already ticked Unity Ads (vendor 1549) and Mobvista/Mintegral (867), and US states "Use active ad partners" follows the sources in use. Search the partner list before changing anything.
+6. Unity payout (checked 2027-01-01): Monetization > Payments > payout profile, a Tipalti form in four steps (Address, Payment Method, Tax Forms, Done). For an individual in Vietnam it offered Local Bank Transfer in VND (bank name, SWIFT, account number, date of birth), minimum payout USD 100, fee USD 5 plus FX. W-8BEN: leave Part II (treaty) empty for a country with no US income tax treaty in force (Vietnam: signed 2015, not in force as far as known; check the IRS treaty list). Use a full street address (house number or hamlet) and type the signature name exactly as in Part I. The profile showed "Verified" right after submitting.
 
 ## 5. Verify
 
