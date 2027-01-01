@@ -190,6 +190,16 @@ Checked 2026-12-31, `google_mobile_ads` 9.3.0, plugin source and unit tests on a
 - **Cap the player's wait** (15 s here, start included), but let the load go on: a late ad serves the next tap.
 - Put this in a plain Dart class that takes a `load` function, so tests need no SDK.
 
+## Rewarded: no ad to show, give it anyway?
+
+Checked 2027-01-01, `google_mobile_ads` 9.3.0. The design below was reviewed and covered by unit and widget tests; its effect on ad revenue is not measured yet.
+
+- **Give the reward on unavailable, with a daily limit.** The app cannot tell no fill from a player who turns the network off or blocks the ad server, so the limit is the guard, not the reason. A small number (3 a day, shared by all placements) set by remote config, 0 to switch it off. Never on closed early.
+- **Count it so it cannot be reset:** in a store that "Reset settings" does not clear, date and count in one key (one write), a new count only when today is later than the saved date (a clock set back gives nothing), and no reward when the write fails. Treat a saved date that does not parse as none, or it can block rewards for good. Not stopped offline: each day the clock is set ahead gives a new count (then none until that day passes), and so does a reinstall.
+- **Do not say or log that an ad was watched.** Use a separate event for the free reward. AdMob's policy pages read that day neither forbid nor allow this case.
+- **Log why there was no ad.** `LoadAdError.code` differs per SDK, so map it with the platform: Android 0 internal, 1 invalid request, 2 network, 3 no fill, 9 mediation no fill; iOS 0 invalid request, 1 no fill, 2 network, 3 server error, 5 timeout, 11 internal. Code 1 is no fill on iOS only. Add your own reasons for SDK not started, still loading at the timeout, and failed to show.
+- **Watch after release:** rewarded divided by tapped. If it drops clearly against the version before, lower the limit.
+
 ## Rewarded: turn interstitials off for a while
 
 Checked 2026-11-30 in widget tests and on an Android release build with sample units.

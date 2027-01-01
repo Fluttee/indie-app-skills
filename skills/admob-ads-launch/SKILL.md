@@ -27,6 +27,7 @@ The skill is project-agnostic. Replace every placeholder (`<bundle id>`, `<udid>
 - "Add a banner" or "add native ads in a list" in Flutter: banner, keyboard and dispose order, the small template's sizes, keep-alive, a key when rows above load later, expiry and theme changes (`references/flutter.md`).
 - "The iOS build fails after adding the AdMob ID to `.env`": an xcconfig cannot read `#` lines (`references/flutter.md`, "iOS app ID from `.env` through xcconfig").
 - "Add an interstitial" or "ads pop up while the user reads" in Flutter: show at the transition, pace from the show callback, expire old ads (`references/flutter.md`, "Interstitial").
+- "The player tapped watch ad but there is no ad", "give the reward anyway without abuse" in Flutter (`references/flutter.md`, "Rewarded: no ad to show, give it anyway?").
 - "Watch a video to turn ads off for 2 hours" in Flutter (`references/flutter.md`, "Rewarded: turn interstitials off for a while").
 
 Not for: ad placement and frequency design, mediation setup, or App Review rejections about remote config toggling ads (use `app-store-remote-config-review`). In-app purchases that remove ads: `revenuecat-iap-launch`.
