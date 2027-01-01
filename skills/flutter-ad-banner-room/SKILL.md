@@ -58,6 +58,19 @@ Covered by widget tests with fake ads on 2027-01-01, not checked with live ads o
 - A full-screen result drawn over the game covers the ad below, which must not count as seen. Hide it with `Visibility.maintain`: its room and the loaded ad stay, and no new ad is asked for.
 - An ad loaded ahead also counts in tests: count loads by placement, not in total.
 
+## Which placement or format earns more
+
+Checked 2027-01-01 in GA4 and AdMob on several apps. The experiment itself has not been run yet.
+
+- Revenue per screen needs no extra ad units: GA4, Explore, Free form, rows "Ad format" and "Page title and screen name", values "Event count" and "Total ad revenue". It needs the app to log screen views, and AdMob linked to Firebase (AdMob, Settings, Linked services).
+- **Not linked means no `ad_impression` and $0 in GA4**, while AdMob still shows revenue. A Firebase A/B test then has no ad revenue to compare. Check the link for each platform before planning one.
+- A low eCPM is no reason to switch a placement off: the ad still adds money. Switch it off when it costs retention, purchases, accidental taps or room.
+- A/B test banner against native only where one replaces the other. Where both show in different places they add up, so compare with and without one of them instead.
+- Use a random split at the same time (Firebase A/B Testing on the JSON value), not one week each: the mix of users and countries moves more than the format does. At least two weeks; Firebase stops at 90 days.
+- Goal: estimated ad revenue per user, with retention next to it.
+- Estimate the users first: about `16 * CV^2 / d^2` per group, where `d` is the relative difference to detect and `CV` is standard deviation over mean of revenue per user. With an assumed CV of 3, a 50% difference needs about 600 per group, 10% about 14,000.
+- When fetched values apply from the next launch, the first launch is the default in both groups, which hides part of the difference.
+
 ## The strip color
 
 With `Scaffold(body: Background(child: ...), bottomNavigationBar: slot)`, the slot area paints the Scaffold's background color, not the screen's gradient. An empty or partly filled banner strip then looks like a different color. Put the background around the Scaffold:
