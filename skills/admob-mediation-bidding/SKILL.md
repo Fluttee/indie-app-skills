@@ -26,7 +26,7 @@ Show rate well under 100% on full-screen formats means ads are loaded and thrown
 
 Start with networks that bid through AdMob with no waterfall work: AppLovin, Pangle, Mintegral, Unity Ads. They are strong in Southeast Asia, the Middle East and Africa. Meta Audience Network needs business verification; add it later.
 
-Adding adapters does nothing until each network has an account and an AdMob mediation group uses it, and every adapter makes the app bigger. Add the code, but release it only when the accounts exist.
+Adding adapters does nothing until each network has an account and an AdMob mediation group uses it, and every adapter makes the app bigger. Ship only the adapters of networks whose account is approved and mapped in AdMob: an unused network SDK earns nothing but still has to be named in the privacy policy, Data safety and App Store privacy, and may be refused later anyway (decided 2027-01-01 after AppLovin and Pangle refused and Mintegral was still pending). Add the next network in a later release, with its disclosures.
 
 ## 3. Code (Flutter)
 
@@ -61,7 +61,10 @@ allprojects {
   - The union of the three JSON lists was 157 IDs and held all 50 of Google's. Append only the missing ones, then run `plutil -lint` and check every entry matches `^[a-z0-9]{10}\.skadnetwork$`. Joining ID files with `cat` glued the last line of one file to the first of the next (no trailing newline) into one bad entry that `plutil` still accepts.
 - iOS with Swift Package Manager (no Podfile): the adapters' `Package.swift` ranges apply, not the podspec pins. The first iOS build adds the network SDKs to `ios/Runner.xcworkspace/.../Package.resolved`: commit it with the change.
 - AppLovin adds `ACCESS_WIFI_STATE` to the merged Android manifest.
-- The privacy policy, Play Data safety and App Store privacy answers may need to name the new SDKs. Not checked yet.
+- Privacy policy, Play Data safety and App Store privacy must cover each network SDK in the app; Google's AdMob disclosure pages cover only the Google Mobile Ads SDK.
+  - Unity's Play answers (docs.unity.com/en-us/grow/ads/privacy/google-data-safety, read 2027-01-01): collected and shared, approximate location, personal identifiers, purchase history, page views and taps, other app activity, app diagnostics and device IDs. This goes beyond a typical AdMob-only form (user IDs, purchase history and other actions become "shared"; purposes add advertising). Its Apple answers (docs.unity.com/en-us/grow/ads/privacy/apple-privacy-survey) date from 2021; only Device ID is marked as tracking.
+  - Mintegral's compliance statement on dev.mintegral.com needs a login (2027-01-01): read it in the account before shipping its adapter.
+  - Whether a network SDK receives purchase history or a user ID when the app never passes them is not verified; the answers above follow each network's own page.
 
 ## 4. What the owner does (Claude does not create accounts)
 
