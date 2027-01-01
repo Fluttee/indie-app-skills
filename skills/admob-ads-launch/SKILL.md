@@ -1,6 +1,6 @@
 ---
 name: admob-ads-launch
-description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", "set up AdMob privacy messages", "no ATT or ads on the first launch only", "rejected: select Yes for Advertising in Age Rating", or "the Android release build crashes at launch since ads were added" (WorkDatabase, R8).
+description: Launch and debug Google AdMob ads in a mobile app (Flutter google_mobile_ads, native iOS and Android) with the User Messaging Platform (UMP) and iOS App Tracking Transparency (ATT). Covers the consent and ATT order at startup, the AdMob Privacy & messaging messages (European regulations, IDFA explainer, US state regulations) field by field, test devices on iOS (IDFA vs hashed ID), why a new app shows no ads, reading AdMob and UMP logs from a physical iPhone or iPad without sudo, and telling a TestFlight install from a developer build. Also covers linking each AdMob app to Firebase, a required step for every app, or GA4 shows no ad revenue. Use when a user says "no ads on iOS", "the ATT prompt never shows", "the app is not in Settings > Privacy > Tracking", "UMP error: no form(s) configured", "test device does not get test ads", "No ad to show", "do I need the GDPR message", "set up AdMob privacy messages", "link AdMob to Firebase", "GA4 shows $0 ad revenue", "no ad_impression event", "no ATT or ads on the first launch only", "rejected: select Yes for Advertising in Age Rating", or "the Android release build crashes at launch since ads were added" (WorkDatabase, R8).
 ---
 
 # AdMob ads launch
@@ -91,6 +91,12 @@ Set the **Privacy policy URL** on each app first. The European message cannot be
 
 When the user's audience is outside Europe, say plainly what skipping the European message costs: ads in their main market are unaffected, EEA/UK traffic gets limited or no ads, and every launch makes one failing UMP request. Recommend creating it anyway (free, about 10 minutes, removes the error, keeps policy compliance), and the IDFA explainer for the ATT allow rate.
 
+### 2b. Link every AdMob app to Firebase (required, easy to forget)
+
+Do it as soon as the app exists in AdMob, once for Android and once for iOS. AdMob creates no link by itself and shows no warning. Without it GA4 has no `ad_impression` and $0 ad revenue, so there is no revenue per screen and no ad revenue goal in Firebase A/B Testing. Found 2027-01-01: 7 of 9 live apps on one account had missed it. Steps: `references/admob-console.md`, section 0b.
+
+Whenever this skill runs, open **Settings > Linked services** and check every row, not only the new app.
+
 ### 3. Test devices
 
 - **AdMob console > Test devices, iOS**: takes the IDFA. It only matches when the user has allowed tracking for that app. Survives reinstalls.
@@ -171,6 +177,7 @@ Ask before:
 - [ ] Test device IDs are applied before `MobileAds.initialize()` and come from config with a remote override, not a build define.
 - [ ] A privacy options entry point appears when the requirement status is `required`.
 - [ ] European regulations message published for every app, targeted to GDPR countries, privacy policy URL set per app.
+- [ ] AdMob > Settings > Linked services says **Linked** for every app, Android and iOS, and GA4 shows `ad_impression` afterwards.
 - [ ] IDFA explainer published for the iOS app, or the user chose to skip it.
 - [ ] Device log shows no `no form(s) configured` error after the messages are live.
 - [ ] Real ad units tested on a release or TestFlight build; no-fill explained, not "fixed" in code.

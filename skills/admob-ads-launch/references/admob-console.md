@@ -1,4 +1,4 @@
-# AdMob console: privacy messages and test devices
+# AdMob console: privacy messages, Firebase link and test devices
 
 Labels below come from the AdMob help pages (checked Nov 2026) and one console walk-through. Tell the user to look for the nearest label if the screen differs.
 
@@ -24,6 +24,22 @@ Seen 2026-12-13: an app added to AdMob before it is on a store can show `about:b
 One message per account is enough: a single European regulations message can hold every app (`%%APP_NAME%%` fills the name, the privacy URL is per app). To merge, add the apps to the message you keep and Publish: AdMob asks "You're already showing this message type on one or more of the apps you've selected", and **Confirm** turns the other messages for those apps into Draft (not deleted). Keep the languages in the kept message (Additional languages, select all).
 
 Blank page: an ad blocker extension stops Privacy & messaging from loading. The AdMob menu shows but the content stays empty, with no error, while Apps and Ad units still work (seen 2026-12-26 in Microsoft Edge; it loaded at once after the owner dealt with the blocker). Ask the owner to allow `admob.google.com` in the blocker, then reload. An earlier note blamed Edge itself for "Blocked" answers from the browser extension on these pages; whether the ad blocker caused those too is not verified. The message list and editor may render in a cross-origin iframe, so work from screenshots when page search finds nothing.
+
+## 0b. Link to Firebase (every app, each platform)
+
+Done for 7 apps on 2027-01-01. The Firebase project must already hold an app with the same package name or bundle id.
+
+1. **Settings** > **Linked services** (`https://admob.google.com/v2/settings/product-linking/list`) > **Manage app links**. Each app and platform has its own row: **Linked** or **Not linked**.
+2. Expand the row and turn on the **Firebase** switch. A dialog opens, nothing is linked yet.
+3. **Link options**: keep **Link to an existing Firebase app and project**.
+4. **Firebase project**: pick the app's project. In all 7 cases the list held only the project with the matching app. If the project is missing, check that it has an app with this id and that the Google account can open it (not verified).
+5. The card shows the Firebase app's name, package or bundle id, and platform. Check all three, then **Link app**.
+6. "You've successfully linked" appears. Reload the list: the row says **Linked**.
+
+- Linking authorizes Google to share the app's Firebase data with AdMob, as the dialog says. The owner decides.
+- No new release is needed with Google Mobile Ads SDK 18.1.0 or later (Android) or 7.44 or later (iOS). The dialog says data can take up to 48 hours.
+- Then check GA4 > Events for `ad_impression`. Expect no data for the days before the link.
+- The page needs a wide window. On a very busy Mac it stayed blank to the browser extension until the load dropped.
 
 ## 1. European regulations (all apps)
 
