@@ -37,6 +37,7 @@ Done for 7 apps on 2027-01-01. The Firebase project must already hold an app wit
 6. "You've successfully linked" appears. Reload the list: the row says **Linked**.
 
 - Linking authorizes Google to share the app's Firebase data with AdMob, as the dialog says. The owner decides.
+- Say so in the privacy policy, in the Ads section: "If you share usage data, Google may also use it in AdMob to improve ads." Store forms (checked 2027-01-01 on forms that already declare AdMob's own data, App interactions and Device ID shared for ads): no new row was needed.
 - No new release is needed with Google Mobile Ads SDK 18.1.0 or later (Android) or 7.44 or later (iOS). The dialog says data can take up to 48 hours.
 - Then check GA4 > Events for `ad_impression`. Expect no data for the days before the link.
 - The page needs a wide window. On a very busy Mac it stayed blank to the browser extension until the load dropped.
