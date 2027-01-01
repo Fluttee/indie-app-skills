@@ -46,6 +46,24 @@ A debug-only button: configure with `minimumFetchInterval: Duration.zero`, fetch
 - Desktop: minimum by version name; Update opens the release page and waits for a tap (a browser opening by itself at each start surprises).
 - Let the console replace the screen's text per language code (`pt_BR`, `pt`, `en`, then one text for all).
 
+## Ad switches: one shape in every app
+
+One JSON parameter, `ads_config`, with the same shape in all of an owner's apps, so one value is learned once (five apps moved to it 2027-01, checked by tests, not yet with a value published in a live console):
+
+```json
+{"global_enabled": true,
+ "banner": {"enabled": true, "placements": {"home": true}},
+ "native": {"enabled": true, "placements": {"home": true}},
+ "interstitial": {"enabled": true}}
+```
+
+- It only hides what the build shows. Missing, mistyped or malformed is on (`map[key] != false`). Ad unit ids stay out of it.
+- Each slot takes its place as a required argument (an enum with the JSON key), so a new screen cannot forget its switch.
+- `global_enabled: false` takes the same path as the ads feature being off: no SDK, no consent form. Turning off every kind one by one still starts both.
+- Off means no request and no room kept. Check the layout around each slot too: a button row that pads by the bottom inset "when ads are off", above a slot that adds the inset itself, counted it twice (68 instead of 34).
+- An interstitial needs its switch in the loader, not only where it is shown, or it is still requested.
+- An app already released with another ads key: keep that key for old builds and read `ads_config` on top, an ad showing only when both allow it. Turning something off for every version then needs the old key.
+
 ## Purchases switch
 
 `iap.enabled` false hides every "Get Pro" entry and makes the paywall say it cannot be bought now, with no prices. Keep **Restore** visible (a purchase made before must still reach the account) and keep Pro for those who have it (the server decides). Prices and plans belong in RevenueCat and the stores, not Remote Config.
